@@ -1,0 +1,249 @@
+# Architecture
+
+Keep it small. Three games, one table UI style, one profile, no server.
+
+## Dependencies
+
+| Package | Why |
+| --- | --- |
+| `react`, `react-dom` | UI |
+| `@playgama/bridge` (pinned exact version) | Platform SDK and its Vite plugin |
+| `typescript`, `vite`, `vitest` | Build and tests |
+| `@types/react`, `@types/react-dom`, `@types/node` | Types |
+
+Nothing else without owner approval: no state library, router, CSS framework, animation library, i18n library,
+test DOM environment or card-game package. Animations use CSS transitions and the Web Animations API.
+
+## Source structure
+
+```
+index.html
+vite.config.ts            Bridge plugin, base './', __APP_VERSION__ from package.json
+scripts/package.mjs       Builds the Playgama ZIP (copied from The Merchant's Journey)
+src/
+  core/
+    cards.ts              Card, Suit, Rank types; card id helpers; 52-card deck
+    rng.ts                Seeded RNG (uint32 state), shuffle, deriveSeed
+  games/
+    crazy-eights/
+      types.ts            State, Action, Event, PlayerView, Format
+      rules.ts            newMatch, legalActions, applyAction, playerView, matchResult
+      ai.ts               chooseAction(view, rng)
+      sim.ts              runSimulation(options) → { failures, stats }
+      *.test.ts           rules.test.ts (EC-xx cases), ai.test.ts, sim.test.ts
+    president/            same shape (Day 4)
+    hearts/               same shape (Day 6)
+  match/
+    controller.ts         Drives a match: human input, AI turns, save after each action (pure + small hook)
+    result.ts             MatchResult (placements) shared by all games
+  profile/
+    progression.ts        XP, levels, Coins (Day 8)
+    records.ts            Records (Day 8)
+    cosmetics.ts          Catalogue and ownership (Day 8)
+    characters.ts         Six AI characters (id, avatar, name message id); seeded pick of three
+    save.ts               SaveData, versioning, validation, migration
+  platform/
+    bridge.ts             Thin Bridge adapter (adapted from The Merchant's Journey)
+    storage.ts            Bridge storage when hosted, localStorage otherwise
+    ads.ts                Interstitial placement (Day 11)
+  i18n/
+    en.ts, th.ts, i18n.ts
+  ui/
+    main.tsx, App.tsx     Screens: title, picker, format select, table, results, collection, records, settings
+    table/                Table layout, Hand, Card, Pile, Seat, SuitPicker …
+    styles/               CSS
+```
+
+"Same shape" is a convention, not an interface or framework. Each game owns its types. The table UI may have
+per-game components (`CrazyEightsTable.tsx`) that share smaller pieces (`Card`, `Hand`, `Seat`).
+
+**When to extract shared code:** only when the second game (President, Day 4–5) needs the same thing. Likely
+candidates then: deal/turn helpers in `core/`, `Hand` and `Seat` components, the controller loop.
+
+## Layers
+
+```
+ ui (React, DOM, CSS, animation)  ──reads──▶  match/controller  ──calls──▶  games/<game>/rules + ai
+        │                                          │
+        └── i18n                                   └── profile/save ──▶ platform/storage ──▶ Bridge / localStorage
+```
+
+### Rules engine (`games/<game>/rules.ts`)
+
+Pure functions over plain data:
+
+```ts
+newMatch(config: { format: Format; seed: number }): MatchState
+legalActions(state: MatchState, seat: Seat): Action[]
+applyAction(state: MatchState, action: Action): { state: MatchState; events: GameEvent[] }   // throws on illegal
+playerView(state: MatchState, seat: Seat): PlayerView
+matchResult(state: MatchState): MatchResult | null      // null until the match is over
+```
+
+- `MatchState` is JSON-serialisable: arrays, strings, numbers, booleans, plain objects. No classes, `Map`, `Set`,
+  `undefined` in arrays, or functions. It includes the RNG states.
+- `applyAction` never mutates its input. It validates the action against `legalActions` and throws on an illegal
+  action: an illegal action reaching the engine is a bug.
+- `events` describe what happened (card played, cards drawn, suit declared, trick taken, round ended …) so the UI
+  can animate and play sounds without diffing states. Events carry ids and numbers, never display text.
+- Phases (e.g. `exchange`, `passing`, `playing`, `roundOver`, `matchOver`) live in the state, so any state can be
+  saved and resumed.
+- Advancing from a round summary to the next round is an explicit action (`{ type: 'nextRound' }`), so the human
+  controls the pace and the summary can be resumed.
+
+### AI (`games/<game>/ai.ts`)
+
+```ts
+chooseAction(view: PlayerView, rng: RngState): { action: Action; rng: RngState }
+```
+
+- **Information boundary by type:** the AI takes a `PlayerView`, built by `playerView(state, seat)`, which contains
+  only that seat's hand, its private knowledge (Hearts passes, President exchange) and public information
+  (see each rules file). The AI module must not import the `MatchState` type. A test asserts that a `PlayerView`
+  contains no other seat's cards.
+- Heuristic, rule-based play. One strength. Aim: competent and believable, not optimal. No look-ahead search
+  unless a heuristic proves inadequate.
+- Must always return an action from `legalActions`; the simulator checks this.
+- AI randomness (tie-breaking between equal moves) uses the AI RNG stream stored in `MatchState`.
+
+### Match controller (`match/controller.ts`)
+
+- Pure part: `step(state)`: if the seat to act is AI, get its action and apply it. Returns the new state and events.
+- React part: a small hook that owns the current `MatchState`, applies human actions, schedules AI steps with a
+  delay (speed setting), queues events for animation, and saves after every applied action.
+- The UI never calls rules functions directly except `legalActions`/`playerView` for display.
+
+### Presentation (`ui/`)
+
+- DOM cards: one element per card. Phase 1 draws placeholder faces with text and suit glyphs. From Day 9 the faces
+  use an openly licensed vector card set (licence must allow commercial use, recorded in
+  `public/cards/LICENSE` and the README) as static SVG files, not an npm dependency. Card backs and table themes
+  are CSS or small images.
+- Responsive layout with CSS grid and container-relative units: portrait and landscape are both first-class. The
+  layout must also fit near-square browser windows (Playgama 1.6.8) without page scroll; there is no fixed or
+  square game area. Game #2's layout constraints are not reused.
+- Animations: Web Animations API on card elements (FLIP: measure, move, animate). Animation never blocks game
+  logic; the controller waits for the animation queue before the next AI step.
+- The human's hand is rendered from their `PlayerView`, so the UI cannot leak hidden information either.
+
+## Save format
+
+One storage key holds everything, so a single write is atomic (rewards and match clearing happen together):
+
+Key: `card-lounge/save`
+
+```ts
+interface SaveData {
+  version: 1
+  profile: {
+    xp: number; level: number; coins: number
+    owned: string[]                                    // cosmetic ids
+    equipped: { cardBack: string; table: string; avatar: string }
+    settings: { language: 'en' | 'th' | null; music: boolean; sfx: boolean; speed: 'normal' | 'fast' }
+    lastFormat: { [game in GameId]?: FormatId }        // Quick when absent
+  }
+  records: { [game in GameId]: { [format in FormatId]: FormatRecords } }
+  matches: { [game in GameId]?: SavedMatch }          // at most one per game
+}
+
+interface FormatRecords {
+  played: number; wins: number; placementSum: number   // completed matches only
+  currentStreak: number; bestStreak: number
+  bestScore: number | null
+  abandoned: number
+}
+
+interface SavedMatch {
+  id: string                    // unique per match, derived from the seed
+  format: FormatId
+  opponents: [CharacterId, CharacterId, CharacterId]   // seats 1–3, distinct, chosen from the seed at match start
+  state: MatchState
+  roundsRewarded: number        // completed rounds whose round XP is already granted
+  matchRewarded: boolean        // match XP, Coins and Records already applied
+  coinsDoubled: boolean         // rewarded-ad bonus already granted
+  adBreaksUsed: number          // ad breaks already offered in this match (Day 11)
+}
+```
+
+**Reward idempotency.** A grant and the flag that records it are written together:
+- When a round completes, the controller grants round XP for rounds `roundsRewarded + 1 …` up to the completed
+  count and updates `roundsRewarded` in the same write. Leaving the match keeps that XP.
+- When the match completes, match XP, Coins and Records are applied and `matchRewarded` is set in one write. The
+  saved match stays until the player leaves the results screen, so the results (and the double-Coins offer) survive
+  a reload without granting again.
+- The rewarded-ad bonus is granted only on Bridge's `rewarded` event and sets `coinsDoubled` in the same write.
+- Abandoning (confirming a new match over one in progress) increments `abandoned`, resets `currentStreak`, and
+  replaces the saved match in one write. Leaving to the menu or closing the app changes nothing.
+- Overall Records are derived from the per-format records rather than stored separately.
+- AI characters live in `SavedMatch`, not in the rules engine's `MatchState`: they are cosmetic and the engine
+  never reads them. They are chosen with an RNG stream derived from the match seed.
+
+Other rules:
+- `version` is bumped on any incompatible change, with a migration in `save.ts`. Unknown newer versions are never
+  overwritten.
+- Each game's `MatchState` has its own validator (structure, card conservation: all 52 cards present exactly once).
+- Size estimate: under 20 KB with three matches in progress.
+- Progression and Records fields arrive on Day 8; Phase 1 writes `version`, `settings`, `lastFormat` and `matches`
+  and defaults the rest, so no migration is needed later.
+
+## Localisation
+
+- `i18n/en.ts` exports a flat object of message ids → English strings with `{placeholder}` slots.
+- `i18n/th.ts` is typed `Record<keyof typeof en, string>`, so a missing Thai string is a compile error.
+- `t(id, values?)` reads the active language; a React context re-renders on language change.
+- Engines and saves contain ids only (`'QS'`, `'president'`, `'roundOver'`), never text.
+- Numbers through `Intl.NumberFormat`. Thai text needs a font with Thai glyphs and line-breaking care (no-break
+  space between number and unit); the font choice is made on Day 9.
+- Initial language: saved setting, else Bridge `platform.language` (`th` → Thai), else browser language, else English.
+
+## Testing and simulation
+
+- **Correctness tests** (Vitest, `npm test`): one or more tests per rule id and edge case (`EC-01` …), built from
+  hand-constructed states, plus save round-trip and validation tests.
+- **Invariant checks**, run after every action in simulation:
+  - all 52 cards accounted for exactly once;
+  - every action taken was in `legalActions`;
+  - turn/phase consistency (exactly one seat to act, or none when over);
+  - scores match the rules' formulas;
+  - termination within the per-game simulator cap. The caps are diagnostic safeguards in the simulator only:
+    reaching one is reported as a failure with its seed, never discarded. The live game has no caps.
+- **Seeded simulation** (`sim.ts`): four AI seats play N rounds from a base seed. `npm test` runs a short run
+  (about 2,000 rounds). `npm run sim` runs **100,000 rounds** at the game's completion gate. Any failure prints the
+  seed and round to reproduce it.
+- **Balance report** (printed, not asserted): win rate by seat, average turns/tricks per round (used to estimate
+  match length per format and to weight round XP), game-specific stats (Crazy Eights reshuffles and blocked
+  rounds; President role persistence; Hearts moon frequency). Balance observations never fail the build.
+- **Save/resume tests:** serialise → parse → continue must produce the same match as playing straight through,
+  for random seeds and random save points.
+- **UI:** no automated DOM test environment. UI is verified by building and playing on desktop and mobile; the
+  owner is the primary human tester.
+
+## Playgama integration
+
+Adapt The Merchant's Journey's integration (`src/platform/bridge.ts`, `storage.ts`, `scripts/package.mjs`): it
+passed the same requirements. Copy and trim; do not share code between repositories.
+
+- **Bridge**: `@playgama/bridge` pinned to the newest stable release at integration time (2.4.4 in Game #2,
+  December 2026), via its Vite plugin in local mode, so `playgama-bridge.js` is the first script. `initBridge`
+  with a timeout; on failure the game runs standalone.
+- **Early compatibility:** the Bridge plugin is in the build from Task 1C, and Task 1D builds the archive and runs
+  the Playgama local QA Tool on the Crazy Eights build. Day 11 is then a completion step, not a discovery phase.
+- **Storage**: on a host, only Bridge storage (requirement 3.2.1); read once at start-up; if the read fails, warn
+  and write nothing, so a cloud save is never overwritten. Flush before an advertisement.
+- **Lifecycle**: `game_ready` once the title screen accepts input; pause on `PAUSE_STATE_CHANGED`; mute on
+  `AUDIO_STATE_CHANGED`, page hidden and ads; recover from ads that never open or never close (Game #2 lesson).
+- **Advertisements**: interstitials are a platform requirement (2.1.2). The provisional placements in
+  product-spec §9 are named placement ids in `playgama-bridge-config.json`, each switchable by a constant. Bridge
+  controls frequency; the game adds no ad timer (a Game #2 finding). Spacing is handled by **placement logic**: one
+  ad per break, none after a rewarded ad at the same break, and each break is marked as used in the save so a
+  reload does not request it again. Final behaviour is reviewed during integration and Sandbox playtests.
+- **Rewarded ad**: double Coins only on the `rewarded` state; closed, failed or unavailable grants nothing.
+- **Layout requirements**: no page scrolling (1.6.3); fits near-square windows (1.6.8, a window shape, not a square
+  game area); touch wording on touch devices (1.4.7); nothing relies on Esc (1.5.2); mobile full screen on first
+  tap where supported (1.4.1).
+- **Reused from Game #2**: Bridge initialisation with timeout and standalone fallback, Bridge-only storage and the
+  no-overwrite-on-failed-read rule, pause/audio/ad lifecycle and recovery, flush before ads, touch detection,
+  the packaging script. **Not reused**: its screen layouts and layout constraints.
+- **Declared features**: no leaderboards, purchases or multiplayer.
+- **Package**: `npm run package` → `release/card-lounge-playgama-<version>.zip`, refusing non-Latin names and
+  development files.

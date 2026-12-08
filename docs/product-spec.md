@@ -1,0 +1,184 @@
+# Product specification
+
+**The Card Lounge: Classic Card Games.** Version V0.1.0 onward. Target: Playgama Sandbox RC on 28 December 2026.
+
+Baseline: Concept Review V2.1 and the Development Plan, reconciled and approved in Phase 0 (8 December 2026).
+Items marked **(deferred)** are decided later, at the day shown; see `docs/decision-log.md`.
+
+## 1. MVP scope
+
+**In scope**
+- Three games, all available from the start: Crazy Eights, President, Hearts. Rules in `docs/rules/`.
+- Single player: the human at the bottom seat against three named AI characters with avatars. One AI profile per game.
+- Three match formats per game (§3).
+- Shared progression: XP, levels, Coins (§4).
+- Cosmetic collection: card backs, table themes, avatars (§5).
+- Records by game and format (§6).
+- Save and resume (§7).
+- English and Thai.
+- Desktop and mobile; responsive portrait, landscape and near-square windows.
+- Playgama integration with interstitial and rewarded advertisements (§9).
+
+**Excluded from the MVP**
+- Multiplayer, online play, accounts, chat.
+- Backend, server, database (Playgama Bridge storage is the only remote storage).
+- Additional games or alternative rule variants.
+- AI difficulty levels, personalities or character stats (names and avatars are cosmetic only).
+- Daily goals, achievements, platform leaderboards.
+- Gameplay boosts (may be considered after the Sandbox RC).
+- In-app purchases.
+- Undo, hints (except Hearts' Suggest Cards), replays.
+- Languages other than English and Thai.
+
+## 2. Game selection
+
+- Title screen → **game picker** with three tiles: Crazy Eights, President, Hearts. All unlocked.
+- A tile shows the game name, a one-line description and **Resume** when that game has a match in progress.
+- Choosing a game opens **format selection**. **Quick** is the default for new players; afterwards the **last
+  selected format for that game** is preselected.
+- Starting a new match while one is in progress for that game asks for confirmation; confirming **abandons** the
+  old match (§6).
+- A short **How to play** panel per game, reachable from format selection and the in-game menu.
+- Product title **The Card Lounge** in both English and Thai; the subtitle is translated.
+- Phase 1 ships Crazy Eights alone; the picker arrives on Day 5.
+
+## 3. Match formats
+
+| Game | Quick (default) | Standard | Long format |
+| --- | --- | --- | --- |
+| Crazy Eights | 3 rounds | 5 rounds | **Extended**: 8 rounds |
+| President | 3 rounds | 5 rounds | **Extended**: 8 rounds |
+| Hearts | 4 hands (one passing cycle) | 8 hands | **Classic**: until someone reaches 100 at the end of a hand |
+
+Winners: Crazy Eights lowest cumulative penalty; President highest cumulative score; Hearts lowest cumulative score.
+Ties: better final-round result, then shared placement (`docs/rules/common.md`).
+
+## 4. Progression and economy
+
+Shared across all games.
+
+**Grant rules**
+- **Round XP** is granted when each round completes and is kept if the player leaves or abandons the match.
+- **Match XP and Coins** are granted only when the match completes. An abandoned match grants none.
+- An optional **rewarded ad doubles the match Coins** (not XP) after a completed match.
+- No reward is ever granted twice by reload or resume, and none is lost: each grant is saved in the same write as
+  the state change that earns it (architecture → Save format).
+- Coins are spent only on cosmetics.
+
+**Formulas (deferred to Day 8).** Exact round XP, match XP, Coins, level curve and level-up bonuses are decided
+before Day 8 using simulated round lengths. Starting point for that review: round XP about 5 per round weighted
+by game length; match XP and Coins by format × placement multiplier (1st ×2, 2nd ×1.5, 3rd ×1.25, 4th ×1);
+XP from level *n* to *n*+1 = `100 + 50 × (n − 1)`.
+
+The results screen shows round XP already earned, match XP, Coins, the double-Coins offer, level progress and any
+newly affordable or unlocked cosmetic.
+
+## 5. Cosmetics and AI characters
+
+Initial scope (approximate): **3 card backs, 2 table themes, 6 avatars**.
+- One of each category is free and equipped at start. The player's avatar is shown at seat 0.
+- Items are unlocked by level or bought with Coins (prices and level gates deferred to Day 8).
+- Purely visual. Card faces stay standard and readable for every card back and table theme.
+- Card faces: openly licensed vector playing-card artwork (licence must permit commercial use and is recorded in
+  the repository). Phase 1 uses simple CSS placeholder cards.
+
+**AI characters**
+- A shared pool of **six named characters**, each using one of the six collectible avatar assets.
+- Each match seats three distinct characters, chosen with the seeded RNG; no duplicate avatars in a match.
+- The same opponents stay for the whole match and after save/resume.
+- AI characters may use avatars the human has not unlocked.
+- Cosmetic only: no personality-specific AI, stats or difficulty.
+- Final names and artwork are decided during visual polish (Day 9); Phase 1 uses placeholders.
+
+## 6. Records
+
+Kept **per game and per format** (9 tables), plus an overall summary.
+
+Per game and format, from **completed matches only**:
+- matches played, wins, win rate;
+- current and best win streak;
+- average placement;
+- best score: Crazy Eights lowest total penalty; President highest total; Hearts lowest total;
+- **abandoned matches**, counted separately.
+
+A shared placement counts as that placement (a shared 1st is a win).
+
+**Abandoning** means explicitly confirming a new match over a match in progress for the same game (§2). It:
+- adds 1 to that game-and-format's abandoned count;
+- resets that game-and-format's current win streak;
+- does **not** count as played or as any placement, and does not affect win rate or average placement;
+- keeps round XP already earned and grants no match rewards.
+
+Closing the application, reloading, or leaving a resumable match to the menu is **not** abandonment.
+
+Overall: total completed matches, total wins, total abandoned, level, total XP.
+
+## 7. Save and resume
+
+- The game **saves automatically after every action** (human or AI) and at every round and match end.
+- **One match in progress per game** (up to three). Leaving to the menu keeps it; the picker offers Resume.
+- A resumed match continues from the exact state, including the AI's next decision (deterministic RNG) and the
+  same AI characters.
+- Resume covers every phase: mid-turn, after a draw, the suit picker, President exchange, Hearts passing, round
+  summaries, and match results before the rewards are shown.
+- Round XP, match rewards and Records are written in the same save as the state change that earns them, and the
+  match records which rewards it has already granted, so reload can neither duplicate nor lose them.
+- An invalid match save is discarded with a notice; a valid profile is kept. A save from a newer version is never
+  overwritten.
+- Settings (language, music, sound effects, AI speed) and the last selected format per game are saved.
+
+## 8. UX requirements
+
+**Table**
+- Human hand at the bottom, face up; three AI characters with name, avatar and card count at left, top and right.
+- Centre: stock and discard (Crazy Eights), current pile (President), current trick (Hearts).
+- Scores, round counter, turn indicator and an in-game menu (How to play, settings, leave match; the match stays resumable).
+
+**Interaction**
+- Tap/click to select and play. Illegal cards are visibly disabled; the engine never accepts an illegal action.
+- Crazy Eights: suit picker after an 8 with the most-held suit preselected; Play / Keep after drawing a legal card.
+- President: select several cards of one rank, then Play or Pass; auto-pass with a short visible pause when the
+  human has no legal play; exchanges show the human's own cards face up and AI-to-AI exchanges face down.
+- Hearts: select three cards and confirm, with an optional Suggest Cards button.
+- AI speed: **Normal** and **Fast** (starting values about 0.8 s and 0.3 s per AI action).
+- Each round and match ends with a summary screen.
+
+**Layout**
+- Responsive **portrait and landscape** on phones, tablets and desktop. Smallest supported viewport 360 × 640.
+- No browser page scrolling (Playgama 1.6.3). The layout also fits near-square browser windows without scrolling or
+  clipping (Playgama 1.6.8); this is a window shape to support, not a square game area.
+- Thirteen-card hands (President, Hearts) stay legible and tappable in portrait.
+- `prefers-reduced-motion` shortens animations.
+
+**Text**
+- English and Thai; initial language from the platform, changeable in settings.
+- No keyboard hints on touch devices; nothing depends on the Esc key.
+
+**Audio** (Day 10)
+- Background music and sound effects with **separate controls**.
+- Muted when the platform mutes, the page is hidden, or an advertisement plays.
+
+## 9. Advertising and Playgama
+
+**Interstitial placements (provisional baseline; final behaviour reviewed during integration and Sandbox playtests)**
+
+| Game and format | Interstitial breaks |
+| --- | --- |
+| Crazy Eights, all formats | Match completion only |
+| President, all formats | Match completion only |
+| Hearts Quick | Match completion only |
+| Hearts Standard | After hand 4, and at match completion |
+| Hearts Classic | After every 4 completed hands if the match continues, and at match completion |
+
+**Rewarded ad:** double the match Coins after match completion.
+
+Rules:
+- At most **one ad per break**: no duplicate interstitials and no interstitial straight after a rewarded ad at the
+  same break. Returning to the game picker is not a separate break.
+- No independent ad timer; Bridge controls actual frequency.
+- Gameplay and audio pause during ads. A failed, refused or unavailable ad never blocks the game; a rewarded ad
+  that does not complete grants no bonus.
+
+Platform: Bridge SDK pinned, `game_ready` when the title accepts input, Bridge storage when hosted, pause/mute
+handling, mobile full screen on first interaction, a valid upload archive, and current Chrome, Safari, Firefox and
+Edge. Details: `docs/architecture.md` → Playgama integration.
