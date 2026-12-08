@@ -1,0 +1,148 @@
+// The save (docs/architecture.md → Save format): one key, written atomically.
+//
+// Persistence policy. Every action updates the in-memory save, so the current match is always complete in memory.
+// Storage is written only at meaningful points (Playgama SDK required step 4: "never on every action"): round and
+// match ends, starting or leaving a match, settings changes, the page being hidden or closed, and a platform pause.
+// During play, pending changes are also written at most once every 15 seconds, so a crash loses little.
+import { FORMATS, type Format, type MatchState } from '../games/crazy-eights/types'
+import { isValidMatchState } from '../games/crazy-eights/validate'
+import { readKey, writeKey } from '../platform/storage'
+import { isCharacterId, type CharacterId } from './characters'
+
+export const SAVE_VERSION = 1
+export type GameId = 'crazy-eights'
+export type Language = 'en' | 'th'
+export type Speed = 'normal' | 'fast'
+
+export interface Settings { language: Language | null; music: boolean; sfx: boolean; speed: Speed }
+
+export interface SavedMatch {
+  id: string
+  format: Format
+  opponents: [CharacterId, CharacterId, CharacterId]
+  state: MatchState
+  /** Completed rounds whose round XP is already granted (Day 8). */
+  roundsRewarded: number
+  /** Match XP, Coins and Records already applied (Day 8). */
+  matchRewarded: boolean
+  /** Rewarded-ad bonus already granted (Day 11). */
+  coinsDoubled: boolean
+  /** Ad breaks already offered in this match (Day 11). */
+  adBreaksUsed: number
+}
+
+export interface SaveData {
+  version: typeof SAVE_VERSION
+  profile: {
+    xp: number; level: number; coins: number
+    owned: string[]
+    equipped: { cardBack: string; table: string; avatar: string }
+    settings: Settings
+    lastFormat: Partial<Record<GameId, Format>>
+  }
+  /** Per game and format (Day 8). */
+  records: Record<string, unknown>
+  matches: Partial<Record<GameId, SavedMatch>>
+}
+
+export const defaultSave = (): SaveData => ({
+  version: SAVE_VERSION,
+  profile: {
+    xp: 0, level: 1, coins: 0, owned: [],
+    equipped: { cardBack: 'classic', table: 'green', avatar: 'c1' },
+    settings: { language: null, music: true, sfx: true, speed: 'normal' },
+    lastFormat: {},
+  },
+  records: {},
+  matches: {},
+})
+
+const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
+const natural = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0
+
+export function isValidSavedMatch(value: unknown): value is SavedMatch {
+  if (!object(value) || typeof value.id !== 'string' || !FORMATS.includes(value.format as Format)) return false
+  const opponents = value.opponents
+  if (!Array.isArray(opponents) || opponents.length !== 3 || !opponents.every(isCharacterId) || new Set(opponents).size !== 3) return false
+  if (!natural(value.roundsRewarded) || typeof value.matchRewarded !== 'boolean' || typeof value.coinsDoubled !== 'boolean' || !natural(value.adBreaksUsed)) return false
+  return isValidMatchState(value.state) && value.state.format === value.format
+}
+
+function readProfile(value: unknown): SaveData['profile'] | null {
+  if (!object(value) || !natural(value.xp) || !natural(value.level) || !natural(value.coins)) return null
+  const settings = value.settings, equipped = value.equipped, lastFormat = value.lastFormat
+  if (!Array.isArray(value.owned) || !value.owned.every(item => typeof item === 'string')) return null
+  if (!object(equipped) || ['cardBack', 'table', 'avatar'].some(key => typeof equipped[key] !== 'string')) return null
+  if (!object(settings) || ![null, 'en', 'th'].includes(settings.language as never) || typeof settings.music !== 'boolean' ||
+    typeof settings.sfx !== 'boolean' || !['normal', 'fast'].includes(settings.speed as string)) return null
+  if (!object(lastFormat) || Object.values(lastFormat).some(format => !FORMATS.includes(format as Format))) return null
+  return value as SaveData['profile']
+}
+
+export type LoadNotice = 'none' | 'matchDiscarded' | 'saveReset' | 'newerVersion'
+
+/** Parses stored text. A broken match is dropped (the profile kept); a broken profile resets the save. */
+export function parseSave(text: string | null): { save: SaveData; notice: LoadNotice; writable: boolean } {
+  if (text === null) return { save: defaultSave(), notice: 'none', writable: true }
+  let raw: unknown
+  try { raw = JSON.parse(text) } catch { return { save: defaultSave(), notice: 'saveReset', writable: true } }
+  if (object(raw) && natural(raw.version) && raw.version > SAVE_VERSION) {
+    // A save from a newer game version is never overwritten.
+    return { save: defaultSave(), notice: 'newerVersion', writable: false }
+  }
+  const profile = object(raw) && raw.version === SAVE_VERSION ? readProfile(raw.profile) : null
+  if (!object(raw) || !profile) return { save: defaultSave(), notice: 'saveReset', writable: true }
+  const matches: SaveData['matches'] = {}
+  let notice: LoadNotice = 'none'
+  if (object(raw.matches) && raw.matches['crazy-eights'] !== undefined) {
+    if (isValidSavedMatch(raw.matches['crazy-eights'])) matches['crazy-eights'] = raw.matches['crazy-eights']
+    else notice = 'matchDiscarded'
+  }
+  return { save: { version: SAVE_VERSION, profile, records: object(raw.records) ? raw.records : {}, matches }, notice, writable: true }
+}
+
+// The in-memory save and its persistence.
+const KEY = 'card-lounge/save'
+const THROTTLE_MS = 15_000
+let current: SaveData = defaultSave()
+let writable = true
+let dirty = false
+let timer: ReturnType<typeof setTimeout> | null = null
+
+export function loadSave(): LoadNotice {
+  const parsed = parseSave(readKey(KEY))
+  current = parsed.save
+  writable = parsed.writable
+  dirty = false
+  return parsed.notice
+}
+
+export const getSave = () => current
+
+/** Writes pending changes to storage now. */
+export function flushSave() {
+  if (timer) { clearTimeout(timer); timer = null }
+  if (!dirty || !writable) return
+  dirty = false
+  writeKey(KEY, JSON.stringify(current))
+}
+
+/**
+ * Replaces the in-memory save. `meaningful` changes are written at once; others wait for the next meaningful
+ * change, a flush, or the throttle.
+ */
+export function updateSave(change: (save: SaveData) => SaveData, meaningful: boolean) {
+  current = change(current)
+  dirty = true
+  if (meaningful) flushSave()
+  else if (!timer) timer = setTimeout(flushSave, THROTTLE_MS)
+}
+
+/** For tests. */
+export function resetSave(save: SaveData = defaultSave(), canWrite = true) {
+  if (timer) clearTimeout(timer)
+  current = save
+  writable = canWrite
+  dirty = false
+  timer = null
+}
