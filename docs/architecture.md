@@ -224,7 +224,7 @@ Adapt The Merchant's Journey's integration (`src/platform/bridge.ts`, `storage.t
 passed the same requirements. Copy and trim; do not share code between repositories.
 
 - **Bridge**: `@playgama/bridge` pinned to the newest stable release at integration time (2.4.4 in Game #2,
-  December 2026), via its Vite plugin in local mode, so `playgama-bridge.js` is the first script. `initBridge`
+  December 2026; 2.5.1 in this project from Task 1C), via its Vite plugin in local mode, so `playgama-bridge.js` is the first script. `initBridge`
   with a timeout; on failure the game runs standalone.
 - **Early compatibility:** the Bridge plugin is in the build from Task 1C, and Task 1D builds the archive and runs
   the Playgama local QA Tool on the Crazy Eights build. Day 11 is then a completion step, not a discovery phase.

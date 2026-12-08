@@ -118,17 +118,88 @@ Not in Phase 1: game picker, XP, levels, Coins, cosmetics, Records, final visual
 
 ## Status
 
+Implemented 8 December 2026, ahead of the 15 December start, at the owner's request ("implement Tasks 1A–1D
+autonomously"). The owner was offline, so the per-task review by the other agent has **not** happened yet.
+
 | Task | Implementer | Reviewer | Status | Notes |
 | --- | --- | --- | --- | --- |
-| 1A | | | Not started | |
-| 1B | | | Not started | |
-| 1C | | | Not started | |
-| 1D | | | Not started | |
+| 1A | Claude | Pending | Done, awaiting review | Commit `ca1c692`. Every CE-1…CE-14 and EC-01…EC-08 has a named test. |
+| 1B | Claude | Pending | Done, awaiting review | Commit `24e9a47`. 100,000 rounds: 0 correctness failures, 0 turn-cap hits. |
+| 1C | Claude | Pending | Done, awaiting review | Commits `f595f04`, `016c1ec`. Six viewports checked in headless Chrome. |
+| 1D | Claude | Pending | Done, awaiting owner playtest | Commits `5d92de8`, `016c1ec` and the packaging/docs commit. |
+
+**Results**
+- `npm test`: 71 tests pass, including a 2,000-round seeded simulation, save → load → continue at random save
+  points, corrupted/foreign/newer saves, Bridge storage single read and the Thai catalog completeness check.
+- `npm run sim` (100,000 rounds, fixed seeds): 0 correctness failures, 0 turn-cap hits; max 124 turns in a round,
+  mean 25.2; 0 blocked rounds; stock reshuffled in 0.6% of rounds.
+- `npm run build`: type-check clean; JS 268 kB (84 kB gzip), CSS 15 kB; `playgama-bridge.js` is the first script.
+- `npm run package`: `release/card-lounge-playgama-0.1.0.zip`, 5 files, 0.65 MB unpacked, 0.19 MB archive.
+
+**Balance observations (for the owner; not failures)**
+- Seat win rates about 25% each; the heuristic AI wins 40.4% of matches against three random players
+  (random players about 9.6% each).
+- Mean penalty about 10.7 per player per round.
+- Estimated match length at Normal speed (simulated turns × AI delay + human time): Quick about 2.0 min, Standard
+  3.3 min, Extended 5.2 min. Matches are short; worth judging in the playtest before formats or XP are tuned.
+
+**Crazy Eights gate**
+1. Rule and edge-case tests: passed.
+2. 100,000 rounds, zero correctness failures: passed. Balance report above for owner review.
+3. Save/resume: automated round-trip test passed. Manual reload in headless Chrome mid-turn, with Play/Keep
+   pending, with the suit picker open, at a round summary and at the results screen: all resume with the same table
+   and the same AI characters, with no console errors.
+4. Full match to the results screen through the UI: Quick (English, 360×640), Standard (Thai, 390×844; no
+   untranslated text seen), Extended (English, 1366×768).
+5. **Owner playtest on desktop and a phone: open.**
+
+**Deviations and notes**
+- Storage writes: the in-memory save updates after every action (A-08), but storage is written only at meaningful
+  points (round end, new deal, match start/leave, settings change, page hidden or closed, platform pause) plus at
+  most every 15 seconds. This follows the Playgama SDK guidance not to write storage on every action. A reload
+  loses nothing because closing or hiding the page writes the save. Logged as an open question in the decision log.
+- Suit picker: the 8 is played only once a suit is chosen, so a reload with the picker open resumes the same turn
+  with the 8 still in hand.
+- Results: the results screen is a view of the finished match, so a reload there resumes at the final round
+  summary; its "See results" button opens the same results. The match is cleared when the player leaves results.
+- `@playgama/bridge` is pinned at 2.5.1, the newest release on 8 December 2026 (architecture names 2.4.4 as the
+  Game #2 version).
+- Characters, card faces, backs and the table are placeholders (D-03). No audio, progression, Records or ads in
+  Phase 1, as planned.
+- Not verified: real phones, Safari and Firefox. Checks were in headless Chrome with touch emulation.
 
 ### QA Tool results (Task 1D)
 
-_Not run yet._
+Playgama local QA Tool, 8 December 2026, on the production build served by `vite preview` at
+`http://127.0.0.1:5510/` (no upload):
+- Log: `PlaygamaBridge v2.5.1 initialized` → one `Get data from storage` → `Get language: en` →
+  `game_ready`. Total loading time 1.44 s; initial download 196 KB ("optimal size").
+- Changing a setting produced one `Set data to storage`; no other writes while idle.
+- QA pause/resume and mute/unmute were received (`Game: paused`, `Audio: disabled`, `Game: playing`,
+  `Audio: enabled`); no errors.
+- The game played normally inside the QA frame.
+- Tooling note: headless Chrome blocked the public QA page from framing `127.0.0.1` (local network access) until
+  those checks were disabled for the test browser. A normal desktop Chrome may ask to allow local network access.
 
 ### Owner playtest checklist (Task 1D)
 
-_To be written in Task 1D._
+Run `npm install`, then `npm run dev` (or `npm run build` then `npx vite preview`) and open the printed URL on a
+desktop browser and on a phone on the same network (`npm run dev -- --host`).
+
+1. Title: English/ไทย and Normal/Fast switches work and are remembered after a reload.
+2. New match → format screen: Quick (3 rounds), Standard (5), Extended (8); the last format is preselected next time.
+3. Table: your hand is readable; legal cards stand out; illegal cards cannot be played.
+4. Playing an 8 opens the suit picker with a suggested suit; the chosen suit is shown on the table.
+5. Drawing is possible only with no legal play; a playable drawn card offers Play it / Keep; an unplayable draw
+   ends the turn.
+6. AI turns: speech bubbles and card movement are easy to follow at Normal; Fast feels fast; tapping the table
+   speeds up AI turns.
+7. Round summary shows cards left, round penalty and totals; the match results show placements and shared ties.
+8. Reload or close the tab mid-round, after drawing, and at a summary: Resume returns to the same table with the
+   same opponents.
+9. New match while one is in progress asks to confirm abandoning it.
+10. Menu: how to play, speed, language, save and leave.
+11. Phone portrait and landscape, and a desktop window resized narrow, short and square: nothing cut off, no page
+    scroll.
+12. Thai: every screen is in Thai and nothing overflows.
+13. Judge: match length per format, AI strength, pacing, anything confusing or annoying.

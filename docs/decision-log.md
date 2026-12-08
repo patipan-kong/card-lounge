@@ -95,7 +95,10 @@ Phase 0 approved by the owner on 8 December 2026.
 
 ## Open questions
 
-None.
+| Id | Question | Raised | Current behaviour |
+| --- | --- | --- | --- |
+| O-1 | A-08 says "autosave after every action"; the Playgama SDK guidance says not to write storage on every action. Is saving in memory after every action, and writing storage at meaningful points, acceptable? | Task 1D, 8 December | The in-memory save updates after every action. Storage is written at round end, a new deal, match start or leave, a settings change, page hidden or closed, and platform pause, plus at most every 15 s. A reload resumes the exact table. |
+| O-2 | Simulated Crazy Eights matches are short at Normal speed (Quick about 2.0 min, Standard 3.3, Extended 5.2). Keep the round counts, or review after the owner playtest? | Task 1B, 8 December | Round counts as approved (3 / 5 / 8). Balance observation only. |
 
 ## Resolved issues
 

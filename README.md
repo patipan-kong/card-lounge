@@ -8,8 +8,9 @@
 
 ## Status
 
-Phase 0 (specification) approved on 8 December 2026. Phase 1 (Crazy Eights) starts on 15 December 2026.
-No application code exists yet.
+Phase 0 (specification) approved on 8 December 2026. **Phase 1 (Crazy Eights)** is implemented (Tasks 1A–1D,
+version 0.1.0) and awaits the owner playtest; see [docs/tasks/phase-1-crazy-eights.md](docs/tasks/phase-1-crazy-eights.md).
+President and Hearts are not started.
 
 ## Documentation
 
@@ -28,4 +29,12 @@ No application code exists yet.
 
 ## Commands
 
-Available from Phase 1: `npm run dev`, `npm test`, `npm run sim`, `npm run build`, `npm run package`.
+Developed with Node 22. Run `npm install` first.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Local dev server (add `-- --host` to open it from a phone on the same network) |
+| `npm test` | Correctness tests and short seeded simulations |
+| `npm run sim` | 100,000-round Crazy Eights simulation |
+| `npm run build` | Type-check and production build into `dist/` (`npx vite preview` serves it) |
+| `npm run package` | Build and pack `release/card-lounge-playgama-<version>.zip` for Playgama (not uploaded) |
