@@ -1,0 +1,87 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import { SUITS, type Suit } from '../core/cards'
+import { t, suitName } from '../i18n/i18n'
+import { isRed, SUIT_SYMBOL } from './CardView'
+
+/** A dialog over the current screen. Every dialog with an `onClose` shows a close button (Playgama 1.6.5). */
+export function Modal({ title, children, onClose, className = '' }: {
+  title: string; children: ReactNode; onClose?: () => void; className?: string
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => { ref.current?.focus() }, [])
+  return (
+    <div className="overlay" role="presentation">
+      <div className={`modal ${className}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
+        <div className="modal-head">
+          <h2>{title}</h2>
+          {onClose && <button type="button" className="icon-button" onClick={onClose} aria-label={t('common.close')}>✕</button>}
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export function HowToPlay({ onClose }: { onClose: () => void }) {
+  return (
+    <Modal title={t('howto.title')} onClose={onClose}>
+      <ol className="howto">
+        {(['howto.1', 'howto.2', 'howto.3', 'howto.4', 'howto.5'] as const).map(id => <li key={id}>{t(id)}</li>)}
+      </ol>
+      <div className="modal-actions"><button type="button" className="primary" onClick={onClose}>{t('common.ok')}</button></div>
+    </Modal>
+  )
+}
+
+export function Confirm({ title, body, ok, onOk, onCancel }: {
+  title: string; body: string; ok: string; onOk: () => void; onCancel: () => void
+}) {
+  return (
+    <Modal title={title} onClose={onCancel}>
+      <p>{body}</p>
+      <div className="modal-actions">
+        <button type="button" onClick={onCancel}>{t('common.cancel')}</button>
+        <button type="button" className="primary danger" onClick={onOk}>{ok}</button>
+      </div>
+    </Modal>
+  )
+}
+
+/** CE-5 / EC-08: choose the next suit; the suggested suit is marked and focused. */
+export function SuitPicker({ suggested, onPick, onCancel }: { suggested: Suit; onPick: (suit: Suit) => void; onCancel: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null)
+  useEffect(() => { ref.current?.focus() }, [])
+  return (
+    <Modal title={t('suitPicker.title')} onClose={onCancel} className="suit-picker">
+      <div className="suits">
+        {SUITS.map(suit => (
+          <button key={suit} type="button" ref={suit === suggested ? ref : undefined} data-suit={suit}
+            className={`suit-choice ${isRed(suit) ? 'red' : 'black'} ${suit === suggested ? 'suggested' : ''}`} onClick={() => onPick(suit)}>
+            <span className="symbol">{SUIT_SYMBOL[suit]}</span>
+            <span className="label">{suitName(suit)}</span>
+            {suit === suggested && <span className="tag">{t('suitPicker.suggested')}</span>}
+          </button>
+        ))}
+      </div>
+    </Modal>
+  )
+}
+
+/** Two-option segmented control used for language and AI speed. */
+export function Segmented<T extends string>({ label, value, options, onChange }: {
+  label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void
+}) {
+  return (
+    <div className="setting">
+      <span className="setting-label">{label}</span>
+      <div className="segmented" role="radiogroup" aria-label={label}>
+        {options.map(option => (
+          <button key={option.value} type="button" role="radio" aria-checked={option.value === value}
+            className={option.value === value ? 'selected' : ''} onClick={() => onChange(option.value)}>
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
