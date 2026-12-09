@@ -2,7 +2,7 @@
 // from their PlayerView, so other hands and AI-to-AI exchange cards cannot leak into the UI (PR-15).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type MouseEvent, type RefObject, type SetStateAction } from 'react'
 import { rankOf, type Card } from '../core/cards'
-import { matchResult, playerView, sortCards } from '../games/president/rules'
+import { cutSize, isCut, matchResult, playerView, sortCards } from '../games/president/rules'
 import { ROUNDS, type Action, type Format, type GameEvent, type PlayerView, type TransferView } from '../games/president/types'
 import { number, t, type Language } from '../i18n/i18n'
 import { presidentDriver } from '../match/president'
@@ -76,6 +76,18 @@ export function PresidentTable(props: PresidentTableProps) {
   const giveCount = giving ? (view.legal[0] as Extract<Action, { type: 'give' }>).cards.length : 0
   const playable = new Set<Card>(giving ? view.hand : plays.flatMap(action => action.cards))
   const legalPlay = plays.find(action => cardsKey(action.cards) === cardsKey(selected))
+  // PR-18 (trial): special cuts are plays too; the human sees which ranks can cut and chooses between a cut and a
+  // normal play of the same rank.
+  const cutRanks = new Set(plays.filter(action => isCut(action.cards, target)).map(action => rankOf(action.cards[0])))
+  const normalRanks = new Set(plays.filter(action => !isCut(action.cards, target)).map(action => rankOf(action.cards[0])))
+  const selectedCut = !!legalPlay && isCut(legalPlay.cards, target)
+  const withRank = (card: Card, count: number) =>
+    [card, ...sortCards(view.hand.filter(c => rankOf(c) === rankOf(card) && c !== card))].slice(0, count)
+  const altCut = legalPlay && !selectedCut && cutRanks.has(rankOf(legalPlay.cards[0]))
+    ? plays.find(action => cardsKey(action.cards) === cardsKey(withRank(legalPlay.cards[0], cutSize(target))))
+    : undefined
+  // The cut just made, shown on the cleared pile until the next play.
+  const lastCut = batch.events.find((event): event is Extract<GameEvent, { type: 'play' }> => event.type === 'play' && !!event.cut)
   const received = new Set(view.transfers.filter(move => move.to === 0).flatMap(move => move.cards ?? []))
 
   // EC-14: with no legal play, the game passes for the human after a short visible pause.
@@ -94,11 +106,10 @@ export function PresidentTable(props: PresidentTableProps) {
       return
     }
     if (target) {
-      // Following: one tap picks the needed number of cards of that rank, lowest suits first with the tapped card.
+      // Following: one tap picks the needed number of cards of that rank, lowest suits first with the tapped card:
+      // a normal play when that rank can beat the pile, otherwise the special cut (the Cut button offers both).
       if (selected.includes(card)) { setSelected([]); return }
-      const n = target.cards.length
-      const sameRank = sortCards(view.hand.filter(c => rankOf(c) === rankOf(card) && c !== card))
-      setSelected([card, ...sameRank].slice(0, n))
+      setSelected(withRank(card, normalRanks.has(rankOf(card)) ? target.cards.length : cutSize(target)))
       return
     }
     // Leading: build a combination of one rank card by card.
@@ -108,11 +119,11 @@ export function PresidentTable(props: PresidentTableProps) {
     })
   }
 
-  const playSelected = () => {
-    if (!legalPlay || paused) return
-    const first = handRef.current?.querySelector(`[data-card="${legalPlay.cards[0]}"]`)
+  const playSelected = (action = legalPlay) => {
+    if (!action || paused) return
+    const first = handRef.current?.querySelector(`[data-card="${action.cards[0]}"]`)
     lastClick.current = first?.getBoundingClientRect() ?? lastClick.current
-    act(legalPlay)
+    act(action)
   }
   const give = () => {
     if (!giving || selected.length !== giveCount || paused) return
@@ -129,6 +140,7 @@ export function PresidentTable(props: PresidentTableProps) {
     if (out >= 0) prompt = t('pr.prompt.out', { place: placeName(out + 1) })
     else if (!myTurn) prompt = t('prompt.waiting', { name: seatName(opponents, view.turn) })
     else if (onlyPass) prompt = t('pr.prompt.autoPass')
+    else if (target && cutRanks.size) prompt = t(`pr.prompt.followCut.${target.cards.length}` as 'pr.prompt.followCut.1')
     else if (target) prompt = t(`pr.prompt.follow.${target.cards.length}` as 'pr.prompt.follow.1')
     else prompt = t('pr.prompt.lead')
   }
@@ -155,6 +167,7 @@ export function PresidentTable(props: PresidentTableProps) {
         <div className="pile" ref={pileRef} aria-live="polite">
           {showExchange ? <ExchangePanel transfers={view.transfers} opponents={opponents} />
             : target ? <PileView pile={view.pile} opponents={opponents} />
+              : lastCut && view.phase === 'playing' ? <CutView play={lastCut} opponents={opponents} />
               : view.phase === 'playing' && <p className="pile-lead">{view.turn === 0 ? t('pr.pile.yourLead') : t('pr.pile.lead', { name: seatName(opponents, view.turn) })}</p>}
         </div>
       </div>
@@ -166,7 +179,8 @@ export function PresidentTable(props: PresidentTableProps) {
             <span className="prompt-actions">
               {giving
                 ? <button type="button" className="primary" disabled={paused || selected.length !== giveCount} onClick={event => { event.stopPropagation(); give() }}>{t('pr.action.give')}</button>
-                : <button type="button" className="primary" disabled={paused || !legalPlay} onClick={event => { event.stopPropagation(); playSelected() }}>{t('pr.action.play')}</button>}
+                : <button type="button" className={selectedCut ? 'primary cut' : 'primary'} disabled={paused || !legalPlay} onClick={event => { event.stopPropagation(); playSelected() }}>{selectedCut ? `✂ ${t('pr.action.cut')}` : t('pr.action.play')}</button>}
+              {altCut && <button type="button" className="cut" disabled={paused} onClick={event => { event.stopPropagation(); playSelected(altCut) }}>✂ {t('pr.action.cut')}</button>}
               {canPass && <button type="button" disabled={paused} onClick={event => { event.stopPropagation(); act({ type: 'pass', seat: 0 }) }}>{t('action.pass')}</button>}
             </span>
           )}
@@ -179,7 +193,7 @@ export function PresidentTable(props: PresidentTableProps) {
           {bubbles[0] && <span key={bubbles[0].key} className="bubble">{bubbles[0].text}</span>}
         </div>
         <Hand cards={hand} playable={playable} selected={new Set(selected)} myTurn={myTurn} blocked={paused || onlyPass}
-          onCard={onCard} handRef={handRef} classFor={card => received.has(card) && view.played.length === 0 ? 'received' : ''} />
+          onCard={onCard} handRef={handRef} classFor={card => [received.has(card) && view.played.length === 0 ? 'received' : '', myTurn && cutRanks.has(rankOf(card)) ? 'can-cut' : ''].join(' ').trim()} />
       </div>
 
       {(view.phase === 'roundOver' || view.phase === 'matchOver') && !showResults && (
@@ -215,6 +229,18 @@ function PileView({ pile, opponents }: { pile: PlayerView['pile']; opponents: Op
         {top.cards.map(card => <CardFace key={card} card={card} />)}
       </div>
       <span className="pile-by">{seatName(opponents, top.seat)}</span>
+    </>
+  )
+}
+
+/** PR-18: the cut that just cleared the pile, so everyone sees what happened before the next lead. */
+function CutView({ play, opponents }: { play: Extract<GameEvent, { type: 'play' }>; opponents: Opponents }) {
+  return (
+    <>
+      <div className="pile-play top cut" key={cardsKey(play.cards)}>
+        {play.cards.map(card => <CardFace key={card} card={card} />)}
+      </div>
+      <span className="pile-by cut">✂ {play.seat === 0 ? t('pr.pile.cutYou') : t('pr.pile.cut', { name: seatName(opponents, play.seat) })}</span>
     </>
   )
 }
@@ -291,6 +317,7 @@ function useAnimations(batch: EventBatch<GameEvent>, refs: {
     })
     batch.events.forEach((event, index) => {
       if (event.type === 'play') {
+        if (event.cut) bubble(event.seat, t('bubble.pr.cut'))
         const from = event.seat === 0 ? refs.lastClick.current ?? rect(refs.handRef.current) : rect(refs.anchors.current[event.seat])
         const cards = refs.pileRef.current?.querySelectorAll<HTMLElement>('.pile-play.top .card')
         if (from && duration) cards?.forEach(card => animateFrom(card, from, duration))
@@ -299,7 +326,9 @@ function useAnimations(batch: EventBatch<GameEvent>, refs: {
       } else if (event.type === 'finish') {
         bubble(event.seat, t('bubble.pr.out', { place: placeName(event.place) }))
       } else if (event.type === 'clear') {
-        bubble(event.leader, t('bubble.pr.leads'))
+        // After a cut the cutter's own bubble says "Cut!"; only a different leader gets "Leads".
+        const cut = batch.events.find(other => other.type === 'play' && other.cut)
+        if (!cut || cut.type !== 'play' || cut.seat !== event.leader) bubble(event.leader, t('bubble.pr.leads'))
       } else if (event.type === 'exchange') {
         const { from, to, cards } = event.transfer
         const fromRect = from === 0 ? rect(refs.handRef.current) : rect(refs.anchors.current[from])

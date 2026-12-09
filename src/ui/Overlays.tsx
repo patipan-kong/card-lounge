@@ -40,7 +40,7 @@ export function Modal({ title, children, onClose, className = '' }: {
 
 const HOW_TO: Record<GameId, readonly MessageId[]> = {
   'crazy-eights': ['howto.1', 'howto.2', 'howto.3', 'howto.4', 'howto.5'],
-  president: ['howto.pr.1', 'howto.pr.2', 'howto.pr.3', 'howto.pr.4', 'howto.pr.5', 'howto.pr.6'],
+  president: ['howto.pr.1', 'howto.pr.2', 'howto.pr.3', 'howto.pr.cut', 'howto.pr.4', 'howto.pr.5', 'howto.pr.6'],
 }
 
 export function HowToPlay({ game, onClose }: { game: GameId; onClose: () => void }) {
