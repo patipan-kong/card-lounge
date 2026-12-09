@@ -84,6 +84,7 @@ Phase 0 approved by the owner on 8 December 2026.
 | A-45 | Claude and Codex alternate implementation and review; `CLAUDE.md` imports the shared `AGENTS.md`. |
 | A-46 | Versions: V0.1.0 initially; 0.1.0 → 0.6.0 by milestone; RC as 1.0.0-rc.1. Superseded in part by A-48: the milestone numbering follows the revised phases (Hearts 0.3.0). |
 | A-48 | Scope revision (owner, Phase 3 brief, 9 December 2026). V1.0 has five games: Crazy Eights, President, Hearts, Sum Ten (ผสมสิบ), Old Maid (อีแก่กินน้ำ). Phases: 0 Specification (done), 1 Crazy Eights (approved), 2 President (frozen), 3 Hearts, 4 Sum Ten, 5 Old Maid, 6 Shared Progression & Economy, 7 Visual & Polish, 8 Playgama Sandbox RC. Sum Ten and Old Maid need separate owner-approved specifications before implementation. Dummy stays a future candidate; Leabtui is removed from the roadmap. Supersedes the three-game scope in A-01 and the 11-day plan in A-43. |
+| A-49 | Hearts Deluxe (owner, Phase 3B brief, 9 December 2026): V1.0 adds a sixth game, Hearts Deluxe, a separate picker entry and save slot, not a Hearts setting (`docs/rules/hearts-deluxe.md`). Weighted signed scores (HD-3), All Hearts / Shoot the Moon / Grand Slam bonuses (HD-4), Standard −500 (default) and Extended −1000 thresholds checked after the whole hand (HD-5), highest score wins (HD-6). Owner confirmed the brief's proposed interpretations on 9 December: J♦ is always +100 to whoever takes it and other players keep their own scores (no transfer); ties go to the higher final-hand score, then shared; J♦ may be played on the first trick; every other Standard Hearts rule is unchanged, including O-8. Phase 3B, so Sum Ten and Old Maid keep Phases 4 and 5. Standard Hearts gameplay and saves are unchanged. |
 
 ## Deferred
 
@@ -102,8 +103,10 @@ Phase 0 approved by the owner on 8 December 2026.
 | Id | Question | Raised | Current behaviour |
 | --- | --- | --- | --- |
 | O-3 | Thai name of the game President. | Phase 2, 9 December | "เพรสซิเดนต์" (transliteration, like "เครซีเอตส์"), so it does not read as the role "ประธานาธิบดี" (1st place). |
-| O-6 | Thai name of the game Hearts. | Phase 3, 9 December | "ฮาร์ทส์" (transliteration, like O-3). The suits keep their catalog names (โพแดง for hearts, โพดำ for spades). |
+| O-6 | Thai name of the game Hearts. | Phase 3, 9 December | "ฮาร์ทส์" (transliteration, like O-3). The suits keep their catalog names (โพแดง for hearts, โพดำ for spades). The Codex review of 0.3.0 describes the current behaviour as the English title "Hearts" in both locales; the build uses "ฮาร์ทส์" in Thai. The owner should decide with that in mind. |
 | O-7 | HE-12 tie-break "fewer points taken in the final hand": raw points taken, or points scored after Shooting the Moon? They differ only when the final hand was a moon. | Phase 3, 9 December | Points **scored** in the final hand (the shooter counts 0, the others 26), matching common.md "better final-round result". |
+| O-9 | Thai names of the Hearts Deluxe bonuses. | Phase 3B, 9 December | All Hearts "โพแดงครบ", Shoot the Moon "ยิงพระจันทร์", Grand Slam "แกรนด์สแลม". The game title stays "Hearts Deluxe" in Thai, as the brief specifies. |
+| O-10 | Hearts Deluxe match length. Simulated AI matches average 6.7 hands, about 10 minutes (Standard), and 15 hands, about 23 minutes (Extended), at Normal speed. Extended is long; no hand limit was added (HD-5). | Phase 3B, 9 December | Unchanged: thresholds −500 and −1000, no live hand limit. For the owner's playtest judgement. |
 | O-8 | HE-7 read literally: a leader holding only hearts plus `QS`, with hearts unbroken, does not hold *only* hearts, so must lead `QS`. | Phase 3, 9 December | Implemented literally: `QS` is the only legal lead in that position (rules test "HE-7 QS may be led any time; with only hearts and QS …"). |
 
 ## Resolved issues

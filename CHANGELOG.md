@@ -2,6 +2,30 @@
 
 Versions follow decision A-46. Nothing here has been uploaded to Playgama.
 
+## 0.3.1 (9 December 2026): Hearts Deluxe
+
+- **New game (owner, A-49):** Hearts Deluxe, the sixth V1.0 game and a separate picker entry. Hearts play with signed,
+  weighted scores: hearts −2 to −10, J♥ −20, Q♥ −30, K♥ −40, A♥ −50, Q♠ −100, J♦ +100. Taking all 13 hearts turns
+  them into +194 (All Hearts); with Q♠ also +100 (Shoot the Moon, +294); with J♦ as well +394 (Grand Slam). Other
+  players keep their own scores. Standard ends at −500 (default), Extended at −1000, checked after the whole hand;
+  highest total wins. The owner confirmed the scoring and rule interpretations before implementation.
+- **Shared engine:** dealing, passing, legal plays and tricks are the Hearts code; a small per-game rules table holds
+  scoring, match end and placement. Standard Hearts plays as in 0.3.0 (identical 100,000-hand report); its saves load unchanged.
+- **AI:** its own weighted strategy: values cards by cost, chases J♦, accepts cheap tricks, tries for and blocks the
+  bonuses, and weighs the match threshold. It beats the Standard Hearts AI playing Deluxe.
+- **Table:** value badges on scoring cards, signed scores, a Scoring reference, hand summaries that explain bonuses,
+  the threshold in the header. English and Thai.
+- **Title screen:** on phones the game tiles form a compact 2 × 2 grid so four games and the settings fit.
+- **Save:** its own slot; every phase resumes deterministically and no hand is scored twice. 0.3.0 saves load unchanged.
+- **Simulation:** Hearts Deluxe 100,014 hands, 0 correctness failures, 0 cap hits; Hearts, Crazy Eights and President
+  regressions clean.
+- **Hearts review fixes (Codex review of 0.3.0), both Hearts games:** the AI no longer stalls passing with a
+  moon hand that has fewer than three spare cards (P1-01); saved matches are replayed play by play, so illegal trick
+  plays (P1-02), impossible hand scores (P1-03) and duplicate or misrouted passes (P2-01) are discarded; selected hand
+  cards no longer cover their neighbours on phones (P2-02). Unconfirmed pass selections still reset on reload
+  (P2-03, accepted). Simulation reports are unchanged.
+- **Open questions:** O-9 (Thai bonus names), O-10 (Deluxe match length). O-6, O-7, O-8 still pending.
+
 ## 0.3.0 (9 December 2026): Hearts
 
 - **Scope (owner, A-48):** V1.0 grows to five games: Crazy Eights, President, Hearts, Sum Ten (ผสมสิบ) and Old Maid

@@ -32,7 +32,9 @@ src/
       sim.ts              runSimulation(options) → { failures, stats }
       *.test.ts           rules.test.ts (EC-xx cases), ai.test.ts, sim.test.ts
     president/            same shape, plus validate.ts (save validation)
-    hearts/               same shape, plus validate.ts (save validation)
+    hearts/               same shape, plus validate.ts (save validation); also Hearts Deluxe:
+                          scoring.ts (per-game card values, hand scoring, match end, placement),
+                          deluxe-ai.ts (the Deluxe AI), deluxe.test.ts, hearts-deluxe.sim.test.ts
   match/
     controller.ts         Drives a match: human input, AI turns, save after each action (pure + small hook)
     result.ts             MatchResult (placements) shared by all games
@@ -134,6 +136,26 @@ completed trick on the table before it is cleared.
 - Shared table pieces (seat, hand, menu, results, card movement) live in `ui/TableParts.tsx`, extracted when
   President needed them; each game keeps its own table (`Table.tsx` for Crazy Eights, `PresidentTable.tsx`, `HeartsTable.tsx`).
 
+### Hearts and Hearts Deluxe: one engine, two games
+
+Hearts Deluxe (A-49) is a separate game with its own picker tile and save slot, but it shares the Hearts engine:
+`MatchState.game` is `'hearts'` or `'hearts-deluxe'`. Dealing, passing, legal plays, tricks and turns in
+`games/hearts/rules.ts` are identical for both. What differs sits in one small table, `RULES` in
+`games/hearts/scoring.ts`: formats and default format, card values, hand scoring (moon or bonuses), match end, the
+placement key (lowest or highest wins), the save validator's possible hand rows and the simulator's hand cap. Each
+game has its own AI (`ai.ts`, `deluxe-ai.ts`); `match/hearts.ts` picks by `view.game`. The table
+(`ui/HeartsTable.tsx`) is shared; Deluxe adds signed scores, card-value badges, a scoring reference and an explained
+hand summary. Standard Hearts states have no `bonus` field and load unchanged.
+
+**Shared files changed for Hearts Deluxe** (for merging Sum Ten, which forks from 0.2.4): `profile/save.ts`
+(`GameId`, `GAME_IDS`, `GAME_FORMATS`, new `DEFAULT_FORMAT`, `matches`, the validator map), `ui/App.tsx`
+(`isHearts`, the per-game `TAGLINE` and `ABANDON_BODY` records, `DEFAULT_FORMAT` in the format screen,
+`formatLength`), `ui/Overlays.tsx` (`HOW_TO`, `GAME_NAME`, `DeluxeScoring`), `ui/TableParts.tsx` (optional
+`formatScore` on `Opponent` and `Results`), `i18n/i18n.ts` (`signed`), the i18n catalogs (keys added after
+`results.lowestWinsHearts`) and `ui/styles.css` (the phone game-picker grid and the Deluxe block). A new game
+needs its id in `GameId`/`GAME_IDS`, `GAME_FORMATS`, `DEFAULT_FORMAT`, the validator map, `TAGLINE`,
+`ABANDON_BODY`, `HOW_TO` and `GAME_NAME`.
+
 ## Save format
 
 One storage key holds everything, so a single write is atomic (rewards and match clearing happen together):
@@ -190,7 +212,7 @@ Other rules:
 - `version` is bumped on any incompatible change, with a migration in `save.ts`. Unknown newer versions are never
   overwritten.
 - Formats belong to their game (`GAME_FORMATS` in `save.ts`): Crazy Eights and President `quick | standard |
-  extended`, Hearts `quick | standard | classic`. A saved match or remembered format outside its game's list is
+  extended`, Hearts `quick | standard | classic`, Hearts Deluxe `standard | extended`. A saved match or remembered format outside its game's list is
   discarded as foreign data. Adding Hearts did not change the save version: older saves load unchanged.
 - Each game's `MatchState` has its own validator (structure, card conservation: all 52 cards present exactly once).
 - Persist the dirty snapshot at meaningful checkpoints and every 15 seconds during play (A-08, O-1). Page-hide and

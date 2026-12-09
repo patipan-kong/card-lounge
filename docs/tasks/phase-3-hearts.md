@@ -50,8 +50,10 @@ and foreign matches rejected while other data is kept; existing saves load uncha
 
 ## Status
 
-Implemented by Claude on 9 December 2026. **Ready for owner playtest and independent Codex review.** Real-device
-testing has not been done.
+Implemented by Claude on 9 December 2026. **The owner's human gameplay test of V0.3.0 passed** (Phase 3B brief).
+Real-device testing has not been done. Hearts Deluxe (V0.3.1) is tracked in `phase-3b-hearts-deluxe.md`.
+The Codex review of 0.3.0 found defects (see "Codex review of 0.3.0" below); they are fixed in 0.3.1. **Awaiting owner
+playtest and independent re-review before gameplay freeze.**
 
 | Task | Implementer | Reviewer | Status | Notes |
 | --- | --- | --- | --- | --- |
@@ -154,6 +156,24 @@ Run in order on 9 December 2026 (headless Chromium through the Chrome DevTools P
     `release/card-lounge-playgama-0.3.0.zip` (not uploaded).
 
 Not done: real-device testing on phones; the Playgama QA Tool on this build.
+
+### Codex review of 0.3.0 (`b18f7b7`): NO-GO for gameplay freeze; fixes shipped in 0.3.1
+
+Fixed by Claude on 9 December 2026 without changing Standard Hearts rules or balance. Every finding was checked in
+both Hearts games because they share the engine, the validator and the table.
+
+| ID | Finding | Resolution | Hearts | Hearts Deluxe | Regression check |
+| --- | --- | --- | --- | --- | --- |
+| P1-01 | AI moon-hand pass returned only the spare cards (2 for the review's hand), so passing stalled. | `ai.ts`: a moon hand passes spare cards first, then its lowest hearts, then Q♠/A♠, always three distinct cards from the hand. | Fixed | Not affected: the Deluxe AI's all-hearts pass runs only with three or more spare cards and otherwise uses its danger pass, which always returns three. Verified with the same hand. | `review-fixes.test.ts` P1-01 (both games: Suggest Cards, AI action legal, engine reaches trick play); Chromium Suggest Cards with the hand injected into a save. |
+| P1-02 | The save validator accepted illegal trick plays (first-trick heart, heart led before broken, a failure to follow suit hidden by later play). | `validate.ts` rebuilds each seat's post-pass hand and replays the hand in order with the engine's own `legalCards`. | Fixed | Fixed (shared validator) | `review-fixes.test.ts` P1-02: three mutations per game, each found by searching AI-played matches; the unmodified state validates and the mutated one does not. |
+| P1-03 | Impossible completed-hand rows such as `[26,0,0,0]` were accepted. | `scoring.ts`: Standard rows are a moon or 26 shared with one seat holding at least 13. Deluxe rows are checked exactly: a valid bonus row, or the hearts amounts can be split from the 13 heart values. | Fixed | Fixed with its own rule (exact Deluxe check) | `review-fixes.test.ts` P1-03: row tables for both games, a saved Quick seed 0 row `[26,0,0,0]`, and a saved Deluxe row `[-294,0,100,0]`. |
+| P2-01 | Pass records were not checked for duplicates or ownership (three copies of 3♦ accepted). | `validate.ts`: the twelve passed cards are distinct and each is held or played by the seat it was passed to. Direction and recipient were already checked. | Fixed | Fixed (shared validator) | `review-fixes.test.ts` P2-01: duplicate cards, swapped recipients, both games. |
+| P2-02 | Selected hand cards were raised above their neighbours (`z-index: 2`), hiding J♣ at 360×640 (seed 2350989577, 2♣ 5♣ 8♣ selected). | `styles.css`: the rule is removed; selected cards keep their lift and outline in normal overlap order. | Fixed | Fixed (shared hand) | Chromium at 360×640, 640×360 and 1366×768 in both games: J♣'s index corner 100% visible and a real tap selects it. With the old rule put back the same script fails at 360×640 (0%) and 640×360 (30%). |
+| P2-03 | Unconfirmed pass selections reset on reload. | Accepted limitation (review): no save-schema change. | Unchanged | Unchanged | — |
+
+Owner decisions O-6, O-7 and O-8 stay pending. Discrepancy for the owner: the review describes O-6 as "English
+title 'Hearts' in both locales", but the build and the decision log use the Thai title "ฮาร์ทส์" in Thai (Hearts
+Deluxe is "Hearts Deluxe" in both, per the Phase 3B brief).
 
 ### Decisions and open questions
 

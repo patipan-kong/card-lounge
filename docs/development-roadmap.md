@@ -1,7 +1,7 @@
 # Development roadmap
 
 Scope revised by the owner on 9 December 2026 (Phase 3 brief, decision A-48): V1.0 has five games and nine
-phases. The original 11-day plan below is kept for history; the phase table is the current plan.
+phases. The Phase 3B brief (A-49) adds Hearts Deluxe as a sixth game without renumbering Phases 4 and 5. The original 11-day plan below is kept for history; the phase table is the current plan.
 
 ## Phases (current)
 
@@ -10,7 +10,8 @@ phases. The original 11-day plan below is kept for history; the phase table is t
 | 0 | Specification | Done (8 December 2026) | — |
 | 1 | Crazy Eights | Approved | 0.1.x |
 | 2 | President | Frozen | 0.2.x |
-| 3 | Hearts | In progress: ready for owner playtest and Codex review | 0.3.0 |
+| 3 | Hearts | Owner gameplay test passed (V0.3.0) | 0.3.0 |
+| 3B | Hearts Deluxe (A-49) | Ready for owner playtest and Codex review | 0.3.1 |
 | 4 | Sum Ten (ผสมสิบ) | Needs an owner-approved specification first | — |
 | 5 | Old Maid (อีแก่กินน้ำ) | Needs an owner-approved specification first | — |
 | 6 | Shared Progression & Economy | Not started (D-01, D-02, D-07) | — |
