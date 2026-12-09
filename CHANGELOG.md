@@ -2,6 +2,26 @@
 
 Versions follow decision A-46. Nothing here has been uploaded to Playgama.
 
+## 0.2.2 (9 December 2026): President counterable cuts (trial)
+
+- **Rules (trial, PR-18, EC-25–EC-30):** a cut no longer clears the pile. Three of a kind on a single makes it a
+  triple pile, and four of a kind on a pair makes it a four pile. Play continues clockwise: each next player who has
+  not passed answers with a strictly higher triple or four, or passes. Players who passed before the cut stay out
+  until the pile clears as usual (PR-8), and the last player to play leads the next pile. The other 0.2.1 cut rules
+  are unchanged. Still open for owner confirmation (O-4, O-5).
+- **AI:** answers cuts with its cheapest higher triple or four, keeping Aces and 2s back unless someone is close to
+  going out. It counts a play as winning the pile when nobody who can still answer has enough cards. Cut choices
+  were re-checked by head-to-head simulation.
+- **AI fix (bug from 0.2.1):** with exactly three cards and no triple facing a single, or four cards and no four of
+  a kind facing a pair, the AI always passed. It now plays normally. This also affected the 0.2.1 simulation figures;
+  see `docs/tasks/phase-2-president.md`.
+- **Table:** the cut stays on the pile with "✂ … cut!" and a "Now: three/four of a kind" tag; an answer shows
+  "… beat the cut!". When you can answer a cut, the prompt says so and those cards carry a ▲ mark. The ✂ marks and
+  the Cut button are unchanged. How to Play updated in English and Thai.
+- **Simulator:** checks that a cut stays on top of the pile without releasing passed players, and reports how often
+  cuts are countered.
+- **Save:** format unchanged. 0.2.0 and 0.2.1 saves load; a saved pile may now hold a cut.
+
 ## 0.2.1 (9 December 2026): President special cuts (trial)
 
 - **Rules (trial, PR-18, EC-25–EC-28):** three of a kind cuts any single and four of a kind cuts any pair, whatever

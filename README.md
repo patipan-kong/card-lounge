@@ -2,7 +2,7 @@
 
 **Classic Card Games**: Crazy Eights, President and Hearts against three AI opponents, for the web and Playgama.
 
-- Version: V0.2.1 (in development); changes in [CHANGELOG.md](CHANGELOG.md)
+- Version: V0.2.2 (in development); changes in [CHANGELOG.md](CHANGELOG.md)
 - Target: Playgama Sandbox Release Candidate, 28 December 2026
 - Stack: React, TypeScript (strict), Vite, Vitest, DOM card rendering, Playgama Bridge
 
@@ -10,8 +10,8 @@
 
 Phase 0 (specification) approved on 8 December 2026. **Phase 1 (Crazy Eights)**: owner playtest approved on desktop
 on 9 December 2026; the real-device phone playtest is open ([docs/tasks/phase-1-crazy-eights.md](docs/tasks/phase-1-crazy-eights.md)).
-**Phase 2 (President)**: version 0.2.0 reviewed by Codex; V0.2.1 adds the special-cut trial rules (PR-18) and awaits
-the owner playtest ([docs/tasks/phase-2-president.md](docs/tasks/phase-2-president.md)). Hearts is not started.
+**Phase 2 (President)**: version 0.2.0 reviewed by Codex; V0.2.1 added the special-cut trial rules (PR-18),
+and V0.2.2 makes cuts counterable; it awaits the owner playtest ([docs/tasks/phase-2-president.md](docs/tasks/phase-2-president.md)). Hearts is not started.
 
 ## Documentation
 

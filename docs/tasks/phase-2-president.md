@@ -49,7 +49,7 @@ the browser.
 ## Status
 
 Implemented by Claude on 9 December 2026, after the owner approved the Phase 1 playtest. V0.2.1 (special-cut trial)
-follows below the 0.2.0 results. Codex independently
+and V0.2.2 (counterable cuts, by owner instruction) follow below the 0.2.0 results. Codex independently
 reviewed `bd801e6..4b75c3f` and fixed the five review findings. **Owner playtesting on real devices is open.**
 
 | Task | Implementer | Reviewer | Status | Notes |
@@ -163,7 +163,7 @@ are kept.
 - Simulator: it independently classifies every play as a normal beat or a valid cut, and checks that each cut clears
   the pile and resets passes. It reports cut frequency and how often cut chances were used.
 - Save: the format is unchanged. A cut never stays on the pile, so the validator is unchanged and 0.2.0 saves load.
-  A saved pile that still holds a cut is rejected (test).
+  A saved pile that still holds a cut is rejected (test). Superseded in V0.2.2, where cuts stay on the pile.
 
 **Simulation comparison (AI ×4, 100,000 rounds each run; baseline is `a5abe74` re-run today with the same seeds)**
 
@@ -226,6 +226,8 @@ are kept.
 
 ### Owner playtest checklist (V0.2.1 special cuts)
 
+Superseded by the V0.2.2 checklist below: items 4 and 8 describe the old instant clear.
+
 1. Facing a single while you hold three of a kind: ✂ marks on those cards, and the prompt mentions the cut.
 2. A rank that can both beat and cut (for example three 9s on a 7) offers Play and ✂ Cut. A rank that can only cut
    (three 5s on a 2) selects the triple, and the button reads ✂ Cut.
@@ -240,6 +242,142 @@ are kept.
 9. How to Play shows the cut step in English and Thai.
 10. Judge: excitement and comebacks, match length (play Extended too), and whether the cut rules should stay (O-4,
     O-5).
+
+### V0.2.2: counterable special cuts (trial)
+
+By owner instruction, V0.2.2 lets other players answer a special cut instead of the cut clearing the pile at once.
+Implemented by Claude on 9 December 2026, from baseline `29276a7` (V0.2.1). All five Codex fixes are kept; scoring,
+the card exchange and the 3/5/8-round formats are unchanged.
+
+**Implementation**
+- Engine (`rules.ts`):
+  - A cut is applied like any play: it stays on the pile as the combination to beat and play moves on with
+    `advance` (PR-6 to PR-8). Its event still carries `cut: true`; a clear follows only when PR-8 applies.
+  - No other engine change was needed. A triple or four on top only accepts a strictly higher one of the same size,
+    `cutSize` is 0 for triples and fours (no cut of a cut), and passed players are already skipped.
+  - New `follows(cards, target)` (beat or cut) lets the save validator accept piles that hold a cut.
+- AI (`ai.ts`):
+  - **Answering cuts:** a triple or four pile is followed like any other, with the cheapest higher one. Aces, 2s and
+    broken fours are kept back unless an opponent has two cards or fewer, or its own hand is down to five.
+  - **Hand sizes:** `takesPile` counts a play as winning the pile when nobody who may still answer it (in the round,
+    not passed) has enough cards. It is used to finish with two groups left.
+  - **Cut choices** are unchanged from 0.2.1. Variants that cut only when nobody could answer, or that also cut with
+    an unanswerable high triple, lost head-to-head (below).
+  - **Bug fix:** with exactly three cards and no triple facing a single, or four cards and no four of a kind facing
+    a pair, the 0.2.1 AI returned no play and passed. It now plays normally (test added). This made the 0.2.1 AI
+    weaker near the end of a hand and affected the 0.2.1 figures, so a corrected 0.2.1 column is included below.
+- Table (`PresidentTable.tsx`):
+  - A cut stays on the pile with "✂ … cut!" and a "Now: three of a kind / four of a kind" tag. A higher answer shows
+    "… beat the cut!" with the same tag. The caption comes from the pile, so it survives a reload.
+  - When you can answer a cut, the prompt reads "Beat the cut with a higher three/four of a kind, or pass" and those
+    cards carry ▲. The ✂ marks, Play / ✂ Cut choice and auto-pass rules are unchanged. With no higher triple or
+    four, the automatic pass runs (EC-14).
+  - The 0.2.1 "The pile is cleared" view is removed. How to Play's cut step is rewritten in English and Thai.
+- Simulator: each cut must stay on top of the pile without releasing passed players. Every play on the pile must
+  beat or cut the one before. New statistic: cuts countered (answered before the pile clears).
+- Save: the format is unchanged. 0.2.0 and 0.2.1 saves are valid 0.2.2 states (their piles never hold a cut) and
+  continue under the new rules. A saved pile may now hold a cut; a pile with any other mismatch is still rejected.
+
+**Simulation comparison (AI ×4, 100,000 rounds per run: 30,000 Quick, 30,000 Standard, 40,000 Extended)**
+
+The 0.2.0 and 0.2.1 columns are the earlier runs at `a5abe74` and `29276a7`. The simulation is seeded, so a re-run
+gives the same figures. The "0.2.1 rules, fixed AI" column re-runs `29276a7` with only the AI bug fix, for a fair
+comparison of the rules.
+
+| Measure | 0.2.0 no cuts | 0.2.1 as shipped | 0.2.1 rules, fixed AI | 0.2.2 counterable |
+| --- | --- | --- | --- | --- |
+| Correctness failures / cap hits | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Plays and passes per round (Q / S / E) | 60.1 / 59.8 / 59.6 | 53.9 / 53.3 / 53.0 | 52.4 / 51.8 / 51.5 | 56.3 / 55.9 / 55.7 |
+| Longest round (cap 500) | 81 | 85 | 79 | 79 |
+| Round 1st place by seat | 24.7–25.3% | 24.4–25.6% | 24.7–25.6% | 24.6–25.6% |
+| Match wins by seat | 24.3–25.4% | 23.7–26.1% | 24.6–25.9% | 24.3–25.7% |
+| Last round's President finishes 1st again | 53.2–53.7% | 43.1–43.4% | 44.2–44.5% | 48.5–49.0% |
+| Last round's Underdog finishes 4th again | 39.6–39.8% | 31.5–31.8% | 31.3–31.5% | 33.3–33.9% |
+| Triple-on-single cuts per round | — | 1.90–2.01 | 1.92–2.02 | 1.49–1.55 |
+| Four-on-pair cuts per round | — | 0.21–0.24 | 0.21–0.24 | 0.20–0.23 |
+| Rounds with at least one cut | — | 90–93% | 91–93% | 91–93% |
+| Cut chances taken | — | 23–24% | 24–25% | 23% |
+| Cuts countered before the pile clears | — | 0 (cuts clear) | 0 (cuts clear) | 33.7–34.5% |
+| Estimated match length, Normal speed (Q / S / E) | 4.2 / 7.1 / 11.4 min | 3.9 / 6.4 / 10.3 min | 3.8 / 6.3 / 10.0 min | 4.0 / 6.7 / 10.7 min |
+| AI vs random, Standard: match wins (AI, AI / random, random) | 49.0, 51.0 / 0.0, 0.0% | 50.0, 48.1 / 1.2, 0.8% | 50.8, 49.1 / 0.0, 0.1% | 51.7, 48.3 / 0.0, 0.0% |
+| AI vs random: round 1st places | 48.8, 50.0 / 0.6, 0.6% | 46.9, 45.5 / 3.8, 3.7% | 50.0, 48.7 / 0.6, 0.8% | 50.7, 47.8 / 0.7, 0.8% |
+
+**Observations (for the owner; not failures)**
+- **Comebacks sit between the two earlier versions.** Last round's President keeps 1st place 49% of the time,
+  against 53% without cuts and 44% with instant-clear cuts. The Underdog stays 4th 33–34% of the time, against 40%
+  and 31%.
+- **Length:** rounds have about 7% more actions than with instant-clear cuts, and about 7% fewer than without cuts.
+  The estimates are 4.0 / 6.7 / 10.7 minutes.
+- **Cuts:** cuts still happen in over 90% of rounds, but triple cuts are about a quarter rarer (1.5 against 2.0 per
+  round), because the pile no longer clears and fewer singles reach a player holding a triple. About one cut in
+  three is answered by a higher triple or four.
+- **Seats** stay balanced.
+- **Random players** win almost nothing in every version once the AI bug is fixed. The 0.2.1 rise in random wins
+  (3.8%) came mostly from the AI bug, not the rules.
+- **AI head-to-head under 0.2.2 rules** (final AI in two seats against a variant in the other two, both seatings,
+  20,000 Standard rounds per seating, 0 failures). Figures are match wins per seat, final AI first:
+  - against the shipped 0.2.1 AI, with the bug: 35.3% to 14.7%;
+  - against the 0.2.0 AI, which never cuts: 31.5% to 18.5%;
+  - against a variant that leads triples freely: 26.4% to 23.6%;
+  - against a variant that cuts with a low triple only when urgent: 26.1% to 23.9%;
+  - against a variant that cuts only when urgent and ignores the cut threat: 26.3% to 23.7%;
+  - against a variant that cuts on every chance: 25.3% to 24.7%;
+  - against a variant that always answers a cut when it can: 25.7% to 24.3%;
+  - against a variant that ignores the cut threat to its own singles and pairs: 24.7% to 25.3%. This is within about
+    two standard errors. The cut-threat check is kept because it follows the rules the players can see.
+  - Variants tried and rejected earlier in the work: requiring a cut to be unanswerable before using it to finish,
+    and also cutting with an unanswerable high triple. Both lost to the final AI.
+
+**Verification (V0.2.2)**
+- `npm test`: 147 tests pass. They include:
+  - nine PR-18 rule tests (EC-25–EC-30): a triple cut answered by higher triples with the last player leading (the
+    brief's example); a four cut answered by a higher four; equal or lower answers rejected; pass lock-out after a
+    cut; finishing with a cut; next-leader selection; and `follows`;
+  - three new AI tests (answering a cut, hand-size lead, and the bug fix);
+  - three save tests: resuming right after a cut and right after an answer plays on identically, and a saved pile
+    holding a cut is accepted while a pair on a single is not.
+- `npx tsc --noEmit`: passed. `npm run sim`: Crazy Eights and President 100,000 rounds each, 0 correctness failures,
+  0 cap hits.
+- **Cut fixtures in headless Chrome (production build):** injected saves, in English at 360×640, 640×360, 1366×768
+  and 1920×1080 and in Thai at 360×640, 640×360 and 900×900. All 26 checks pass at each size:
+  - an opponent's cut stays on the pile with its caption and "Now: three of a kind";
+  - the answer prompt appears, and only the higher triple carries ▲ (a lower triple is not playable);
+  - Play answers the cut and shows "You beat the cut!";
+  - a four cut is answered by a higher four;
+  - with only a lower triple, the automatic pass runs;
+  - Play / ✂ Cut is offered for a rank that can do both;
+  - your own cut stays on the pile and does not give you the lead;
+  - with a 2 on the pile, no automatic pass while you can cut;
+  - a final cut puts you out while play continues;
+  - reloads after a cut and after an answer keep the same hand;
+  - layouts are clean and there are no console errors.
+- **Platform pause** (page hidden, 360×640): a pending automatic pass waits while a cut is on the pile, and passes
+  after resuming. After your cut, no AI moves while paused, and play continues on resume.
+- **Regression:**
+  - President layouts at all six viewports: OK.
+  - Full Quick (English, 360×640) and Standard (Thai, 640×360, no untranslated text) matches to results: no console
+    errors.
+  - Reload on your turn mid-pile, at a summary, at the exchange and at results: same table. Only the transient
+    bubbles differ, and reloading at results reopens the final summary, by design.
+  - Crazy Eights regression (layouts, full match, reload, Thai): passes.
+- `npm run package`: `release/card-lounge-playgama-0.2.2.zip`, 5 files, 0.20 MB. Not uploaded.
+- Not verified: real phones, Safari, Firefox. Real-device playtesting is **not** passed.
+
+### Owner playtest checklist (V0.2.2 counterable cuts)
+
+1. An opponent cuts your single with three of a kind: the cut stays on the pile with "✂ … cut!" and "Now: three of a
+   kind".
+2. Holding a higher triple, the prompt says "Beat the cut…" and those cards show ▲. Holding only a lower triple, the
+   game passes for you.
+3. Answering with a higher triple shows "You beat the cut!". Others may answer again with a still higher triple.
+4. Four of a kind on a pair works the same way, with higher fours only.
+5. Your own cut does not give you the lead at once: the others may answer it. If nobody does, you lead the next pile.
+6. After you pass, you cannot cut or answer until the pile clears.
+7. A cut with your last cards puts you out; the others may still answer it.
+8. Reload just after a cut or an answer: same hand, same pile.
+9. How to Play describes counterable cuts in English and Thai.
+10. Judge: is it more exciting than 0.2.1's instant clear? Does the AI answer and cut believably? Check match length,
+    playing Extended too. Decide whether the cut rules stay (O-4, O-5).
 
 ### Owner playtest checklist (Phase 2)
 

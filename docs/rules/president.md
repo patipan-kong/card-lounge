@@ -2,7 +2,8 @@
 
 A climbing game with same-rank combinations and a card exchange between rounds. Highest cumulative score wins.
 Common conventions are in [common.md](common.md). The exchange is part of the game; no alternative rule variants.
-Special cuts (PR-18) are a **trial rule** from V0.2.1, for owner playtesting (decision log O-4).
+Special cuts (PR-18) are a **trial rule** for owner playtesting (decision log O-4). V0.2.1 cuts cleared the pile at
+once; from V0.2.2 a cut can be answered (A-10).
 
 ## Setup
 
@@ -24,15 +25,21 @@ Special cuts (PR-18) are a **trial rule** from V0.2.1, for owner playtesting (de
 - **PR-9 Auto-pass.** When the human has no legal play, the game passes for them after a short visible pause (EC-14).
 - Finishing on a `2` is allowed (EC-13). There are no other special effects.
 
-### Special cuts (trial, V0.2.1)
+### Special cuts (trial, counterable from V0.2.2)
 
 - **PR-18 Special cut.** On their turn, a player who has not passed may cut:
   - **three cards of one rank** on any **single**, whatever the single's rank;
   - **four cards of one rank** on any **pair**, whatever the pair's rank.
 
-  A cut clears the pile at once; it is never beaten. Everyone who passed may play again. The cutter leads the next
-  pile; if the cut was their last card, they finish and the next player clockwise who still has cards leads
-  (as EC-12). Normal plays (PR-6) are unchanged, and nothing else is a cut (EC-28).
+  The cut does **not** clear the pile. It becomes the current combination: a triple pile after a triple cut, a four
+  pile after a four cut. Play continues clockwise under PR-6 to PR-8: each next eligible player beats it with a
+  **strictly higher triple** (or **four**), or passes (EC-29, EC-30). Players who passed earlier in the pile stay
+  locked out (PR-7, EC-26). The pile clears only as in PR-8; the last player to play leads, or the next active
+  player clockwise if they have finished (EC-12, EC-27). Normal plays (PR-6) are unchanged, and nothing else is a
+  cut (EC-28).
+
+  Legal plays on each pile: a single takes a higher single or any triple; a pair takes a higher pair or any four; a
+  triple takes only a higher triple; a four takes only a higher four.
 
 ## Round end and placement
 
@@ -84,9 +91,11 @@ Special cuts (PR-18) are a **trial rule** from V0.2.1, for owner playtesting (de
 | EC-15 | Several equal-ranked "highest" cards for the exchange | Interchangeable. |
 | EC-16 | AI memory | The AI may remember cards it gave and received, plus public play. |
 | EC-25 | Cut rank (trial) | A cut works on any single or pair, including a `2`, and with a lower or equal rank. |
-| EC-26 | A player who passed holds a cut (trial) | Locked out as in EC-10: no cut until the pile clears. |
-| EC-27 | A cut with the last cards (trial) | Allowed. The cutter finishes in the next place; the next player clockwise with cards leads. If that was the third player out, the round ends. |
+| EC-26 | A player who passed holds a cut or a higher triple (trial) | Locked out as in EC-10: no cut or answer until the pile clears. |
+| EC-27 | A cut with the last cards (trial) | Allowed. The cutter finishes in the next place; the pile stays open for answers. If nobody answers, the next player clockwise with cards leads (EC-12). If that was the third player out, the round ends. |
 | EC-28 | Other sizes (trial) | Only three on a single and four on a pair cut. Four of a kind on a single is not a cut, but three of those four cards are. A triple on a pair, or anything on a triple or a four, is not a cut. |
+| EC-29 | Answering a cut (trial, V0.2.2) | A triple cut is answered only by a strictly higher triple, a four cut only by a strictly higher four, and so on until the pile clears. A cut of a cut does not exist. |
+| EC-30 | Equal or lower answer (trial, V0.2.2) | Not allowed, as EC-11. A four of a kind does not beat a triple pile; three of its cards may answer as a higher triple. |
 
 ## AI information boundary
 
@@ -97,5 +106,5 @@ did not take part in, RNG state.
 ## Termination
 
 Every play removes at least one card and every pass removes a player from the pile, so a pile ends within four
-actions of the last play and a round within 52 plays. A special cut ends its pile at once. Simulator cap: 500 actions per round; reaching it is a
+actions of the last play and a round within 52 plays. A special cut is a play like any other for this bound. Simulator cap: 500 actions per round; reaching it is a
 correctness failure.
