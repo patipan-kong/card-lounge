@@ -1,9 +1,14 @@
-// The six AI characters (A-24–A-26). Cosmetic only: names and avatars never affect play. Placeholder names and
-// avatar colours until Day 9 (D-03). Each character uses the collectible avatar with the same id.
+// The six AI characters (A-24–A-26). Cosmetic only: names and avatars never affect play. Placeholder avatar
+// colours until Day 9 (D-03). Each character uses the collectible avatar with the same id.
 import { deriveSeed, shuffle, STREAM } from '../core/rng'
 
 export const CHARACTER_IDS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'] as const
 export type CharacterId = typeof CHARACTER_IDS[number]
+
+/** Owner-approved names (A-47). International names shown unchanged in every language, so not in the i18n catalogs. */
+export const CHARACTER_NAMES: Record<CharacterId, string> = {
+  c1: 'Oliver', c2: 'Leo', c3: 'Noah', c4: 'Emma', c5: 'Sophie', c6: 'Mia',
+}
 
 /** Placeholder avatar colour per character. */
 export const AVATAR_COLORS: Record<CharacterId, string> = {

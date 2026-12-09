@@ -2,8 +2,7 @@
 import type { CSSProperties, MouseEvent } from 'react'
 import { rankOf, suitOf, type Card, type Suit } from '../core/cards'
 import { cardName } from '../i18n/i18n'
-import { AVATAR_COLORS, type CharacterId } from '../profile/characters'
-import { t } from '../i18n/i18n'
+import { AVATAR_COLORS, CHARACTER_NAMES, type CharacterId } from '../profile/characters'
 
 // U+FE0E asks for the text (not emoji) presentation of the suit symbols.
 export const SUIT_SYMBOL: Record<Suit, string> = { C: '♣︎', D: '♦︎', H: '♥︎', S: '♠︎' }
@@ -42,13 +41,11 @@ export function CardBack({ className = '', style }: { className?: string; style?
   return <div className={`card back ${className}`} style={style} aria-hidden="true" />
 }
 
-// Placeholder avatars: a colour and a fixed letter per character (a Thai name's first character can be a
-// leading vowel, so names are not used). Final avatar art is Day 9.
-const AVATAR_LETTER: Record<CharacterId, string> = { c1: 'A', c2: 'B', c3: 'C', c4: 'D', c5: 'E', c6: 'F' }
+// Placeholder avatars: a colour and the name's initial. Final avatar art is Day 9.
 
 export function Avatar({ id }: { id: CharacterId | 'you' }) {
   const color = id === 'you' ? '#1f6f5c' : AVATAR_COLORS[id]
-  return <span className="avatar" style={{ background: color }} aria-hidden="true">{id === 'you' ? '★' : AVATAR_LETTER[id]}</span>
+  return <span className="avatar" style={{ background: color }} aria-hidden="true">{id === 'you' ? '★' : CHARACTER_NAMES[id][0]}</span>
 }
 
-export const characterName = (id: CharacterId) => t(`character.${id}`)
+export const characterName = (id: CharacterId) => CHARACTER_NAMES[id]

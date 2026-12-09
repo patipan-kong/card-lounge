@@ -108,8 +108,6 @@ export const en = {
   'notice.newerVersion': 'Your progress was saved by a newer version of the game, so this version will not change it.',
   'notice.storage': 'Progress cannot be saved right now.',
 
-  'character.c1': 'Ava', 'character.c2': 'Ben', 'character.c3': 'Chai',
-  'character.c4': 'Dara', 'character.c5': 'Elle', 'character.c6': 'Finn',
 } as const
 
 export type MessageId = keyof typeof en

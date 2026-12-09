@@ -110,6 +110,4 @@ export const th: Record<MessageId, string> = {
   'notice.newerVersion': 'ความคืบหน้าของคุณถูกบันทึกโดยเกมเวอร์ชันที่ใหม่กว่า เวอร์ชันนี้จะไม่แก้ไขข้อมูลนั้น',
   'notice.storage': 'ขณะนี้บันทึกความคืบหน้าไม่ได้',
 
-  'character.c1': 'เอวา', 'character.c2': 'เบน', 'character.c3': 'ชัย',
-  'character.c4': 'ดารา', 'character.c5': 'แอล', 'character.c6': 'ฟินน์',
 }

@@ -42,6 +42,7 @@ Phase 0 approved by the owner on 8 December 2026.
 | A-24 | Shared pool of six named characters, each using one of the six collectible avatar assets. |
 | A-25 | Three distinct characters per match (no duplicate avatars), chosen with seeded randomness, kept through the match and save/resume. |
 | A-26 | AI may use avatars the human has not unlocked. Names and avatars are cosmetic only: no personality AI, stats or difficulty profiles. |
+| A-47 | Character names (owner, 9 December 2026): Oliver, Leo, Noah, Emma, Sophie, Mia (ids `c1`–`c6`). International names shown unchanged in English and Thai; never translated or localised. |
 
 ### Records and abandoned matches
 
@@ -89,15 +90,13 @@ Phase 0 approved by the owner on 8 December 2026.
 | --- | --- | --- |
 | D-01 | Exact round XP, match XP, Coins, level curve and level-up bonuses. | Before Day 8 |
 | D-02 | Cosmetic prices and level gates. | Before Day 8 |
-| D-03 | Final AI character names and artwork; card back and table theme designs; choice of card-art set. | Day 9 |
+| D-03 | Final AI character artwork (names approved in A-47); card back and table theme designs; choice of card-art set. | Day 9 |
 | D-04 | Final advertising behaviour and frequency. | Playgama integration (Day 11) and Sandbox playtests |
 | D-05 | Optional gameplay boosts. | After the Sandbox RC |
 
 ## Open questions
 
-| Id | Question | Raised | Current behaviour |
-| --- | --- | --- | --- |
-| O-2 | Evaluate Crazy Eights match duration, AI strength and pacing after owner human playtesting. | Task 1B, 8 December | Approved formats (3 / 5 / 8 rounds), AI strength and pacing remain in effect during playtesting. |
+None.
 
 ## Resolved issues
 
@@ -109,3 +108,4 @@ Phase 0 approved by the owner on 8 December 2026.
 | N-2 | Playgama 1.6.8 vs no square game window. | 1.6.8 is a window shape the responsive layout fits, not a square game area. |
 | N-3 | Crazy Eights draw-one with reshuffling has no strict bound on round length. | Simulator cap as a diagnostic (A-35). |
 | O-1 | When to persist the in-memory autosave. | Owner approved updating the snapshot after every action and persisting at round end, a new deal, match start or leave, settings changes and platform pause, plus every 15 seconds while dirty. Page-hide and page-close writes are best effort. |
+| O-2 | Crazy Eights match duration, AI strength and pacing. | Owner playtest, 9 December 2026: approved. Gameplay enjoyable and clear, AI challenging enough, Quick finishes comfortably within five minutes. Formats stay 3 / 5 / 8 rounds; no gameplay, AI or balance changes. |

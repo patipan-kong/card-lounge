@@ -121,7 +121,11 @@ Not in Phase 1: game picker, XP, levels, Coins, cosmetics, Records, final visual
 
 Claude implemented Tasks 1A–1D on 8 December 2026. Codex independently reviewed Phase 1 through `aaa315e`.
 The owner accepted the CONDITIONAL GO for playtesting, and all five review findings were fixed and verified on
-9 December 2026.
+9 December 2026. Claude reviewed the fix commit `bd801e6` on 9 December 2026: no findings (the new save checks
+match CE-5, CE-10, EC-02, EC-03 and EC-06; Bridge 2.5.1 exposes `platform.isPaused`).
+
+Owner playtest, 9 December 2026: desktop gameplay approved; match length, AI strength and pacing approved (O-2
+closed). Character names changed to Oliver, Leo, Noah, Emma, Sophie and Mia in both languages (A-47).
 
 | Task | Implementer | Reviewer | Status | Notes |
 | --- | --- | --- | --- | --- |
@@ -147,7 +151,7 @@ The owner accepted the CONDITIONAL GO for playtesting, and all five review findi
   (random players about 9.6% each).
 - Mean penalty about 10.7 per player per round.
 - Estimated match length at Normal speed (simulated turns × AI delay + human time): Quick about 2.0 min, Standard
-  3.3 min, Extended 5.2 min. Duration, AI strength and pacing remain pending owner playtesting (O-2).
+  3.3 min, Extended 5.2 min. Owner playtest approved duration, AI strength and pacing (O-2 closed).
 
 **Crazy Eights gate**
 1. Rule and edge-case tests: passed.
@@ -157,7 +161,8 @@ The owner accepted the CONDITIONAL GO for playtesting, and all five review findi
    and the same AI characters, with no console errors.
 4. Full match to the results screen through the UI: Quick (English, 360×640), Standard (Thai, 390×844; no
    untranslated text seen), Extended (English, 1366×768).
-5. **Owner playtest on desktop and a phone: open.**
+5. Owner playtest: **desktop approved** (9 December). **Real-device phone playtest (portrait and landscape):
+   open**, awaiting owner confirmation. Phone layouts so far are verified only in headless Chrome emulation.
 
 **Deviations and notes**
 - The approved O-1 autosave strategy updates the snapshot in memory after every action. Storage writes occur at
@@ -169,7 +174,7 @@ The owner accepted the CONDITIONAL GO for playtesting, and all five review findi
   summary; its "See results" button opens the same results. The match is cleared when the player leaves results.
 - `@playgama/bridge` is pinned at 2.5.1, the newest release on 8 December 2026 (architecture names 2.4.4 as the
   Game #2 version).
-- Characters, card faces, backs and the table are placeholders (D-03). No audio, progression, Records or ads in
+- Character artwork, card faces, backs and the table are placeholders (D-03). No audio, progression, Records or ads in
   Phase 1, as planned.
 - Not verified: real phones, Safari and Firefox. Checks were in headless Chrome with touch emulation.
 
