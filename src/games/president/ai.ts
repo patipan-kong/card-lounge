@@ -24,6 +24,16 @@ function unbeatable(cards: Card[], unseen: Map<Rank, number>): boolean {
   return cut === 0 || RANK_ORDER.every(rank => unseen.get(rank)! < cut)
 }
 
+/**
+ * The play takes the pile: no other player can hold a higher combination of its size or a cut against it, or nobody
+ * who may still answer it (in the round, not passed) has enough cards. Since V0.2.2 a cut can be answered by a
+ * higher triple or four, so a cut wins control only when this holds.
+ */
+function takesPile(view: PlayerView, cards: Card[], unseen: Map<Rank, number>): boolean {
+  return unbeatable(cards, unseen) ||
+    view.handSizes.every((size, seat) => seat === view.seat || view.passed[seat] || size < cards.length)
+}
+
 /** The hand's groups after playing `count` cards of `group`. */
 const groupsWithout = (groups: Card[][], group: Card[], count: number) =>
   groups.filter(other => other !== group).concat(group.length > count ? [group.slice(count)] : [])
@@ -43,11 +53,11 @@ function chooseGive(view: PlayerView, count: number): Card[] {
   return [...view.hand].sort((a, b) => cost(a) - cost(b) || (a < b ? -1 : 1)).slice(0, count)
 }
 
-function lead(groups: Card[][], unseen: Map<Rank, number>): Card[] {
+function lead(view: PlayerView, groups: Card[][], unseen: Map<Rank, number>): Card[] {
   if (groups.length === 1) return groups[0]
   // With two groups left, win a pile with one and go out with the other.
   if (groups.length === 2) {
-    const safe = groups.find(group => unbeatable(group, unseen))
+    const safe = groups.find(group => takesPile(view, group, unseen))
     if (safe) return safe
   }
   // Triples and fours are kept back as special cuts (PR-18) while there is anything else to lead; Aces and 2s last.
@@ -64,22 +74,24 @@ function follow(view: PlayerView, groups: Card[][], target: Play, unseen: Map<Ra
   if (options.length === 0 && cuts.length === 0) return null
   // Going out, or taking the pile and then going out with the only group left.
   if (view.hand.length === n && options.some(group => group.length === n)) return options.find(group => group.length === n)!
-  if (cut && view.hand.length === cut) return cuts[0]
-  // A special cut wins the pile at once: use it when the rest of the hand then goes out in one or two leads.
+  if (cut && view.hand.length === cut && cuts.length) return cuts[0]
+  // Cut when the rest of the hand then goes out in one or two leads. Even if a higher triple or four answers the cut,
+  // it has shed three or four cards; head-to-head simulations favoured cutting here over waiting for a safe cut.
   for (const group of cuts) {
+    const set = group.slice(0, cut)
     const rest = groupsWithout(groups, group, cut)
-    if (rest.length <= 1 || (rest.length === 2 && rest.some(other => unbeatable(other, unseen)))) return group.slice(0, cut)
+    if (rest.length <= 1 || (rest.length === 2 && rest.some(other => unbeatable(other, unseen)))) return set
   }
   if (groups.length === 2) {
-    const winner = options.find(group => group.length === n && unbeatable(group, unseen))
+    const winner = options.find(group => group.length === n && takesPile(view, group, unseen))
     if (winner) return winner
   }
   const opponentsClose = view.handSizes.some((size, seat) => seat !== view.seat && size > 0 && size <= 2)
   const urgent = opponentsClose || view.hand.length <= 5
   const best = cheapestFollow(options, target, urgent)
   const set = cuts.find(group => group.length === cut)
-  // With no normal follow, cut to take the lead with a low triple (weak to lead anyway) or a four; keep a high triple
-  // for later unless someone is about to go out. Head-to-head simulations favoured this over cutting more or less often.
+  // With no normal follow, cut with a low triple (weak to lead anyway) or a four. Keep a high triple, which can also
+  // answer other players' cuts (V0.2.2), unless someone is about to go out.
   if (set && !best && (urgent || cut === 4 || rankValue(set[0]) <= RANK_ORDER.indexOf('9'))) return set
   return best
 }
@@ -108,7 +120,7 @@ export function chooseAction(view: PlayerView, rng: number): Choice {
   const groups = groupByRank(view.hand)
   const unseen = unseenByRank(view)
   const target = view.pile.length ? view.pile[view.pile.length - 1] : null
-  const cards = target ? follow(view, groups, target, unseen) : lead(groups, unseen)
+  const cards = target ? follow(view, groups, target, unseen) : lead(view, groups, unseen)
   if (!cards) return { action: { type: 'pass', seat: view.seat }, rng }
   return { action: matchLegal(view, 'play', cards), rng }
 }

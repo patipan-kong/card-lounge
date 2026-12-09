@@ -79,6 +79,11 @@ describe('President AI heuristics', () => {
     expect(cardsOf(chooseAction(view(four, [{ seat: 0, cards: ['AC', 'AD'] }]), 0).action)).toEqual(four.slice(0, 4))
   })
 
+  it('PR-18 with exactly three cards but no triple, still follows a single normally (V0.2.1 AI passed here)', () => {
+    expect(cardsOf(chooseAction(view(['5C', '9D', 'KS'], [{ seat: 0, cards: ['4S'] }]), 0).action)).toEqual(['5C'])
+    expect(cardsOf(chooseAction(view(['5C', '5D', '9D', 'KS'], [{ seat: 0, cards: ['4S', '4H'] }]), 0).action)).toEqual(['5C', '5D'])
+  })
+
   it('PR-18 keeps a triple when a normal follow will do', () => {
     const hand: Card[] = ['8C', '8D', '8H', '9S', '3C', '4D', 'JH', 'QS', 'KC']
     expect(cardsOf(chooseAction(view(hand, [{ seat: 0, cards: ['5S'] }]), 0).action)).toEqual(['9S'])
@@ -90,6 +95,18 @@ describe('President AI heuristics', () => {
     const high: Card[] = ['QC', 'QD', 'QH', '3C', '4D', '6H', '7S', '9C', 'TD']
     expect(chooseAction(view(high, [{ seat: 0, cards: ['KS'] }]), 0).action.type).toBe('pass')
     expect(cardsOf(chooseAction(view(high, [{ seat: 0, cards: ['KS'] }], { handSizes: [2, 9, 10, 10] }), 0).action)).toEqual(['QC', 'QD', 'QH'])
+  })
+
+  it('PR-18 (V0.2.2) answers an opponent cut with its lowest higher triple, keeping power triples back', () => {
+    const cut: Play[] = [{ seat: 0, cards: ['2S'] }, { seat: 2, cards: ['5C', '5D', '5H'] }]
+    const hand: Card[] = ['9C', '9D', '9H', 'JC', 'JD', 'JH', '4C', '6D', '8S']
+    expect(cardsOf(chooseAction(view(hand, cut), 0).action)).toEqual(['9C', '9D', '9H'])
+    expect(chooseAction(view(['AC', 'AD', 'AH', '4C', '6D', '8S', 'TC'], cut), 0).action.type).toBe('pass')
+  })
+
+  it('PR-18 (V0.2.2) with two groups left, leads the one nobody has enough cards to answer', () => {
+    expect(cardsOf(chooseAction(view(['3C', 'KC', 'KD']), 0).action)).toEqual(['3C'])
+    expect(cardsOf(chooseAction(view(['3C', 'KC', 'KD'], [], { handSizes: [1, 3, 1, 1] }), 0).action)).toEqual(['KC', 'KD'])
   })
 
   it('PR-18 leads other groups before its triples', () => {
