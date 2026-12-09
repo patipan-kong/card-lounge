@@ -1,30 +1,29 @@
-// React side of the match controller: applies human actions, runs AI turns with a delay, and reports every change
-// so App can keep the save current.
+// React side of the match controller, shared by both games: applies human actions, runs AI turns with a delay, and
+// reports every change so App can keep the save current. Each game supplies a Driver (match/session.ts).
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Action, GameEvent } from '../games/crazy-eights/types'
-import { aiToAct } from '../match/controller'
-import { aiStep, humanAction, type Step } from '../match/session'
+import type { GameEvent as CrazyEightsEvent } from '../games/crazy-eights/types'
+import type { Driver, Step } from '../match/session'
 import { currentPlatformState } from '../platform/bridge'
-import type { SavedMatch, Speed } from '../profile/save'
+import type { Speed } from '../profile/save'
 
 export const AI_DELAY_MS: Record<Speed, number> = { normal: 850, fast: 320 }
 export const ANIMATION_MS: Record<Speed, number> = { normal: 320, fast: 170 }
 const HURRY_MS = 90
 
-export interface EventBatch { id: number; events: GameEvent[] }
+export interface EventBatch<E = CrazyEightsEvent> { id: number; events: E[] }
 
-export function useMatch(initial: SavedMatch, options: {
+export function useMatch<M, A, E>(initial: M, driver: Driver<M, A, E>, options: {
   speed: Speed
   paused: boolean
-  onChange: (match: SavedMatch, meaningful: boolean) => void
+  onChange: (match: M, meaningful: boolean) => void
 }) {
   const [match, setMatch] = useState(initial)
-  const [batch, setBatch] = useState<EventBatch>({ id: 0, events: [] })
+  const [batch, setBatch] = useState<EventBatch<E>>({ id: 0, events: [] })
   const [hurry, setHurry] = useState(false)
   const onChange = useRef(options.onChange)
   onChange.current = options.onChange
 
-  const apply = useCallback((step: Step) => {
+  const apply = useCallback((step: Step<M, E>) => {
     setMatch(step.match)
     setBatch(previous => ({ id: previous.id + 1, events: step.events }))
     onChange.current(step.match, step.meaningful)
@@ -32,23 +31,23 @@ export function useMatch(initial: SavedMatch, options: {
 
   // A host or visibility event can arrive before the render that cancels a scheduled turn.
   const isPaused = useCallback(() => options.paused || currentPlatformState().paused || globalThis.document?.hidden, [options.paused])
-  const act = useCallback((action: Action) => {
+  const act = useCallback((action: A) => {
     if (isPaused()) return false
-    apply(humanAction(match, action))
+    apply(driver.humanAction(match, action))
     return true
-  }, [apply, isPaused, match])
+  }, [apply, isPaused, match, driver])
 
-  const aiTurn = aiToAct(match.state)
+  const aiTurn = driver.aiToAct(match)
   // Speeding up lasts until the human must act again.
   useEffect(() => { if (!aiTurn) setHurry(false) }, [aiTurn])
 
   useEffect(() => {
     if (!aiTurn || options.paused) return
     const timer = setTimeout(() => {
-      if (!isPaused()) apply(aiStep(match))
+      if (!isPaused()) apply(driver.aiStep(match))
     }, hurry ? HURRY_MS : AI_DELAY_MS[options.speed])
     return () => clearTimeout(timer)
-  }, [match, aiTurn, options.paused, options.speed, hurry, apply, isPaused])
+  }, [match, aiTurn, options.paused, options.speed, hurry, apply, isPaused, driver])
 
   const speedUp = useCallback(() => { if (aiTurn && !isPaused()) setHurry(true) }, [aiTurn, isPaused])
 

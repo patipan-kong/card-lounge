@@ -67,16 +67,28 @@ h1, h2, p { margin: 0; }
 .title-cards .card:nth-child(2) { transform: rotate(-5deg); }
 .title-cards .card:nth-child(3) { transform: rotate(5deg); }
 .title-cards .card:nth-child(4) { transform: rotate(14deg) translateY(10%); }
+/* The game picker: one tile per game, stacked in portrait and side by side when there is room. */
+.game-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, 1.6vh, 16px); width: min(900px, 100%); }
 .game-tile {
   background: rgba(0, 0, 0, 0.28);
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 16px;
-  padding: clamp(12px, 2.4vh, 22px) 18px;
-  width: min(440px, 100%);
+  padding: clamp(10px, 2vh, 20px) 16px;
+  flex: 1 1 300px;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
 }
-.game-tile h2 { font-size: clamp(20px, 3.4vh, 28px); }
-.game-tile p { color: var(--muted); margin: 6px 0 12px; font-size: 15px; }
-.tile-actions { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.game-tile h2 { font-size: clamp(20px, 3.2vh, 28px); }
+.game-tile p { color: var(--muted); margin: 4px 0 10px; font-size: 14px; flex: 1; }
+.tile-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; align-items: center; }
+.tile-actions .resume { flex: 1 1 100%; }
+/* Portrait phones: the picker needs the height for two tiles. */
+@media (orientation: portrait) and (max-height: 760px) {
+  .title-cards { display: none; }
+  .title-screen { gap: 10px; }
+  .game-tile p { margin: 2px 0 8px; font-size: 13px; }
+}
 .tile-actions small { display: block; font-weight: 400; font-size: 13px; opacity: 0.85; }
 .settings { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
 .setting { display: flex; align-items: center; gap: 8px; }
@@ -105,7 +117,8 @@ h1, h2, p { margin: 0; }
 /* Cards */
 .card {
   width: var(--card-w);
-  height: var(--card-h);
+  /* From the element's own width: --card-h is resolved once at the root, so it would not follow a smaller --card-w. */
+  height: calc(var(--card-w) * 1.4);
   border-radius: calc(var(--card-w) * 0.09);
   flex: none;
   position: relative;
@@ -216,6 +229,31 @@ h1, h2, p { margin: 0; }
 .hand .card.drawn { box-shadow: 0 0 0 3px #fff, 0 0 14px rgba(255, 255, 255, 0.8); }
 @media (hover: hover) { .hand .card.playable:hover { transform: translateY(calc(var(--card-h) * -0.2)); } }
 
+/* President: seat status, the pile, the exchange and multi-card selection. */
+/* Under the name pill, so long role names (Vice President, รองประธานาธิบดี) get the seat's full width. */
+.seat-status { font-size: 11px; font-weight: 650; color: var(--accent); text-align: center; line-height: 1.15; max-width: 100%; overflow-wrap: anywhere; }
+.my-info .status { font-size: 11px; font-weight: 650; color: var(--accent); white-space: nowrap; }
+.seat.passed .who { opacity: 0.6; }
+.seat.out .who, .my-info.out { opacity: 0.75; }
+.pile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: var(--card-h); min-width: 0; max-width: 100%; }
+.pile-play { position: relative; z-index: 1; display: flex; }
+.pile-play .card + .card { margin-left: calc(var(--card-w) * -0.5); }
+.pile-play.under { position: absolute; z-index: 0; top: 50%; left: 50%; transform: translate(-62%, -62%) rotate(-7deg) scale(0.86); filter: brightness(0.78); }
+.pile-by { position: relative; z-index: 1; margin-top: 6px; font-size: 13px; font-weight: 650; background: rgba(0, 0, 0, 0.35); border-radius: 999px; padding: 1px 10px; white-space: nowrap; }
+.pile-lead { color: var(--muted); font-size: clamp(13px, 2vh, 16px); text-align: center; padding: 0 6px; }
+.exchange { background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 12px; padding: 6px 10px 8px; font-size: 13px; max-width: 100%; }
+.exchange h3 { margin: 0 0 4px; font-size: 14px; text-align: center; }
+.exchange ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.exchange li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.exchange .who { background: none; border: none; padding: 0; border-radius: 0; font-weight: 600; white-space: nowrap; }
+.exchange .cards { display: inline-flex; gap: 2px; }
+.exchange .card.tiny.back { border-width: 2px; }
+.exchange .count { color: var(--muted); font-size: 12px; }
+.hand .card.selected, .hand .card.selected:hover { transform: translateY(calc(var(--card-h) * -0.3)); box-shadow: 0 0 0 3px var(--accent), 0 6px 14px rgba(0, 0, 0, 0.6); z-index: 2; }
+.hand .card.received { box-shadow: 0 0 0 3px #7dd3fc, 0 0 12px rgba(125, 211, 252, 0.8); }
+.hand.selectable { padding-top: calc(var(--card-h) * 0.3); }
+.scores .finish { white-space: nowrap; font-size: 13px; }
+
 /* Landscape: side seats stack, top seat is compact. Short landscape phones shrink the table chrome. */
 @media (orientation: landscape) {
   .table { grid-template-columns: minmax(90px, 1fr) minmax(0, 2.4fr) minmax(90px, 1fr); }
@@ -240,8 +278,9 @@ h1, h2, p { margin: 0; }
 @media (max-height: 500px) {
   .title-cards { display: none; }
   .title-screen, .format-screen { gap: 6px; }
-  .tile-actions { flex-direction: row; flex-wrap: wrap; justify-content: center; }
-  .game-tile p { margin: 2px 0 8px; font-size: 14px; }
+  .game-tile p { margin: 2px 0 6px; font-size: 13px; }
+  .game-tile { padding: 8px 12px; }
+  .title-screen h1 { font-size: clamp(24px, 7vh, 40px); }
 }
 @media (orientation: portrait) {
   .seat-1 .backs, .seat-3 .backs { --seat-card: clamp(16px, calc(var(--card-w) * 0.36), 34px); }

@@ -1,6 +1,8 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { SUITS, type Suit } from '../core/cards'
+import type { MessageId } from '../i18n/en'
 import { t, suitName } from '../i18n/i18n'
+import type { GameId } from '../profile/save'
 import { isRed, SUIT_SYMBOL } from './CardView'
 
 export function keepModalFocus(event: KeyboardEvent<HTMLDivElement>) {
@@ -36,11 +38,16 @@ export function Modal({ title, children, onClose, className = '' }: {
   )
 }
 
-export function HowToPlay({ onClose }: { onClose: () => void }) {
+const HOW_TO: Record<GameId, readonly MessageId[]> = {
+  'crazy-eights': ['howto.1', 'howto.2', 'howto.3', 'howto.4', 'howto.5'],
+  president: ['howto.pr.1', 'howto.pr.2', 'howto.pr.3', 'howto.pr.4', 'howto.pr.5', 'howto.pr.6'],
+}
+
+export function HowToPlay({ game, onClose }: { game: GameId; onClose: () => void }) {
   return (
-    <Modal title={t('howto.title')} onClose={onClose}>
+    <Modal title={`${t('howto.title')}: ${t(GAME_NAME[game])}`} onClose={onClose}>
       <ol className="howto">
-        {(['howto.1', 'howto.2', 'howto.3', 'howto.4', 'howto.5'] as const).map(id => <li key={id}>{t(id)}</li>)}
+        {HOW_TO[game].map(id => <li key={id}>{t(id)}</li>)}
       </ol>
       <div className="modal-actions"><button type="button" className="primary" onClick={onClose}>{t('common.ok')}</button></div>
     </Modal>
@@ -80,6 +87,8 @@ export function SuitPicker({ suggested, onPick, onCancel }: { suggested: Suit; o
     </Modal>
   )
 }
+
+export const GAME_NAME: Record<GameId, MessageId> = { 'crazy-eights': 'game.crazyEights', president: 'game.president' }
 
 /** Two-option segmented control used for language and AI speed. */
 export function Segmented<T extends string>({ label, value, options, onChange }: {

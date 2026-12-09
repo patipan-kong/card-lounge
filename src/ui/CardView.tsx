@@ -17,9 +17,11 @@ interface CardProps {
   disabled?: boolean
   /** Marks a card the player can play now. */
   playable?: boolean
+  /** Selection state in hands where several cards are chosen (President). */
+  pressed?: boolean
 }
 
-export function CardFace({ card, className = '', style, onClick, disabled, playable }: CardProps) {
+export function CardFace({ card, className = '', style, onClick, disabled, playable, pressed }: CardProps) {
   const suit = suitOf(card)
   const content = (
     <>
@@ -31,7 +33,7 @@ export function CardFace({ card, className = '', style, onClick, disabled, playa
   const classes = `card face ${isRed(suit) ? 'red' : 'black'} ${playable ? 'playable' : ''} ${className}`
   if (!onClick) return <div className={classes} style={style} data-card={card} role="img" aria-label={cardName(card)}>{content}</div>
   return (
-    <button type="button" className={classes} style={style} data-card={card} onClick={onClick} disabled={disabled} aria-label={cardName(card)}>
+    <button type="button" className={classes} style={style} data-card={card} onClick={onClick} disabled={disabled} aria-pressed={pressed} aria-label={cardName(card)}>
       {content}
     </button>
   )

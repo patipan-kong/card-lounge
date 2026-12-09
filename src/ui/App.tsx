@@ -1,33 +1,47 @@
 import { useEffect, useReducer, useState } from 'react'
 import { randomSeed } from '../core/rng'
 import { FORMATS, ROUNDS, type Format } from '../games/crazy-eights/types'
+import { ROUNDS as PRESIDENT_ROUNDS } from '../games/president/types'
+import type { MessageId } from '../i18n/en'
 import { LanguageContext, setLanguage, t, type Language } from '../i18n/i18n'
+import { newPresidentMatch } from '../match/president'
 import { newSavedMatch } from '../match/session'
 import { reportGameReady, usePageHidden, usePlatformState } from '../platform/bridge'
 import { useStorageFailure } from '../platform/storage'
-import { flushSave, getSave, updateSave, type LoadNotice, type SavedMatch, type SaveData, type Speed } from '../profile/save'
-import { Confirm, HowToPlay, Modal, Segmented } from './Overlays'
+import {
+  flushSave, GAME_IDS, getSave, updateSave,
+  type AnyMatch, type GameId, type LoadNotice, type PresidentMatch, type SavedMatch, type SaveData, type Speed,
+} from '../profile/save'
 import { CardFace } from './CardView'
+import { Confirm, GAME_NAME, HowToPlay, Modal, Segmented } from './Overlays'
+import { PresidentTable } from './PresidentTable'
 import { Table } from './Table'
 
 type Screen = 'title' | 'format' | 'table'
 declare const __APP_VERSION__: string
 
-const withMatch = (save: SaveData, match: SavedMatch | undefined): SaveData => {
-  const matches = { ...save.matches }
-  if (match) matches['crazy-eights'] = match
-  else delete matches['crazy-eights']
-  return { ...save, matches }
+const TOTAL_ROUNDS: Record<GameId, Record<Format, number>> = { 'crazy-eights': ROUNDS, president: PRESIDENT_ROUNDS }
+const TAGLINE: Record<GameId, MessageId> = { 'crazy-eights': 'game.crazyEights.tagline', president: 'game.president.tagline' }
+const ABANDON_BODY: Record<GameId, MessageId> = { 'crazy-eights': 'confirm.abandon.body', president: 'confirm.abandon.bodyPresident' }
+
+const withMatch = (save: SaveData, game: GameId, match: AnyMatch | undefined): SaveData => {
+  const matches: Record<string, AnyMatch | undefined> = { ...save.matches }
+  if (match) matches[game] = match
+  else delete matches[game]
+  return { ...save, matches: matches as SaveData['matches'] }
 }
+
+const inProgress = (match: AnyMatch | undefined) => !!match && match.state.phase !== 'matchOver'
 
 export function App({ initialLanguage, notice: initialNotice }: { initialLanguage: Language; notice: LoadNotice }) {
   const [language, setLanguageState] = useState(initialLanguage)
   setLanguage(language)
   const [screen, setScreen] = useState<Screen>('title')
-  const [tableMatch, setTableMatch] = useState<SavedMatch | null>(null)
+  const [game, setGame] = useState<GameId>('crazy-eights')
+  const [tableMatch, setTableMatch] = useState<AnyMatch | null>(null)
   const [tableKey, setTableKey] = useState(0)
   const [notice, setNotice] = useState<LoadNotice>(initialNotice)
-  const [howTo, setHowTo] = useState(false)
+  const [howTo, setHowTo] = useState<GameId | null>(null)
   const [confirmFormat, setConfirmFormat] = useState<Format | null>(null)
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const platform = usePlatformState()
@@ -35,7 +49,6 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   const storageFailed = useStorageFailure()
   const save = getSave()
   const settings = save.profile.settings
-  const saved = save.matches['crazy-eights']
 
   useEffect(() => { reportGameReady() }, [])
 
@@ -56,9 +69,10 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   const changeSpeed = (speed: Speed) => changeSettings({ speed })
 
   const startMatch = (format: Format) => {
-    const { match } = newSavedMatch(format, randomSeed())
+    const seed = randomSeed()
+    const match: AnyMatch = game === 'president' ? newPresidentMatch(format, seed).match : newSavedMatch(format, seed).match
     // Confirming a new match over one in progress abandons it (A-29); Records arrive on Day 8.
-    updateSave(s => withMatch({ ...s, profile: { ...s.profile, lastFormat: { ...s.profile.lastFormat, 'crazy-eights': format } } }, match), true)
+    updateSave(s => withMatch({ ...s, profile: { ...s.profile, lastFormat: { ...s.profile.lastFormat, [game]: format } } }, game, match), true)
     setConfirmFormat(null)
     setTableMatch(match)
     setTableKey(key => key + 1)
@@ -66,55 +80,67 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   }
 
   const requestStart = (format: Format) => {
-    const current = getSave().matches['crazy-eights']
-    if (current && current.state.phase !== 'matchOver') setConfirmFormat(format)
+    if (inProgress(getSave().matches[game])) setConfirmFormat(format)
     else startMatch(format)
   }
 
-  const resume = () => {
+  const chooseGame = (next: GameId) => { setGame(next); setScreen('format') }
+  const resume = (next: GameId) => {
+    const saved = getSave().matches[next]
     if (!saved) return
+    setGame(next)
     setTableMatch(saved)
     setTableKey(key => key + 1)
     setScreen('table')
   }
 
   const leaveTable = () => { flushSave(); setScreen('title') }
-  const finishMatch = () => { updateSave(s => withMatch(s, undefined), true); setScreen('title') }
+  const finishMatch = () => { updateSave(s => withMatch(s, game, undefined), true); setScreen('title') }
+
+  const tableProps = {
+    speed: settings.speed, language, externalPause: platform.paused || hidden,
+    onSpeed: changeSpeed, onLanguage: changeLanguage, onLeave: leaveTable, onPlayAgain: startMatch, onFinish: finishMatch,
+  }
 
   let content
   if (screen === 'table' && tableMatch) {
-    content = (
-      <Table key={tableKey} initial={tableMatch} speed={settings.speed} language={language}
-        externalPause={platform.paused || hidden}
-        onSpeed={changeSpeed} onLanguage={changeLanguage}
-        onChange={(match, meaningful) => updateSave(s => withMatch(s, match), meaningful)}
-        onLeave={leaveTable} onPlayAgain={startMatch} onFinish={finishMatch} />
-    )
+    content = tableMatch.state.game === 'president'
+      ? <PresidentTable key={tableKey} initial={tableMatch as PresidentMatch} {...tableProps}
+        onChange={(match, meaningful) => updateSave(s => withMatch(s, 'president', match), meaningful)} />
+      : <Table key={tableKey} initial={tableMatch as SavedMatch} {...tableProps}
+        onChange={(match, meaningful) => updateSave(s => withMatch(s, 'crazy-eights', match), meaningful)} />
   } else if (screen === 'format') {
-    content = <FormatSelect initial={save.profile.lastFormat['crazy-eights'] ?? 'quick'} onStart={requestStart}
-      onBack={() => setScreen('title')} onHowTo={() => setHowTo(true)} />
+    content = <FormatSelect game={game} initial={save.profile.lastFormat[game] ?? 'quick'} onStart={requestStart}
+      onBack={() => setScreen('title')} onHowTo={() => setHowTo(game)} />
   } else {
     content = (
       <div className="screen title-screen">
         <div className="title-cards" aria-hidden="true">
-          <CardFace card="8S" /><CardFace card="AH" /><CardFace card="KC" /><CardFace card="QD" />
+          <CardFace card="8S" /><CardFace card="AH" /><CardFace card="KC" /><CardFace card="2D" />
         </div>
         <h1>{t('app.title')}</h1>
         <p className="subtitle">{t('app.subtitle')}</p>
-        <section className="game-tile">
-          <h2>{t('game.crazyEights')}</h2>
-          <p>{t('game.crazyEights.tagline')}</p>
-          <div className="tile-actions">
-            {saved && (
-              <button type="button" className="primary" onClick={resume}>
-                {t('title.resume')}
-                <small>{t('title.resumeDetail', { format: t(`format.${saved.format}`), round: saved.state.round.number, total: ROUNDS[saved.format] })}</small>
-              </button>
-            )}
-            <button type="button" className={saved ? '' : 'primary'} onClick={() => setScreen('format')}>{t('title.newMatch')}</button>
-            <button type="button" className="link" onClick={() => setHowTo(true)}>{t('howto.title')}</button>
-          </div>
-        </section>
+        <div className="game-tiles">
+          {GAME_IDS.map(id => {
+            const saved = save.matches[id]
+            return (
+              <section key={id} className="game-tile" data-game={id}>
+                <h2>{t(GAME_NAME[id])}</h2>
+                <p>{t(TAGLINE[id])}</p>
+                <div className="tile-actions">
+                  {saved && (
+                    <button type="button" className="primary resume" onClick={() => resume(id)}>
+                      {t('title.resume')}
+                      <small>{t('title.resumeDetail', { format: t(`format.${saved.format}`), round: saved.state.round.number, total: TOTAL_ROUNDS[id][saved.format] })}</small>
+                    </button>
+                  )}
+                  <button type="button" className={saved ? '' : 'primary'} onClick={() => chooseGame(id)}>{t('title.newMatch')}</button>
+                  <button type="button" className="link" onClick={() => setHowTo(id)}>{t('howto.title')}</button>
+                </div>
+              </section>
+            )
+          })}
+        </div>
         <div className="settings">
           <Segmented label={t('settings.language')} value={language} onChange={changeLanguage}
             options={[{ value: 'en', label: 'English' }, { value: 'th', label: 'ไทย' }]} />
@@ -128,12 +154,12 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
 
   return (
     <LanguageContext.Provider value={language}>
-      <div className="app" data-screen={screen}>
+      <div className="app" data-screen={screen} data-game={screen === 'title' ? undefined : game}>
         {content}
         {storageFailed && <div className="banner" role="status">{t('notice.storage')}</div>}
-        {howTo && <HowToPlay onClose={() => setHowTo(false)} />}
+        {howTo && <HowToPlay game={howTo} onClose={() => setHowTo(null)} />}
         {confirmFormat && (
-          <Confirm title={t('confirm.abandon.title')} body={t('confirm.abandon.body')} ok={t('confirm.abandon.ok')}
+          <Confirm title={t('confirm.abandon.title')} body={t(ABANDON_BODY[game])} ok={t('confirm.abandon.ok')}
             onOk={() => startMatch(confirmFormat)} onCancel={() => setConfirmFormat(null)} />
         )}
         {notice !== 'none' && (
@@ -147,20 +173,20 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   )
 }
 
-function FormatSelect({ initial, onStart, onBack, onHowTo }: {
-  initial: Format; onStart: (format: Format) => void; onBack: () => void; onHowTo: () => void
+function FormatSelect({ game, initial, onStart, onBack, onHowTo }: {
+  game: GameId; initial: Format; onStart: (format: Format) => void; onBack: () => void; onHowTo: () => void
 }) {
   const [format, setFormat] = useState<Format>(initial)
   return (
     <div className="screen format-screen">
-      <h1>{t('game.crazyEights')}</h1>
+      <h1>{t(GAME_NAME[game])}</h1>
       <h2>{t('format.title')}</h2>
       <div className="formats" role="radiogroup" aria-label={t('format.title')}>
         {FORMATS.map(option => (
           <button key={option} type="button" role="radio" aria-checked={option === format} data-format={option}
             className={`format ${option === format ? 'selected' : ''}`} onClick={() => setFormat(option)}>
             <span className="format-name">{t(`format.${option}`)}</span>
-            <span className="format-rounds">{t('format.rounds', { count: ROUNDS[option] })}</span>
+            <span className="format-rounds">{t('format.rounds', { count: TOTAL_ROUNDS[game][option] })}</span>
           </button>
         ))}
       </div>
