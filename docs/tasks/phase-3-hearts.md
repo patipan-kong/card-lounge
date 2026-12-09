@@ -1,0 +1,187 @@
+# Phase 3: Hearts
+
+Goal: a complete, playable, saved and resumable Hearts match in Quick (4 hands), Standard (8 hands) and Classic (to
+100), with passing, verified by a 100,000-hand simulation and an owner playtest. Version 0.3.0.
+
+Rules: `docs/rules/common.md`, `docs/rules/hearts.md` (HE-1–HE-12, EC-17–EC-24). Architecture: `docs/architecture.md`.
+Scope: decision A-48 (owner, Phase 3 brief, 9 December 2026).
+Not in Phase 3: Crazy Eights or President gameplay changes, Sum Ten, Old Maid, XP, levels, Coins, cosmetics,
+Records, advertisements, boosts, final visuals and polish, Playgama upload.
+
+---
+
+## Task 3A: Hearts rules engine
+
+**Build:** `games/hearts/types.ts`, `rules.ts`, `validate.ts`. Deal, the pass cycle (left, right, across, none) with
+all passes applied together, the 2♣ lead, follow suit, the first-trick penalty restriction, hearts breaking, trick
+winner, scoring (hearts 1, Q♠ 13, Shooting the Moon), formats 4 / 8 / to 100, placement with the final-hand
+tie-break.
+
+**Acceptance:** a named test for every rule HE-1…HE-12 and edge case EC-17…EC-24; determinism; JSON-safe states;
+card conservation; every state reached in play passes save validation.
+
+## Task 3B: Hearts AI and simulator
+
+**Build:** `ai.ts` (heuristic, `PlayerView` only): passing, trick avoidance, Q♠ management, moon attempts and moon
+defence. `sim.ts` with independent checks after every action; `sim.test.ts` in `npm test`; `hearts.sim.test.ts` in
+`npm run sim` (100,000 hands).
+
+**Acceptance:** zero correctness failures and zero cap hits; failures print the seed; balance reported, not
+asserted; the AI clearly beats random play.
+
+## Task 3C: Hearts table
+
+**Build:** `ui/HeartsTable.tsx` reusing the shared table pieces: manual three-card passing with optional Suggest
+Cards and an explicit confirm, legal-play indicators, the current trick with winner feedback, a hearts-broken
+indicator, hand summary and results; English and Thai; Normal and Fast speed.
+
+**Acceptance:** no page scroll, clipping or overlap at 360×640, 640×360, 390×844, 900×900, 1366×768 and 1920×1080;
+Crazy Eights and President unchanged.
+
+## Task 3D: Hearts match flow and save/resume
+
+**Build:** Hearts matches in the save beside the other games (one per game), validation, resume in every phase,
+abandon confirmation, formats validated per game.
+
+**Acceptance:** automated save → load → continue equals straight play at random points in every phase; corrupted
+and foreign matches rejected while other data is kept; existing saves load unchanged; manual reloads in the browser.
+
+---
+
+## Status
+
+Implemented by Claude on 9 December 2026. **Ready for owner playtest and independent Codex review.** Real-device
+testing has not been done.
+
+| Task | Implementer | Reviewer | Status | Notes |
+| --- | --- | --- | --- | --- |
+| 3A | Claude | Codex | Implemented | 28 rules tests named HE-x / EC-x / derived cases. |
+| 3B | Claude | Codex | Implemented | 100,004 hands: 0 correctness failures, 0 cap hits. |
+| 3C | Claude | Codex | Implemented | Layout checked at six viewports in English and Thai. |
+| 3D | Claude | Codex | Implemented | Save round trip in every phase; per-game formats. |
+
+### Implementation
+
+- **Engine** (`games/hearts/rules.ts`): `MatchState` phases `passing → playing → handOver → … → matchOver`. During
+  passing the human chooses first, then seats 1–3; no cards move until all four have chosen, then all passes are
+  applied together and the 2♣ holder leads. A no-pass hand starts directly with the 2♣ lead. Completed tricks keep
+  leader, plays and winner, so the view and the validator can replay the hand.
+- **Legal plays:** first lead 2♣; follow suit; a player void on the first trick must play a non-penalty card if they
+  hold one; hearts cannot be led until broken unless the leader holds only hearts; Q♠ may be led any time and does
+  not break hearts.
+- **Scoring:** hearts 1, Q♠ 13; a player taking all 26 scores 0 and everyone else 26, always (EC-21). Classic ends
+  after the hand in which anyone reaches 100. Placement: lowest total, then the lower final-hand score, then shared.
+- **Information boundary:** `PlayerView` holds the seat's own hand, every played card and who played it, penalty
+  cards taken, scores, pass direction, and only the passes the seat sent or received (other passes show no cards).
+  A test checks over full matches that no hidden card appears in any view.
+- **AI** (`games/hearts/ai.ts`): passes the most dangerous cards (an unguarded Q♠, A♠/K♠ when exposed to the queen,
+  high hearts, high cards in short suits); keeps a guarded Q♠; a hand strong enough for the moon passes low
+  non-hearts instead. In play it ducks with the highest card that still loses, flushes the queen with low spades,
+  dumps Q♠ and high hearts when void, attempts the moon only with a strong hand or when it alone holds most of the
+  points, and takes a pointed trick to stop another player who alone holds 10 or more points from shooting.
+  Same seed, same choices.
+- **Simulator** (`games/hearts/sim.ts`): after every action it independently re-checks the play's legality, the pass
+  application, the trick winner, the next leader, hearts-broken, hand scoring including the moon, totals, card
+  conservation, save validation and the format's end. A hand cap of 100 hands per match is a reported failure.
+- **Table** (`ui/HeartsTable.tsx`): passing panel with the direction, tap to select up to three (a fourth tap
+  replaces the oldest), Suggest Cards (fills the AI's choice, which the player can change) and Pass Cards enabled
+  only at three. Nothing is preselected. After passing the received cards are highlighted until the first trick ends.
+  Playing: unplayable cards are dimmed; tap to select, tap again or press Play to play (two taps, because 13-card
+  hands are easy to mis-tap). The trick sits in the centre by seat; the winning card glows with "X takes the trick
+  +n", and the completed trick stays on the table for one extra AI delay. A chip shows whether hearts are broken.
+  Opponents show score and points taken this hand. Hand summary (moon / clean / Q♠ headline, taken, hand, total)
+  and results ("lowest score wins").
+- **Shared code:** `Driver.extraDelay` (optional) in `match/session.ts`, used by `ui/useMatch.ts`; Crazy Eights and
+  President do not set it, so their timing is unchanged.
+- **Save:** `hearts` key beside `crazy-eights` and `president`; formats validated per game (`GAME_FORMATS`); save
+  version unchanged, so 0.2.x saves load as they are.
+- **i18n:** every Hearts string in English and Thai (game name "ฮาร์ทส์", O-6); How to Play for Hearts.
+
+### Simulation (`npm run sim`, 100,004 AI hands, base seed 20261216)
+
+**Correctness:** 0 failures, 0 cap hits.
+
+| Format | Matches | Hands per match (max) | Avg hand points by seat | Q♠ taken by seat | Moon | Match wins by seat | Est. length (Normal) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Quick | 7,500 | 4.00 (4) | 7.16 / 7.15 / 7.13 / 7.15 | 24.7 / 25.1 / 25.3 / 25.0% | 5.0% | 24.9 / 25.0 / 25.7 / 24.9% | 6.0 min |
+| Standard | 3,750 | 8.00 (8) | 7.22 / 7.10 / 7.11 / 7.17 | 25.1 / 24.9 / 24.9 / 25.1% | 5.0% | 24.3 / 25.4 / 24.9 / 25.6% | 12.0 min |
+| Classic | 3,787 | 10.56 (16) | 7.18 / 7.15 / 7.10 / 7.16 | 25.0 / 25.2 / 24.8 / 25.0% | 5.0% | 23.8 / 25.6 / 25.5 / 25.3% | 15.9 min |
+
+Average final scores: Quick about 28.6, Standard about 57, Classic about 75.5 per seat.
+
+**AI vs random** (Standard, AI at seats 0 and 2, random at 1 and 3, 10,000 hands): the AI averages 2.86 points per
+hand against 10.75 for random players; Q♠ taken 6.4% vs 43.7%; match wins 47.8% / 52.2% for the AI seats against
+0.4% / 0.5% for random.
+
+**Duration estimate:** a model of AI delays, trick holds, passing and about 2.5 s per human card at Normal speed
+(about 90 s per hand): Quick 6.0, Standard 12.0, Classic 15.9 minutes. At Fast speed roughly 4.3, 8.5 and
+11.2 minutes; human thinking time dominates, so the owner playtest is the real measure.
+
+**Balance observations (for the owner, not blocking):** seats are even within noise; the moon comes up in about 5%
+of AI-only hands. Quick is estimated at about 6 minutes at Normal speed, longer than a Crazy Eights Quick match.
+
+### Verification
+
+Run in order on 9 December 2026 (headless Chromium through the Chrome DevTools Protocol against `npm run build` + `vite preview`):
+
+1. **`npm test`:** 219 tests passed (18 files). **`tsc --noEmit`:** clean.
+2. **`npm run sim`:** Hearts 100,004 hands, Crazy Eights 100,000 rounds, President 100,000 rounds; 0 correctness
+   failures and 0 cap hits in each.
+3. **Hearts layout**, English and Thai, at 360×640, 640×360, 390×844, 900×900, 1366×768 and 1920×1080, through
+   title, format, passing, cards chosen, passes received, a trick, a trick with points and the hand summary: no page
+   scroll, clipping or off-screen elements; no console errors.
+4. **Full Hearts matches** played to results by a scripted player through the UI: Standard in Thai at 640×360
+   (8 hand summaries; passing, no-pass hand, hearts broken, Q♠ and points captions seen; no untranslated words other
+   than character names) and Classic in English at 1366×768 (10 hands, ended with a score of 101). No console errors.
+5. **Hearts reload:** at the start of passing, on the human's turn mid-trick, at a hand summary and during hand 2's
+   passing, the table after reload and Resume is identical.
+6. **Save isolation** (automated, `profile/hearts-save.test.ts`): save → load → continue equals straight play at
+   random points plus the hand summary and results in all four phases; mid-pass resume; three games saved side by
+   side; a corrupted Hearts match is discarded while Crazy Eights, President and the profile are kept; matches under
+   the wrong game key and formats of another game are rejected; a pre-Hearts save loads unchanged.
+7. **Regression, President:** layout at six viewports; a full Thai Quick match at 360×640; reload mid-pile, at the
+   exchange, at a summary and at results (game state identical; only the transient seat bubbles differ, as recorded
+   in Phase 2); the V0.2.2 cut checks, the V0.2.3 suit checks and the pause checks: all pass.
+8. **Regression, Crazy Eights:** layout at six viewports, a full Quick match, reload/resume, the abandon
+   confirmation and Thai at three sizes: pass.
+9. **Title screen found and fixed:** the third game tile pushed the language and speed settings off a 640×360
+   landscape title screen, and the screen did not scroll. Now three tiles sit in one row on short landscape screens;
+   on portrait phones a resumable game shows its match in place of its one-line description; and the title screen
+   scrolls inside itself if it still does not fit. Remaining: with all three games resumable, a 360×640 portrait or
+   568×320 landscape screen needs a short scroll to reach the settings (also in the in-game menu), and the version
+   line can sit just below the fold. Left for Phase 7 (Visual & Polish).
+10. **Build and package:** `npm run build` and `npm run package` produce
+    `release/card-lounge-playgama-0.3.0.zip` (not uploaded).
+
+Not done: real-device testing on phones; the Playgama QA Tool on this build.
+
+### Decisions and open questions
+
+- O-6: Thai game name "ฮาร์ทส์" (transliteration).
+- O-7: HE-12 tie-break uses points scored in the final hand (after a moon), not raw points taken.
+- O-8: HE-7 read literally: with hearts unbroken, a leader holding only hearts and Q♠ must lead Q♠.
+- Two-tap play on the Hearts table (select, then tap again or Play) is a UI choice, not a rule; Crazy Eights and
+  President are unchanged.
+
+### Owner playtest checklist (Phase 3)
+
+Run `npm run dev` (add `-- --host` for a phone on the same network), or `npm run build` then `npx vite preview`.
+
+1. Title: three game tiles; each offers Resume independently.
+2. Hearts → format screen: Quick 4 hands, Standard 8 hands, Classic "until someone reaches 100"; the last Hearts
+   format is remembered separately.
+3. Hand 1 passes left, 2 right, 3 across, 4 no pass. Nothing is preselected; select three cards (Suggest Cards
+   optional, editable) and confirm with Pass Cards. Received cards are highlighted.
+4. The 2♣ holder leads. Unplayable cards are dimmed. On the first trick hearts and Q♠ are not playable unless you
+   have nothing else.
+5. Hearts cannot be led until a heart has been played (the chip changes to "Hearts broken"); Q♠ can be led any
+   time and does not break hearts.
+6. Each trick shows who takes it and how many points; it pauses briefly before clearing.
+7. Hand summary: points taken, hand score and totals; a moon gives the shooter 0 and everyone else 26.
+8. Results: lowest total wins.
+9. Reload during passing, mid-trick and at a summary: Resume returns the same table.
+10. Normal and Fast speed both feel right.
+11. Phone portrait and landscape, a narrow, short and square desktop window: 13 cards stay readable and tappable.
+12. Thai on every Hearts screen.
+13. Crazy Eights and President still play as before.
+14. Judge: match length per format, AI strength, passing and trick clarity.

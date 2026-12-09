@@ -32,7 +32,7 @@ src/
       sim.ts              runSimulation(options) → { failures, stats }
       *.test.ts           rules.test.ts (EC-xx cases), ai.test.ts, sim.test.ts
     president/            same shape, plus validate.ts (save validation)
-    hearts/               same shape (Day 6)
+    hearts/               same shape, plus validate.ts (save validation)
   match/
     controller.ts         Drives a match: human input, AI turns, save after each action (pure + small hook)
     result.ts             MatchResult (placements) shared by all games
@@ -106,10 +106,12 @@ chooseAction(view: PlayerView, rng: RngState): { action: Action; rng: RngState }
 - Must always return an action from `legalActions`; the simulator checks this.
 - AI randomness (tie-breaking between equal moves) uses the AI RNG stream stored in `MatchState`.
 
-### Match controller (`match/controller.ts`, `match/president.ts`)
+### Match controller (`match/controller.ts`, `match/president.ts`, `match/hearts.ts`)
 
 Per game: an AI step and the saved-match session. The React hook `ui/useMatch.ts` is shared and takes a small
-`Driver` (`humanAction`, `aiStep`, `aiToAct`) from each game (`match/session.ts`).
+`Driver` (`humanAction`, `aiStep`, `aiToAct`, optional `extraDelay`) from each game (`match/session.ts`).
+`extraDelay(match)` lengthens the next AI delay by a multiple of the speed setting; Hearts uses it to hold a
+completed trick on the table before it is cleared.
 
 
 - Pure part: `step(state)`: if the seat to act is AI, get its action and apply it. Returns the new state and events.
@@ -130,7 +132,7 @@ Per game: an AI step and the saved-match session. The React hook `ui/useMatch.ts
   logic; the controller waits for the animation queue before the next AI step.
 - The human's hand is rendered from their `PlayerView`, so the UI cannot leak hidden information either.
 - Shared table pieces (seat, hand, menu, results, card movement) live in `ui/TableParts.tsx`, extracted when
-  President needed them; each game keeps its own table (`Table.tsx` for Crazy Eights, `PresidentTable.tsx`).
+  President needed them; each game keeps its own table (`Table.tsx` for Crazy Eights, `PresidentTable.tsx`, `HeartsTable.tsx`).
 
 ## Save format
 
@@ -146,7 +148,7 @@ interface SaveData {
     owned: string[]                                    // cosmetic ids
     equipped: { cardBack: string; table: string; avatar: string }
     settings: { language: 'en' | 'th' | null; music: boolean; sfx: boolean; speed: 'normal' | 'fast' }
-    lastFormat: { [game in GameId]?: FormatId }        // Quick when absent
+    lastFormat: { [game in GameId]?: FormatId }        // Quick when absent; must be one of that game's formats
   }
   records: { [game in GameId]: { [format in FormatId]: FormatRecords } }
   matches: { [game in GameId]?: SavedMatch }          // at most one per game
@@ -187,6 +189,9 @@ interface SavedMatch {
 Other rules:
 - `version` is bumped on any incompatible change, with a migration in `save.ts`. Unknown newer versions are never
   overwritten.
+- Formats belong to their game (`GAME_FORMATS` in `save.ts`): Crazy Eights and President `quick | standard |
+  extended`, Hearts `quick | standard | classic`. A saved match or remembered format outside its game's list is
+  discarded as foreign data. Adding Hearts did not change the save version: older saves load unchanged.
 - Each game's `MatchState` has its own validator (structure, card conservation: all 52 cards present exactly once).
 - Persist the dirty snapshot at meaningful checkpoints and every 15 seconds during play (A-08, O-1). Page-hide and
   page-close writes are best effort.

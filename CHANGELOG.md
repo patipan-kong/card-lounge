@@ -2,6 +2,28 @@
 
 Versions follow decision A-46. Nothing here has been uploaded to Playgama.
 
+## 0.3.0 (9 December 2026): Hearts
+
+- **Scope (owner, A-48):** V1.0 grows to five games: Crazy Eights, President, Hearts, Sum Ten (ผสมสิบ) and Old Maid
+  (อีแก่กินน้ำ). Phases 0–8 replace the 11-day plan. Sum Ten and Old Maid need approved specifications first.
+  Dummy stays a future candidate and Leabtui is removed. President is frozen.
+- **Hearts** (HE-1–HE-12, EC-17–EC-24): pass cycle left, right, across, none, with all passes applied together;
+  2♣ leads; follow suit; no hearts or Q♠ on the first trick unless unavoidable; hearts break when played;
+  hearts 1 point, Q♠ 13; Shooting the Moon adds 26 to every other player; lowest total wins. Quick 4 hands,
+  Standard 8, Classic to 100.
+- **AI:** passes dangerous cards, ducks tricks, manages Q♠, attempts the moon with strong hands and defends against
+  it, using only its own seat view.
+- **Table:** manual three-card passing with optional Suggest Cards and an explicit confirm; dimmed unplayable cards;
+  the trick in the centre with the winner and points; a hearts-broken indicator; hand summary and results. English
+  and Thai, portrait and landscape, Normal and Fast.
+- **Title screen:** three game tiles. On short landscape screens they sit in one row; on portrait phones a
+  resumable game shows its match instead of its description; the screen scrolls internally if it still does not
+  fit, so the settings are always reachable.
+- **Save:** Hearts matches saved and resumed in every phase beside the other games; each game's formats are
+  validated. 0.2.x saves load unchanged.
+- **Simulation:** 100,004 hands, 0 correctness failures, 0 cap hits. Crazy Eights and President regressions clean.
+- **Open questions:** O-6 (Thai name), O-7 (tie-break after a moon), O-8 (leading with only hearts and Q♠).
+
 ## 0.2.4 (9 December 2026): President final review fixes
 
 - The owner approved the V0.2.3 gameplay playtest.
