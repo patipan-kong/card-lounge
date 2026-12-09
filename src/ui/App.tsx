@@ -5,24 +5,30 @@ import { ROUNDS as PRESIDENT_ROUNDS } from '../games/president/types'
 import type { MessageId } from '../i18n/en'
 import { LanguageContext, setLanguage, t, type Language } from '../i18n/i18n'
 import { newPresidentMatch } from '../match/president'
+import { DEFAULT_CONFIG, ROUNDS as SUM_TEN_ROUNDS, type PlayerCount } from '../games/sum-ten/types'
+import { newSumTenMatch } from '../match/sum-ten'
 import { newSavedMatch } from '../match/session'
 import { reportGameReady, usePageHidden, usePlatformState } from '../platform/bridge'
 import { useStorageFailure } from '../platform/storage'
 import {
   flushSave, GAME_IDS, getSave, updateSave,
-  type AnyMatch, type GameId, type LoadNotice, type PresidentMatch, type SavedMatch, type SaveData, type Speed,
+  type AnyMatch, type GameId, type LoadNotice, type PresidentMatch, type SavedMatch, type SaveData, type Speed, type SumTenMatch,
 } from '../profile/save'
 import { CardFace } from './CardView'
 import { Confirm, GAME_NAME, HowToPlay, Modal, Segmented } from './Overlays'
 import { PresidentTable } from './PresidentTable'
 import { Table } from './Table'
+import { SumTenSetup, SumTenTable } from './SumTenTable'
 
 type Screen = 'title' | 'format' | 'table'
 declare const __APP_VERSION__: string
 
-const TOTAL_ROUNDS: Record<GameId, Record<Format, number>> = { 'crazy-eights': ROUNDS, president: PRESIDENT_ROUNDS }
-const TAGLINE: Record<GameId, MessageId> = { 'crazy-eights': 'game.crazyEights.tagline', president: 'game.president.tagline' }
-const ABANDON_BODY: Record<GameId, MessageId> = { 'crazy-eights': 'confirm.abandon.body', president: 'confirm.abandon.bodyPresident' }
+const TOTAL_ROUNDS = { 'crazy-eights': ROUNDS, president: PRESIDENT_ROUNDS }
+const sumTenFormat = (format: Format | undefined) => format === 'extended' ? format : DEFAULT_CONFIG.format
+const totalRounds = (game: GameId, format: Format) =>
+  game === 'sum-ten' ? SUM_TEN_ROUNDS[sumTenFormat(format)] : TOTAL_ROUNDS[game][format]
+const TAGLINE: Record<GameId, MessageId> = { 'crazy-eights': 'game.crazyEights.tagline', president: 'game.president.tagline', 'sum-ten': 'game.sumTen.tagline' }
+const ABANDON_BODY: Record<GameId, MessageId> = { 'crazy-eights': 'confirm.abandon.body', president: 'confirm.abandon.bodyPresident', 'sum-ten': 'confirm.abandon.bodySumTen' }
 
 const withMatch = (save: SaveData, game: GameId, match: AnyMatch | undefined): SaveData => {
   const matches: Record<string, AnyMatch | undefined> = { ...save.matches }
@@ -42,7 +48,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   const [tableKey, setTableKey] = useState(0)
   const [notice, setNotice] = useState<LoadNotice>(initialNotice)
   const [howTo, setHowTo] = useState<GameId | null>(null)
-  const [confirmFormat, setConfirmFormat] = useState<Format | null>(null)
+  const [confirmStart, setConfirmStart] = useState<{ format: Format; playerCount?: PlayerCount } | null>(null)
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const platform = usePlatformState()
   const hidden = usePageHidden()
@@ -68,20 +74,22 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   const changeLanguage = (next: Language) => { setLanguageState(next); changeSettings({ language: next }) }
   const changeSpeed = (speed: Speed) => changeSettings({ speed })
 
-  const startMatch = (format: Format) => {
+  const startMatch = (format: Format, playerCount: PlayerCount = DEFAULT_CONFIG.playerCount) => {
     const seed = randomSeed()
-    const match: AnyMatch = game === 'president' ? newPresidentMatch(format, seed).match : newSavedMatch(format, seed).match
+    const match: AnyMatch = game === 'sum-ten' ? newSumTenMatch({ format: sumTenFormat(format), playerCount }, seed)
+      : game === 'president' ? newPresidentMatch(format, seed).match : newSavedMatch(format, seed).match
     // Confirming a new match over one in progress abandons it (A-29); Records arrive on Day 8.
-    updateSave(s => withMatch({ ...s, profile: { ...s.profile, lastFormat: { ...s.profile.lastFormat, [game]: format } } }, game, match), true)
-    setConfirmFormat(null)
+    updateSave(s => withMatch({ ...s, profile: { ...s.profile, lastFormat: { ...s.profile.lastFormat, [game]: match.format },
+      ...(game === 'sum-ten' ? { sumTenPlayers: playerCount } : {}) } }, game, match), true)
+    setConfirmStart(null)
     setTableMatch(match)
     setTableKey(key => key + 1)
     setScreen('table')
   }
 
-  const requestStart = (format: Format) => {
-    if (inProgress(getSave().matches[game])) setConfirmFormat(format)
-    else startMatch(format)
+  const requestStart = (format: Format, playerCount?: PlayerCount) => {
+    if (inProgress(getSave().matches[game])) setConfirmStart({ format, playerCount })
+    else startMatch(format, playerCount)
   }
 
   const chooseGame = (next: GameId) => { setGame(next); setScreen('format') }
@@ -104,13 +112,20 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
 
   let content
   if (screen === 'table' && tableMatch) {
-    content = tableMatch.state.game === 'president'
+    content = tableMatch.state.game === 'sum-ten'
+      ? <SumTenTable key={tableKey} initial={tableMatch as SumTenMatch} {...tableProps}
+        onPlayAgain={config => startMatch(config.format, config.playerCount)}
+        onChange={(match, meaningful) => updateSave(s => withMatch(s, 'sum-ten', match), meaningful)} />
+      : tableMatch.state.game === 'president'
       ? <PresidentTable key={tableKey} initial={tableMatch as PresidentMatch} {...tableProps}
         onChange={(match, meaningful) => updateSave(s => withMatch(s, 'president', match), meaningful)} />
       : <Table key={tableKey} initial={tableMatch as SavedMatch} {...tableProps}
         onChange={(match, meaningful) => updateSave(s => withMatch(s, 'crazy-eights', match), meaningful)} />
   } else if (screen === 'format') {
-    content = <FormatSelect game={game} initial={save.profile.lastFormat[game] ?? 'quick'} onStart={requestStart}
+    content = game === 'sum-ten'
+      ? <SumTenSetup initial={{ format: sumTenFormat(save.profile.lastFormat[game]), playerCount: save.profile.sumTenPlayers ?? DEFAULT_CONFIG.playerCount }}
+        onStart={config => requestStart(config.format, config.playerCount)} onBack={() => setScreen('title')} onHowTo={() => setHowTo(game)} />
+      : <FormatSelect game={game} initial={save.profile.lastFormat[game] ?? 'quick'} onStart={requestStart}
       onBack={() => setScreen('title')} onHowTo={() => setHowTo(game)} />
   } else {
     content = (
@@ -131,7 +146,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
                   {saved && (
                     <button type="button" className="primary resume" onClick={() => resume(id)}>
                       {t('title.resume')}
-                      <small>{t('title.resumeDetail', { format: t(`format.${saved.format}`), round: saved.state.round.number, total: TOTAL_ROUNDS[id][saved.format] })}</small>
+                      <small>{t('title.resumeDetail', { format: t(`format.${saved.format}`), round: saved.state.round.number, total: totalRounds(id, saved.format) })}</small>
                     </button>
                   )}
                   <button type="button" className={saved ? '' : 'primary'} onClick={() => chooseGame(id)}>{t('title.newMatch')}</button>
@@ -158,9 +173,9 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
         {content}
         {storageFailed && <div className="banner" role="status">{t('notice.storage')}</div>}
         {howTo && <HowToPlay game={howTo} onClose={() => setHowTo(null)} />}
-        {confirmFormat && (
+        {confirmStart && (
           <Confirm title={t('confirm.abandon.title')} body={t(ABANDON_BODY[game])} ok={t('confirm.abandon.ok')}
-            onOk={() => startMatch(confirmFormat)} onCancel={() => setConfirmFormat(null)} />
+            onOk={() => startMatch(confirmStart.format, confirmStart.playerCount)} onCancel={() => setConfirmStart(null)} />
         )}
         {notice !== 'none' && (
           <Modal title={t('app.title')} onClose={() => setNotice('none')}>
@@ -186,7 +201,7 @@ function FormatSelect({ game, initial, onStart, onBack, onHowTo }: {
           <button key={option} type="button" role="radio" aria-checked={option === format} data-format={option}
             className={`format ${option === format ? 'selected' : ''}`} onClick={() => setFormat(option)}>
             <span className="format-name">{t(`format.${option}`)}</span>
-            <span className="format-rounds">{t('format.rounds', { count: TOTAL_ROUNDS[game][option] })}</span>
+            <span className="format-rounds">{t('format.rounds', { count: totalRounds(game, option) })}</span>
           </button>
         ))}
       </div>

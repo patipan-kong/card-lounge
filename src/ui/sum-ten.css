@@ -1,0 +1,67 @@
+.sum-ten-table {
+  --card-w: clamp(35px, min(13vw, 15vh), 88px);
+  --card-h: calc(var(--card-w) * 1.4);
+  box-sizing: border-box;
+  display: grid;
+  height: 100%;
+  padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  grid-template-columns: minmax(53px, 1fr) repeat(3, minmax(0, 1.25fr)) minmax(53px, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'header header header header header'
+    '. upper-left across upper-right .'
+    'left piles piles piles right'
+    'human human human human human';
+  gap: 3px;
+}
+
+.sum-ten-table .table-header { min-height: 36px; }
+.dynamic-seat { min-width: 0; align-self: center; justify-self: center; width: 100%; }
+.st-opponent { display: grid; justify-items: center; gap: 2px; font-size: clamp(10px, 2.9vw, 15px); padding: 3px 0; border: 1px solid transparent; border-radius: 9px; }
+.st-opponent.st-active { border-color: var(--accent); background: var(--panel, #133f35); }
+.st-seat-name { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.st-opponent .avatar { width: 17px; height: 17px; font-size: 9px; }
+.st-opponent-cards { display: flex; justify-content: center; }
+.st-opponent-cards .card { --card-w: clamp(9px, 2.7vw, 18px); border-width: 1px; margin: 0; }
+.st-opponent-cards .card + .card { margin-left: calc(var(--card-w) * -.57); }
+.st-piles { grid-area: piles; display: flex; gap: clamp(3px, 1vw, 18px); justify-content: center; align-items: center; min-width: 0; }
+.st-pile { display: grid; justify-items: center; align-content: start; align-self: stretch; margin: auto 0; min-width: 0; width: 32%; padding: 0 2px; text-align: center; font-size: clamp(11px, 2.8vw, 15px); }
+.st-pile > span { min-height: 2.3em; }
+.st-pile > small { min-height: 1em; }
+.st-pile:disabled { cursor: default; opacity: .77; }
+.st-pile:not(:disabled):is(button) .card { outline: 2px solid var(--accent); }
+.st-depleted { opacity: .35; }
+.st-indicator .card { outline: 2px dashed var(--accent); }
+.st-human { grid-area: human; min-width: 0; display: grid; grid-template-areas: 'info' 'hand' 'actions'; }
+.st-human-head { grid-area: info; display: flex; align-items: center; justify-content: center; gap: 5px 14px; flex-wrap: wrap; font-size: clamp(12px, 2.8vw, 16px); text-align: center; }
+.st-human-head .avatar { width: 22px; height: 22px; font-size: 11px; }
+.st-actions { grid-area: actions; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
+.st-actions:empty { min-height: 8px; }
+.sum-ten-table .hand { min-height: 0; padding-top: calc(var(--card-w) * .42); }
+.sum-ten-table .card.st-wild { border-color: #b57815; background: #fff0c7; }
+.sum-ten-table .card.st-wild::after { content: '★'; position: absolute; left: 5%; bottom: 4%; font-size: .8em; color: #885900; }
+.st-score-list { list-style: none; padding: 0; margin: 8px 0; }
+.st-score-list li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; }
+.st-reveal { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin: 10px 0; }
+.st-pair { display: flex; gap: 2px; padding: 4px; background: #163b32; border-radius: 6px; }
+.st-pair .card { --card-w: clamp(27px, 11vw, 47px); }
+
+.title-screen:has([data-game="sum-ten"]) { justify-content: safe center; overflow: auto; }
+.title-screen:has([data-game="sum-ten"]) .game-tile { flex-basis: 220px; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .title-screen:has([data-game="sum-ten"]) .game-tile { flex-basis: 180px; }
+  .title-screen:has([data-game="sum-ten"]) .tile-actions { gap: 5px; }
+  .title-screen:has([data-game="sum-ten"]) .tile-actions button { min-height: 36px; font-size: 12px; padding: .35em .6em; }
+  .sum-ten-table { --card-w: clamp(33px, 11vh, 55px); }
+  .st-human { grid-template-areas: 'info info' 'hand actions'; grid-template-columns: minmax(0, 1fr) auto; }
+  .st-actions { padding-inline: 6px; }
+  .sum-ten-table .hand { padding-top: calc(var(--card-w) * .36); }
+}
+
+@media (max-width: 600px) {
+  .title-screen:has([data-game="sum-ten"]) .title-cards { display: none; }
+  .title-screen:has([data-game="sum-ten"]) .game-tile { flex-basis: 100%; padding: 6px 10px; }
+  .title-screen:has([data-game="sum-ten"]) .game-tile p { margin: 2px 0 4px; }
+  .title-screen:has([data-game="sum-ten"]) .tile-actions { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+}

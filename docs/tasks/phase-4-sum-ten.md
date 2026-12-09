@@ -1,0 +1,50 @@
+# Phase 4: Sum Ten
+
+Owner-approved core gameplay is in [the Sum Ten rules](../rules/sum-ten.md). Implementation is isolated on
+`feature/sum-ten` from `9e2a784`. The preview uses port 5511.
+
+## Status
+
+The branch includes the engine, AI, game-specific save validation, simulator, dynamic seats, English and Thai
+table and picker, and automated tests. Owner playtesting and independent review are open.
+
+- Shared registration touches `src/profile/save.ts`, `src/ui/App.tsx`, `src/ui/Overlays.tsx` and the two
+  localization catalogs. Hearts integration should reconcile the game IDs, save validators and picker routes.
+- The existing match hook, hand, menu and cards are reused. `DynamicSeats` defines 3–6 seat layouts for reuse
+  when a second game needs them. Sum Ten styles and rules live in separate files.
+- The diagnostic cap reports a deliberately repeated pickup-and-return cycle. Live games allow that action.
+  The AI favors stock if a pickup offers no improvement and prefers an equally good discard over an immediate return.
+
+## Owner playtest
+
+Check player-count persistence and all four table sizes. Try an opening knock, taking an unmatched discard,
+saving after a draw, leaving at a reveal and revisiting results. Check both languages and Normal/Fast on phone
+and desktop. Hearts regression remains an integration check.
+
+## Automated verification
+
+- 200 tests passed with files run sequentially. TypeScript passed.
+- 100,000 seeded all-AI rounds per player count, with zero correctness failures and zero cap hits.
+  Each count also ran 5,000 rounds with one heuristic AI at seat 0 against random legal players.
+
+| Players | Mean / max turns | Recycled rounds / total recycles | All-AI wins by seat (%) | Heuristic wins vs random | Standard / Extended at Normal |
+| ---: | ---: | ---: | --- | ---: | ---: |
+| 3 | 8.62 / 36 | 0% / 0 | 33.41, 33.17, 33.42 | 95.76% | 2.31 / 3.70 min |
+| 4 | 9.42 / 38 | 0.001% / 1 | 25.11, 24.88, 24.91, 25.10 | 92.74% | 2.29 / 3.67 min |
+| 5 | 10.14 / 66 | 0.15% / 149 | 20.17, 20.10, 19.92, 19.71, 20.11 | 91.38% | 2.31 / 3.70 min |
+| 6 | 10.79 / 82 | 1.95% / 2,035 | 16.73, 16.51, 16.63, 16.85, 16.50, 16.78 | 89.34% | 2.35 / 3.75 min |
+
+Duration estimates use 0.85 s per AI action, 2.5 s per human action and 5 s per round summary. No all-AI
+game immediately returned a just-picked discard. The mixed runs did, and a test with all players deliberately returning
+the same card reached the diagnostic cap. A human match can therefore stall by choice. No live restriction
+was added. Stock recycling occurs when an empty-stock draw needs to be resolved.
+
+
+- Crazy Eights and President each passed their separate 100,000-round regression gate. Hearts remains
+  an integration check.
+- Chromium with a stubbed Bridge passed Sum Ten layouts for 3, 4, 5 and 6 players at 360×640 and 640×360.
+  It also verified setup defaults and persistence, independent saves, paused and duplicate input, draw
+  and pickup, reload with six cards, one AI action after resume, immediate knock, pair reveal, next-round
+  leadership, Thai results and corrupt-save isolation. Real devices and a live Playgama host remain untested.
+- Production build and the five-file Playgama ZIP passed. The local development preview answered on
+  `http://127.0.0.1:5511/`. The archive inherits version 0.2.4 from the baseline.

@@ -40,6 +40,7 @@ export function Modal({ title, children, onClose, className = '' }: {
 
 const HOW_TO: Record<GameId, readonly MessageId[]> = {
   'crazy-eights': ['howto.1', 'howto.2', 'howto.3', 'howto.4', 'howto.5'],
+  'sum-ten': ['howto.st.1', 'howto.st.2', 'howto.st.3', 'howto.st.4'],
   president: ['howto.pr.1', 'howto.pr.2', 'howto.pr.3', 'howto.pr.cut', 'howto.pr.4', 'howto.pr.5', 'howto.pr.6'],
 }
 
@@ -88,7 +89,7 @@ export function SuitPicker({ suggested, onPick, onCancel }: { suggested: Suit; o
   )
 }
 
-export const GAME_NAME: Record<GameId, MessageId> = { 'crazy-eights': 'game.crazyEights', president: 'game.president' }
+export const GAME_NAME: Record<GameId, MessageId> = { 'crazy-eights': 'game.crazyEights', president: 'game.president', 'sum-ten': 'game.sumTen' }
 
 /** Two-option segmented control used for language and AI speed. */
 export function Segmented<T extends string>({ label, value, options, onChange }: {
