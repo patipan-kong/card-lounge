@@ -8,14 +8,17 @@ import { FORMATS, type Format, type MatchState } from '../games/crazy-eights/typ
 import { isValidMatchState } from '../games/crazy-eights/validate'
 import type { MatchState as PresidentState } from '../games/president/types'
 import { isValidPresidentState } from '../games/president/validate'
-import { PLAYER_COUNTS, type MatchState as SumTenState, type PlayerCount } from '../games/sum-ten/types'
+import type { MatchState as SumTenState } from '../games/sum-ten/types'
+import type { MatchState as OldMaidState } from '../games/old-maid/types'
+import { isValidOldMaidState } from '../games/old-maid/validate'
+import { PLAYER_COUNTS, type PlayerCount } from '../match/dynamic-config'
 import { isValidSumTenState } from '../games/sum-ten/validate'
 import { readKey, writeKey } from '../platform/storage'
 import { isCharacterId, type CharacterId } from './characters'
 
 export const SAVE_VERSION = 1
-export type GameId = 'crazy-eights' | 'president' | 'sum-ten'
-export const GAME_IDS: readonly GameId[] = ['crazy-eights', 'president', 'sum-ten']
+export type GameId = 'crazy-eights' | 'president' | 'sum-ten' | 'old-maid'
+export const GAME_IDS: readonly GameId[] = ['crazy-eights', 'president', 'sum-ten', 'old-maid']
 export type Language = 'en' | 'th'
 export type Speed = 'normal' | 'fast'
 
@@ -46,15 +49,17 @@ export interface SaveData {
     settings: Settings
     lastFormat: Partial<Record<GameId, Format>>
     sumTenPlayers?: PlayerCount
+    oldMaidPlayers?: PlayerCount
   }
   /** Per game and format (Day 8). */
   records: Record<string, unknown>
-  matches: { 'crazy-eights'?: SavedMatch; president?: PresidentMatch; 'sum-ten'?: SumTenMatch }
+  matches: { 'crazy-eights'?: SavedMatch; president?: PresidentMatch; 'sum-ten'?: SumTenMatch; 'old-maid'?: OldMaidMatch }
 }
 
 export type PresidentMatch = SavedMatch<PresidentState>
 export type SumTenMatch = SavedMatch<SumTenState, CharacterId[]>
-export type AnyMatch = SavedMatch | PresidentMatch | SumTenMatch
+export type OldMaidMatch = SavedMatch<OldMaidState, CharacterId[]>
+export type AnyMatch = SavedMatch | PresidentMatch | SumTenMatch | OldMaidMatch
 
 export const defaultSave = (): SaveData => ({
   version: SAVE_VERSION,
@@ -75,15 +80,17 @@ const STATE_VALIDATORS: Record<GameId, (value: unknown) => boolean> = {
   'crazy-eights': isValidMatchState,
   president: isValidPresidentState,
   'sum-ten': isValidSumTenState,
+  'old-maid': isValidOldMaidState,
 }
 
 export function isValidSavedMatch(value: unknown, game: GameId = 'crazy-eights'): value is AnyMatch {
   if (!object(value) || typeof value.id !== 'string' || !FORMATS.includes(value.format as Format)) return false
   const opponents = value.opponents
   if (!Array.isArray(opponents) || !opponents.every(isCharacterId) || new Set(opponents).size !== opponents.length) return false
-  if (game === 'sum-ten') {
-    if (!isValidSumTenState(value.state) || opponents.length !== value.state.playerCount - 1) return false
-  } else if (opponents.length !== 3 || !STATE_VALIDATORS[game](value.state)) return false
+  if (!STATE_VALIDATORS[game](value.state)) return false
+  const expectedOpponents = game === 'sum-ten' || game === 'old-maid'
+    ? (value.state as SumTenState | OldMaidState).playerCount - 1 : 3
+  if (opponents.length !== expectedOpponents) return false
   if (!natural(value.roundsRewarded) || typeof value.matchRewarded !== 'boolean' || typeof value.coinsDoubled !== 'boolean' || !natural(value.adBreaksUsed)) return false
   return (value.state as { format: unknown }).format === value.format
 }
@@ -97,7 +104,9 @@ function readProfile(value: unknown): SaveData['profile'] | null {
     typeof settings.sfx !== 'boolean' || !['normal', 'fast'].includes(settings.speed as string)) return null
   if (!object(lastFormat) || Object.values(lastFormat).some(format => !FORMATS.includes(format as Format))) return null
   if (value.sumTenPlayers !== undefined && !PLAYER_COUNTS.includes(value.sumTenPlayers as PlayerCount)) return null
-  return value as SaveData['profile']
+  const { oldMaidPlayers, ...profile } = value
+  // A malformed remembered count must not reset other games or their saves.
+  return (PLAYER_COUNTS.includes(oldMaidPlayers as PlayerCount) ? value : profile) as SaveData['profile']
 }
 
 export type LoadNotice = 'none' | 'matchDiscarded' | 'saveReset' | 'newerVersion'

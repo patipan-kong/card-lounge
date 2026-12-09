@@ -1,0 +1,63 @@
+import { expect, it } from 'vitest'
+import { applyAction } from '../games/old-maid/rules'
+import { newOldMaidMatch, stepAI } from '../match/old-maid'
+import { newSumTenMatch } from '../match/sum-ten'
+import { defaultSave, parseSave, type OldMaidMatch } from './save'
+
+const create = () => newOldMaidMatch({ playerCount: 6, format: 'extended' }, 15)
+const reload = (oldMaid: OldMaidMatch) => parseSave(JSON.stringify({
+  ...defaultSave(), matches: { 'old-maid': oldMaid },
+})).save.matches['old-maid']
+
+it('round-trips all live phases, retains RNG and hand order, and does not rescore a resumed summary', () => {
+  let match = create()
+  const phases = new Set<string>()
+  let swapped = false
+  while (match.state.phase !== 'matchOver') {
+    const { state } = match
+    phases.add(state.round.phase)
+    if (!swapped && state.phase === 'playing' && state.round.turn === 0 && state.round.hands[0].length > 1) {
+      const [a, b] = state.round.hands[0]
+      const ordered = applyAction(state, { type: 'swap', seat: 0, cards: [a, b] }).state
+      expect(reload({ ...match, state: ordered })?.state.round.hands[0].slice(0, 2)).toEqual([b, a])
+      match = { ...match, state: ordered }
+      swapped = true
+    }
+    const resumed = reload(match)!
+    expect(resumed).toEqual(match)
+    const advance = (current: OldMaidMatch['state']) => current.phase === 'roundOver'
+      ? applyAction(current, { type: 'nextRound' }).state : stepAI(current).state
+    const stateAfter = advance(resumed.state)
+    expect(stateAfter).toEqual(advance(match.state))
+    match = { ...match, state: stateAfter }
+  }
+  expect([...phases].sort()).toEqual(['done', 'draw', 'initial', 'pair'])
+  expect(swapped).toBe(true)
+  expect(reload(match)).toEqual(match)
+  expect(match.state.scores.reduce((a, b) => a + b)).toBe(8)
+})
+
+it('rejects invalid Old Maid slots without losing Sum Ten or its settings', () => {
+  const save = defaultSave()
+  save.profile.sumTenPlayers = 3
+  save.profile.lastFormat['sum-ten'] = 'standard'
+  save.matches['sum-ten'] = newSumTenMatch({ playerCount: 3, format: 'standard' }, 8)
+  const wrongTarget = create()
+  while (wrongTarget.state.round.phase === 'initial') wrongTarget.state = stepAI(wrongTarget.state).state
+  expect(wrongTarget.state.round.phase).toBe('draw')
+  wrongTarget.state.round.target = wrongTarget.state.round.turn
+  const duplicate = create()
+  duplicate.state.round.hands[0][0] = duplicate.state.round.hands[1][0]
+  const wrongScore = create()
+  wrongScore.state.scores[0]++
+  const swappedHiddenDeal = create()
+  const hands = swappedHiddenDeal.state.round.hands
+  ;[hands[0][0], hands[1][0]] = [hands[1][0], hands[0][0]]
+  for (const invalid of [wrongTarget, duplicate, wrongScore, swappedHiddenDeal]) {
+    const result = parseSave(JSON.stringify({
+      ...save, profile: { ...save.profile, oldMaidPlayers: 7 }, matches: { ...save.matches, 'old-maid': invalid },
+    }))
+    expect(result.notice).toBe('matchDiscarded')
+    expect(result.save).toEqual(save)
+  }
+})

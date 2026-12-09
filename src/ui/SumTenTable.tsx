@@ -1,49 +1,16 @@
 import { useRef, useState } from 'react'
 import { rankOf, type Card } from '../core/cards'
 import { isWild, matchResult, playerView, topDiscard } from '../games/sum-ten/rules'
-import { FORMATS, PLAYER_COUNTS, ROUNDS, type Action, type Config } from '../games/sum-ten/types'
+import { ROUNDS, type Action, type Config } from '../games/sum-ten/types'
 import { number, rankName, t, type Language } from '../i18n/i18n'
 import { sumTenDriver } from '../match/sum-ten'
 import type { Speed, SumTenMatch } from '../profile/save'
 import { Avatar, CardBack, CardFace, characterName } from './CardView'
 import { DynamicSeats } from './DynamicSeats'
-import { HowToPlay, Modal, Segmented } from './Overlays'
+import { HowToPlay, Modal } from './Overlays'
 import { Hand, TableMenu } from './TableParts'
 import { useMatch } from './useMatch'
 import './sum-ten.css'
-
-export function SumTenSetup({ initial, onStart, onBack, onHowTo }: {
-  initial: Config; onStart: (config: Config) => void; onBack: () => void; onHowTo: () => void
-}) {
-  const [config, setConfig] = useState(initial)
-  return (
-    <div className="screen format-screen sum-ten-setup">
-      <h1>{t('game.sumTen')}</h1>
-      <Segmented label={t('st.players')} value={String(config.playerCount)} options={PLAYER_COUNTS.map(count => ({
-        value: String(count), label: number(count),
-      }))} onChange={value => {
-        const playerCount = PLAYER_COUNTS.find(count => String(count) === value)
-        if (playerCount) setConfig(current => ({ ...current, playerCount }))
-      }} />
-      <h2>{t('format.title')}</h2>
-      <div className="formats" role="radiogroup" aria-label={t('format.title')}>
-        {FORMATS.map(format => (
-          <button key={format} type="button" role="radio" aria-checked={config.format === format} data-format={format}
-            className={`format ${config.format === format ? 'selected' : ''}`}
-            onClick={() => setConfig(current => ({ ...current, format }))}>
-            <span className="format-name">{t(`format.${format}`)}</span>
-            <span className="format-rounds">{t('format.rounds', { count: ROUNDS[format] })}</span>
-          </button>
-        ))}
-      </div>
-      <div className="screen-actions">
-        <button type="button" onClick={onBack}>{t('common.back')}</button>
-        <button type="button" className="link" onClick={onHowTo}>{t('howto.title')}</button>
-        <button type="button" className="primary" onClick={() => onStart(config)}>{t('format.start')}</button>
-      </div>
-    </div>
-  )
-}
 
 interface Props {
   initial: SumTenMatch

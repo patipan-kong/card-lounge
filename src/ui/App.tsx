@@ -5,30 +5,33 @@ import { ROUNDS as PRESIDENT_ROUNDS } from '../games/president/types'
 import type { MessageId } from '../i18n/en'
 import { LanguageContext, setLanguage, t, type Language } from '../i18n/i18n'
 import { newPresidentMatch } from '../match/president'
-import { DEFAULT_CONFIG, ROUNDS as SUM_TEN_ROUNDS, type PlayerCount } from '../games/sum-ten/types'
+import { DEFAULT_CONFIG, ROUNDS as DYNAMIC_ROUNDS, type PlayerCount } from '../match/dynamic-config'
+import { newOldMaidMatch } from '../match/old-maid'
 import { newSumTenMatch } from '../match/sum-ten'
 import { newSavedMatch } from '../match/session'
 import { reportGameReady, usePageHidden, usePlatformState } from '../platform/bridge'
 import { useStorageFailure } from '../platform/storage'
 import {
   flushSave, GAME_IDS, getSave, updateSave,
-  type AnyMatch, type GameId, type LoadNotice, type PresidentMatch, type SavedMatch, type SaveData, type Speed, type SumTenMatch,
+  type AnyMatch, type GameId, type LoadNotice, type PresidentMatch, type SavedMatch, type SaveData, type Speed, type SumTenMatch, type OldMaidMatch,
 } from '../profile/save'
 import { CardFace } from './CardView'
 import { Confirm, GAME_NAME, HowToPlay, Modal, Segmented } from './Overlays'
 import { PresidentTable } from './PresidentTable'
 import { Table } from './Table'
-import { SumTenSetup, SumTenTable } from './SumTenTable'
+import { SumTenTable } from './SumTenTable'
+import { OldMaidTable } from './OldMaidTable'
+import { DynamicGameSetup } from './DynamicGameSetup'
 
 type Screen = 'title' | 'format' | 'table'
 declare const __APP_VERSION__: string
 
 const TOTAL_ROUNDS = { 'crazy-eights': ROUNDS, president: PRESIDENT_ROUNDS }
-const sumTenFormat = (format: Format | undefined) => format === 'extended' ? format : DEFAULT_CONFIG.format
+const dynamicFormat = (format: Format | undefined) => format === 'extended' ? format : DEFAULT_CONFIG.format
 const totalRounds = (game: GameId, format: Format) =>
-  game === 'sum-ten' ? SUM_TEN_ROUNDS[sumTenFormat(format)] : TOTAL_ROUNDS[game][format]
-const TAGLINE: Record<GameId, MessageId> = { 'crazy-eights': 'game.crazyEights.tagline', president: 'game.president.tagline', 'sum-ten': 'game.sumTen.tagline' }
-const ABANDON_BODY: Record<GameId, MessageId> = { 'crazy-eights': 'confirm.abandon.body', president: 'confirm.abandon.bodyPresident', 'sum-ten': 'confirm.abandon.bodySumTen' }
+  game === 'sum-ten' || game === 'old-maid' ? DYNAMIC_ROUNDS[dynamicFormat(format)] : TOTAL_ROUNDS[game][format]
+const TAGLINE: Record<GameId, MessageId> = { 'crazy-eights': 'game.crazyEights.tagline', president: 'game.president.tagline', 'sum-ten': 'game.sumTen.tagline', 'old-maid': 'game.oldMaid.tagline' }
+const ABANDON_BODY: Record<GameId, MessageId> = { 'crazy-eights': 'confirm.abandon.body', president: 'confirm.abandon.bodyPresident', 'sum-ten': 'confirm.abandon.bodySumTen', 'old-maid': 'confirm.abandon.bodyOldMaid' }
 
 const withMatch = (save: SaveData, game: GameId, match: AnyMatch | undefined): SaveData => {
   const matches: Record<string, AnyMatch | undefined> = { ...save.matches }
@@ -76,11 +79,12 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
 
   const startMatch = (format: Format, playerCount: PlayerCount = DEFAULT_CONFIG.playerCount) => {
     const seed = randomSeed()
-    const match: AnyMatch = game === 'sum-ten' ? newSumTenMatch({ format: sumTenFormat(format), playerCount }, seed)
+    const match: AnyMatch = game === 'old-maid' ? newOldMaidMatch({ format: dynamicFormat(format), playerCount }, seed)
+      : game === 'sum-ten' ? newSumTenMatch({ format: dynamicFormat(format), playerCount }, seed)
       : game === 'president' ? newPresidentMatch(format, seed).match : newSavedMatch(format, seed).match
     // Confirming a new match over one in progress abandons it (A-29); Records arrive on Day 8.
     updateSave(s => withMatch({ ...s, profile: { ...s.profile, lastFormat: { ...s.profile.lastFormat, [game]: match.format },
-      ...(game === 'sum-ten' ? { sumTenPlayers: playerCount } : {}) } }, game, match), true)
+      ...(game === 'sum-ten' ? { sumTenPlayers: playerCount } : game === 'old-maid' ? { oldMaidPlayers: playerCount } : {}) } }, game, match), true)
     setConfirmStart(null)
     setTableMatch(match)
     setTableKey(key => key + 1)
@@ -112,7 +116,11 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
 
   let content
   if (screen === 'table' && tableMatch) {
-    content = tableMatch.state.game === 'sum-ten'
+    content = tableMatch.state.game === 'old-maid'
+      ? <OldMaidTable key={tableKey} initial={tableMatch as OldMaidMatch} {...tableProps}
+        onPlayAgain={config => startMatch(config.format, config.playerCount)}
+        onChange={(match, meaningful) => updateSave(s => withMatch(s, 'old-maid', match), meaningful)} />
+      : tableMatch.state.game === 'sum-ten'
       ? <SumTenTable key={tableKey} initial={tableMatch as SumTenMatch} {...tableProps}
         onPlayAgain={config => startMatch(config.format, config.playerCount)}
         onChange={(match, meaningful) => updateSave(s => withMatch(s, 'sum-ten', match), meaningful)} />
@@ -122,8 +130,9 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
       : <Table key={tableKey} initial={tableMatch as SavedMatch} {...tableProps}
         onChange={(match, meaningful) => updateSave(s => withMatch(s, 'crazy-eights', match), meaningful)} />
   } else if (screen === 'format') {
-    content = game === 'sum-ten'
-      ? <SumTenSetup initial={{ format: sumTenFormat(save.profile.lastFormat[game]), playerCount: save.profile.sumTenPlayers ?? DEFAULT_CONFIG.playerCount }}
+    content = game === 'sum-ten' || game === 'old-maid'
+      ? <DynamicGameSetup name={t(GAME_NAME[game])} initial={{ format: dynamicFormat(save.profile.lastFormat[game]),
+        playerCount: (game === 'sum-ten' ? save.profile.sumTenPlayers : save.profile.oldMaidPlayers) ?? DEFAULT_CONFIG.playerCount }}
         onStart={config => requestStart(config.format, config.playerCount)} onBack={() => setScreen('title')} onHowTo={() => setHowTo(game)} />
       : <FormatSelect game={game} initial={save.profile.lastFormat[game] ?? 'quick'} onStart={requestStart}
       onBack={() => setScreen('title')} onHowTo={() => setHowTo(game)} />

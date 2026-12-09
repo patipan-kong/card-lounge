@@ -1,0 +1,65 @@
+.old-maid-table { height: 100%; --card-w: clamp(38px, min(13vw, 14vh), 80px); --card-h: calc(var(--card-w) * 1.4); }
+.om-board {
+  height: 100%;
+  padding: 4px 6px;
+  display: grid;
+  grid-template-columns: minmax(55px, 1fr) repeat(3, minmax(0, 1fr)) minmax(55px, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'header header header header header'
+    '. upper-left across upper-right .'
+    'left center center center right'
+    'human human human human human';
+  gap: 4px;
+}
+.om-board .table-header { min-height: 36px; }
+.om-seat {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  font-size: clamp(11px, 2.8vw, 16px);
+  padding: 4px 1px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+}
+.om-name { display: flex; align-items: center; justify-content: center; gap: 3px; }
+.om-name .avatar { width: 20px; height: 20px; font-size: 10px; flex-shrink: 0; }
+.om-turn { border-color: var(--accent); background: #153f36; }
+.om-target { border: 1px dashed var(--accent); }
+.om-center { grid-area: center; align-self: center; text-align: center; font-size: clamp(12px, 3vw, 16px); }
+.om-draw { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin-bottom: 5px; }
+.om-draw .card {
+  --card-w: clamp(26px, 7vw, 48px);
+  --card-h: calc(var(--card-w) * 1.4);
+  min-height: max(38px, var(--card-h));
+  padding: 0;
+}
+.om-human { grid-area: human; min-width: 0; border: 1px solid transparent; border-radius: 9px; }
+.om-human.om-turn, .om-human.om-target { border-color: var(--accent); }
+.om-human-head { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; text-align: center; font-size: clamp(12px, 3.2vw, 16px); }
+.old-maid-table .hand {
+  --card-w: clamp(34px, 10vw, 65px);
+  --card-h: calc(var(--card-w) * 1.4);
+  min-height: 0;
+  padding-top: calc(var(--card-h) * .3);
+  flex-wrap: wrap;
+  gap: calc(var(--card-h) * .32) 3px;
+}
+/* Leave each card's entire tap target exposed, even when its neighbor is selected. */
+.old-maid-table .hand .card { margin-left: 0 !important; }
+.om-actions { min-height: 42px; display: flex; justify-content: center; align-items: center; gap: 6px; }
+.om-actions:empty { min-height: 6px; }
+.om-reveal { display: flex; justify-content: center; }
+.om-scores { list-style: none; padding: 0; }
+.om-scores li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .old-maid-table { --card-w: clamp(34px, 11vh, 55px); }
+  .om-human {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'info info' 'hand actions';
+  }
+  .om-human-head { grid-area: info; }
+  .om-human .hand { grid-area: hand; --card-w: clamp(34px, 10vh, 48px); }
+  .om-actions { grid-area: actions; padding-inline: 4px; }
+}
