@@ -4,10 +4,10 @@
 import { isCompleteDeck, type Card } from '../../core/cards'
 import { deriveSeed } from '../../core/rng'
 import { stepAI, type Chooser } from '../../match/president'
-import { nextSeat, SEATS, type Seat } from '../../match/result'
+import { nextSeat, SEATS } from '../../match/result'
 import { chooseAction, chooseRandomAction } from './ai'
 import { allCards, applyAction, legalActions, matchResult, newMatch } from './rules'
-import { ACTION_CAP, ROUNDS, type Format, type MatchState } from './types'
+import { ACTION_CAP, ROUNDS, type Action, type Format, type MatchState } from './types'
 
 export interface Failure { seed: number; round: number; kind: 'exception' | 'invariant' | 'actionCap'; message: string }
 
@@ -72,6 +72,23 @@ function classifyPlay(cards: Card[], top: Card[] | null): 'cut' | 'beat' | strin
   return cards.length === top.length && strength(cards) > strength(top) ? 'beat' : 'a play neither beats nor cuts the pile'
 }
 
+function checkPileTransition(state: MatchState, previous: MatchState, action: Extract<Action, { type: 'play' | 'pass' }>): string | null {
+  if (state.phase !== 'playing') return null
+  const round = state.round
+  const before = previous.round
+  const last = action.type === 'play' ? action.seat : before.pile[before.pile.length - 1].seat
+  // A player who still holds cards and has not passed gets a turn even if they can only pass.
+  const waiting = SEATS.some(seat => seat !== last && before.hands[seat].length > 0 &&
+    !before.passed[seat] && !(action.type === 'pass' && seat === action.seat))
+  if (waiting) return round.pile.length ? null : 'pile cleared while an eligible player could still respond'
+
+  if (round.pile.length) return 'pile stayed open with no eligible players'
+  if (round.passed.some(Boolean)) return 'a pile clear did not reset pass locks'
+  let leader = last
+  while (round.hands[leader].length === 0) leader = nextSeat(leader)
+  return round.turn === leader ? null : `seat ${round.turn} leads after a clear; expected ${leader}`
+}
+
 function check(state: MatchState, previous: MatchState): string | null {
   if (previous.phase === 'matchOver') return 'action after match over'
   if (!isCompleteDeck(allCards(state))) return 'deck is not complete'
@@ -101,14 +118,6 @@ function check(state: MatchState, previous: MatchState): string | null {
   }
   // PR-3: after the exchange, the previous 4th place leads.
   if (previous.phase === 'exchange' && state.phase === 'playing' && round.turn !== round.roles![3]) return 'wrong leader after the exchange'
-  // PR-8 / EC-12: after a clear, the last player leads, or the next player clockwise with cards.
-  const before = previous.round
-  if (state.phase === 'playing' && before.number === round.number && before.pile.length > 0 && round.pile.length === 0) {
-    const last = (round.played[round.played.length - 1] ?? before.pile[before.pile.length - 1]).seat
-    let leader: Seat = last
-    while (round.hands[leader].length === 0) leader = nextSeat(leader)
-    if (round.turn !== leader) return `seat ${round.turn} leads after a clear; expected ${leader}`
-  }
   if (round.end) {
     const points = [0, 0, 0, 0]
     round.end.order.forEach((seat, place) => { points[seat] = 3 - place })
@@ -150,6 +159,8 @@ export function simulate(options: SimOptions): { failures: Failure[]; stats: Sim
           const step = stepAI(state, players[seat])
           state = step.state
           if (step.action.type === 'play' || step.action.type === 'pass') {
+            const problem = checkPileTransition(state, previous, step.action)
+            if (problem) return fail('invariant', problem)
             stats.actions++
             if (seat === 0) stats.seat0Actions++
             if (step.action.type === 'play') {

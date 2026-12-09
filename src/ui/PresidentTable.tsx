@@ -37,6 +37,16 @@ const roleName = (place: number) => t(`role.${place}` as 'role.1')
 const cardsKey = (cards: readonly Card[]) => [...cards].sort().join()
 const countText = (count: number) => t(count === 1 ? 'pr.exchange.count.1' : 'pr.exchange.count.2')
 
+export function selectFollowingPair(card: Card, selected: readonly Card[], pairs: readonly Card[][]): Card[] | undefined {
+  const options = pairs.filter(pair => pair.includes(card))
+  if (!options.length) return
+  if (selected.includes(card)) return selected.filter(other => other !== card)
+  // Keep the last card the player chose if it forms a legal pair with the new tap.
+  const partner = selected.find(other => options.some(pair => pair.includes(other)))
+    ?? (options[0][0] === card ? options[0][1] : options[0][0])
+  return [card, partner]
+}
+
 /** The short status under a seat's name: out (with place), passed on this pile, or this round's role. */
 function seatStatus(view: PlayerView, seat: Seat): string | undefined {
   const out = view.finished.indexOf(seat)
@@ -107,15 +117,17 @@ export function PresidentTable(props: PresidentTableProps) {
       return
     }
     if (target) {
-      // Following: one tap picks the needed number of cards of that rank, lowest suits first with the tapped card:
-      // a normal play when that rank can beat the pile, otherwise the special cut (the Cut button offers both).
-      if (selected.includes(card)) { setSelected([]); return }
-      // V0.2.3: within one rank only some suits may beat the pile (a higher suit than its top card), so prefer the
-      // lowest-suit legal play that uses the tapped card; otherwise the tapped card can only be part of a cut.
       const normal = plays.filter(action => !isCut(action.cards, target) && action.cards.includes(card))
-      const lowest = withRank(card, target.cards.length)
-      if (normal.length) setSelected(normal.some(action => cardsKey(action.cards) === cardsKey(lowest)) ? lowest : normal[0].cards)
-      else setSelected(withRank(card, cutSize(target)))
+      setSelected(previous => {
+        if (target.cards.length === 2 && previous.length <= 2) {
+          const pair = selectFollowingPair(card, previous, normal.map(action => action.cards))
+          if (pair) return pair
+        }
+        if (previous.includes(card)) return []
+        const lowest = withRank(card, target.cards.length)
+        if (!normal.length) return withRank(card, cutSize(target))
+        return normal.some(action => cardsKey(action.cards) === cardsKey(lowest)) ? lowest : normal[0].cards
+      })
       return
     }
     // Leading: build a combination of one rank card by card.

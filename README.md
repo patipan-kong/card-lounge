@@ -11,7 +11,7 @@
 Phase 0 (specification) approved on 8 December 2026. **Phase 1 (Crazy Eights)**: owner playtest approved on desktop
 on 9 December 2026; the real-device phone playtest is open ([docs/tasks/phase-1-crazy-eights.md](docs/tasks/phase-1-crazy-eights.md)).
 **Phase 2 (President)**: version 0.2.0 reviewed by Codex; V0.2.1 added the special-cut trial rules (PR-18),
-V0.2.2 made cuts counterable (approved), and V0.2.3 adds suit ranking; it awaits the final owner playtest and Codex review ([docs/tasks/phase-2-president.md](docs/tasks/phase-2-president.md)). Hearts is not started.
+V0.2.2 made cuts counterable and V0.2.3 added suit ranking. The owner approved the V0.2.3 gameplay playtest. V0.2.4 addresses the final review findings ([Phase 2 status](docs/tasks/phase-2-president.md)).
 
 ## Documentation
 

@@ -2,6 +2,14 @@
 
 Versions follow decision A-46. Nothing here has been uploaded to Playgama.
 
+## 0.2.4 (9 December 2026): President final review fixes
+
+- The owner approved the V0.2.3 gameplay playtest.
+- Following a pair still suggests a legal pair with one tap. Tap another compatible card to change the chosen suits,
+  or tap a selected card to remove it.
+- The simulator checks that a pile stays open while an eligible player can respond. It also checks that a clear
+  resets pass locks and assigns the next leader correctly.
+
 ## 0.2.3 (9 December 2026): President suit ranking
 
 - **Rules (PR-2, owner instruction):** cards compare by rank first, then suit: clubs < diamonds < hearts < spades.

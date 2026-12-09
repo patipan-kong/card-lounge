@@ -50,8 +50,8 @@ the browser.
 
 Implemented by Claude on 9 December 2026, after the owner approved the Phase 1 playtest. V0.2.1 (special-cut trial),
 V0.2.2 (counterable cuts, approved by the owner) and V0.2.3 (suit ranking, by owner instruction) follow below the
-0.2.0 results. Codex independently reviewed `bd801e6..4b75c3f` and fixed the five review findings. **V0.2.3 awaits
-the final owner playtest and an independent Codex review. Owner playtesting on real devices is open.**
+0.2.0 results. Codex independently reviewed `bd801e6..4b75c3f` and fixed the five review findings. The owner approved
+the V0.2.3 gameplay playtest. V0.2.4 addresses the two P2 findings from the final review. **Real-device testing is open.**
 
 | Task | Implementer | Reviewer | Status | Notes |
 | --- | --- | --- | --- | --- |
@@ -474,6 +474,22 @@ unchanged; Crazy Eights is untouched.
 6. In the exchange, the Underdog's two highest cards and the Citizen's highest card follow suit order (2♠ first).
 7. How to Play explains suits in English and Thai.
 8. Judge: are suits clear at a glance on a phone? Match length and AI behaviour.
+
+### V0.2.4: final review fixes
+
+- Following a pair suggests a legal partner on the first tap. Tapping another compatible card keeps the last
+  chosen card when they make a legal pair. Tapping a selected card removes just that card. This lets the player
+  choose any legal pair and keep the other suits.
+- The simulator independently checks eligibility before accepting a pile clear. It checks that a clear resets
+  pass locks and returns the lead to the last player to play if they still have cards. If they went out, it checks
+  that the next active seat clockwise leads.
+- The owner approved V0.2.3 gameplay. Real-device testing stays open.
+- Sequential verification passed: 166 tests, TypeScript, President and Crazy Eights 100,000-round simulations
+  with zero correctness failures or cap hits, then Chromium checks and production packaging.
+- In Quick seed 8, round 1, the browser suggested Q♣ Q♦ over 7♦ 7♥ on the first tap. A second tap selected
+  Q♦ Q♠. Mouse input at 1366×768 and emulated touch at 360×640 both played that pair, kept Q♣ and resumed the
+  resulting state after reload. Cut, counter, auto-pass, pause, exchange and malformed-save checks also passed.
+- The release archive is `release/card-lounge-playgama-0.2.4.zip`.
 
 ### Owner playtest checklist (Phase 2)
 
