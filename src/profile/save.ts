@@ -6,21 +6,25 @@
 // During play, pending changes are also written at most once every 15 seconds, so a crash loses little.
 import { FORMATS, type Format, type MatchState } from '../games/crazy-eights/types'
 import { isValidMatchState } from '../games/crazy-eights/validate'
+import type { MatchState as PresidentState } from '../games/president/types'
+import { isValidPresidentState } from '../games/president/validate'
 import { readKey, writeKey } from '../platform/storage'
 import { isCharacterId, type CharacterId } from './characters'
 
 export const SAVE_VERSION = 1
-export type GameId = 'crazy-eights'
+export type GameId = 'crazy-eights' | 'president'
+export const GAME_IDS: readonly GameId[] = ['crazy-eights', 'president']
 export type Language = 'en' | 'th'
 export type Speed = 'normal' | 'fast'
 
 export interface Settings { language: Language | null; music: boolean; sfx: boolean; speed: Speed }
 
-export interface SavedMatch {
+/** A match in progress. Both games share the formats Quick, Standard and Extended. */
+export interface SavedMatch<S extends { format: Format } = MatchState> {
   id: string
   format: Format
   opponents: [CharacterId, CharacterId, CharacterId]
-  state: MatchState
+  state: S
   /** Completed rounds whose round XP is already granted (Day 8). */
   roundsRewarded: number
   /** Match XP, Coins and Records already applied (Day 8). */
@@ -42,8 +46,11 @@ export interface SaveData {
   }
   /** Per game and format (Day 8). */
   records: Record<string, unknown>
-  matches: Partial<Record<GameId, SavedMatch>>
+  matches: { 'crazy-eights'?: SavedMatch; president?: PresidentMatch }
 }
+
+export type PresidentMatch = SavedMatch<PresidentState>
+export type AnyMatch = SavedMatch | PresidentMatch
 
 export const defaultSave = (): SaveData => ({
   version: SAVE_VERSION,
@@ -60,12 +67,17 @@ export const defaultSave = (): SaveData => ({
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 const natural = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0
 
-export function isValidSavedMatch(value: unknown): value is SavedMatch {
+const STATE_VALIDATORS: Record<GameId, (value: unknown) => boolean> = {
+  'crazy-eights': isValidMatchState,
+  president: isValidPresidentState,
+}
+
+export function isValidSavedMatch(value: unknown, game: GameId = 'crazy-eights'): value is AnyMatch {
   if (!object(value) || typeof value.id !== 'string' || !FORMATS.includes(value.format as Format)) return false
   const opponents = value.opponents
   if (!Array.isArray(opponents) || opponents.length !== 3 || !opponents.every(isCharacterId) || new Set(opponents).size !== 3) return false
   if (!natural(value.roundsRewarded) || typeof value.matchRewarded !== 'boolean' || typeof value.coinsDoubled !== 'boolean' || !natural(value.adBreaksUsed)) return false
-  return isValidMatchState(value.state) && value.state.format === value.format
+  return STATE_VALIDATORS[game](value.state) && (value.state as { format: unknown }).format === value.format
 }
 
 function readProfile(value: unknown): SaveData['profile'] | null {
@@ -94,8 +106,9 @@ export function parseSave(text: string | null): { save: SaveData; notice: LoadNo
   if (!object(raw) || !profile) return { save: defaultSave(), notice: 'saveReset', writable: true }
   const matches: SaveData['matches'] = {}
   let notice: LoadNotice = 'none'
-  if (object(raw.matches) && raw.matches['crazy-eights'] !== undefined) {
-    if (isValidSavedMatch(raw.matches['crazy-eights'])) matches['crazy-eights'] = raw.matches['crazy-eights']
+  for (const game of GAME_IDS) {
+    if (!object(raw.matches) || raw.matches[game] === undefined) continue
+    if (isValidSavedMatch(raw.matches[game], game)) (matches as Record<GameId, unknown>)[game] = raw.matches[game]
     else notice = 'matchDiscarded'
   }
   return { save: { version: SAVE_VERSION, profile, records: object(raw.records) ? raw.records : {}, matches }, notice, writable: true }

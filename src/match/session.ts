@@ -1,9 +1,23 @@
 // A match as saved: the engine state plus cosmetic and reward bookkeeping. Pure functions used by the UI hook.
+// `Driver` is the small surface the shared hook (ui/useMatch.ts) needs from each game; President's is in president.ts.
 import { applyAction, newMatch } from '../games/crazy-eights/rules'
 import type { Action, Format, GameEvent } from '../games/crazy-eights/types'
 import { pickOpponents } from '../profile/characters'
 import type { SavedMatch } from '../profile/save'
-import { stepAI } from './controller'
+import { aiToAct, stepAI } from './controller'
+
+export interface Step<M = SavedMatch, E = GameEvent> {
+  match: M
+  events: E[]
+  /** Worth writing to storage now (round or match end, a new deal). */
+  meaningful: boolean
+}
+
+export interface Driver<M, A, E> {
+  humanAction: (match: M, action: A) => Step<M, E>
+  aiStep: (match: M) => Step<M, E>
+  aiToAct: (match: M) => boolean
+}
 
 export function newSavedMatch(format: Format, seed: number): { match: SavedMatch; events: GameEvent[] } {
   const { state, events } = newMatch({ format, seed })
@@ -15,8 +29,6 @@ export function newSavedMatch(format: Format, seed: number): { match: SavedMatch
     events,
   }
 }
-
-export interface Step { match: SavedMatch; events: GameEvent[]; /** Worth writing to storage now (round or match end). */ meaningful: boolean }
 
 const finish = (match: SavedMatch, state: SavedMatch['state'], events: GameEvent[]): Step => ({
   match: { ...match, state },
@@ -32,4 +44,8 @@ export function humanAction(match: SavedMatch, action: Action): Step {
 export function aiStep(match: SavedMatch): Step {
   const { state, events } = stepAI(match.state)
   return finish(match, state, events)
+}
+
+export const crazyEightsDriver: Driver<SavedMatch, Action, GameEvent> = {
+  humanAction, aiStep, aiToAct: match => aiToAct(match.state),
 }
