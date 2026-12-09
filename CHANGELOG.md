@@ -2,6 +2,24 @@
 
 Versions follow decision A-46. Nothing here has been uploaded to Playgama.
 
+## 0.2.3 (9 December 2026): President suit ranking
+
+- **Rules (PR-2, owner instruction):** cards compare by rank first, then suit: clubs < diamonds < hearts < spades.
+  3♣ is the lowest card and 2♠ the highest. A combination counts as its highest card, so for the same rank the one
+  holding the highest suit wins (2♠ 2♣ beats 2♥ 2♦), but rank always comes first (A♠ does not beat 2♣). New edge
+  cases EC-31 and EC-32; EC-11 and EC-15 updated. Combination sizes and the V0.2.2 special cuts are unchanged.
+- **Decisions:** the V0.2.2 counterable special cuts and their implementation details are approved (O-4, O-5
+  closed; A-10).
+- **One comparator:** `cardStrength` / `comboStrength` in the President engine now drive legal plays, the exchange's
+  highest cards, hand sorting, save validation and automatic pass. Crazy Eights is unchanged.
+- **AI:** tracks which individual cards are still unseen, so it knows that a higher suit of the same rank can beat
+  its play, and follows a same-rank play with the cheapest higher suit. No difficulty changes.
+- **Table:** tapping a card when following picks a legal set that uses it (for example 9♠ on 9♥, not 9♣). How to
+  Play explains suit order and same-rank combinations in English and Thai.
+- **Simulator:** its independent checker compares rank then highest suit, and it reports how often a play beats the
+  same rank on suit alone.
+- **Save:** format unchanged. 0.2.0–0.2.2 saves load and continue; every older pile is still valid.
+
 ## 0.2.2 (9 December 2026): President counterable cuts (trial)
 
 - **Rules (trial, PR-18, EC-25–EC-30):** a cut no longer clears the pile. Three of a kind on a single makes it a

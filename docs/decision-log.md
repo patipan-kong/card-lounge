@@ -20,7 +20,7 @@ Phase 0 approved by the owner on 8 December 2026.
 | A-07 | Match ties: better final-round result, then shared placement. |
 | A-08 | Interrupted matches can be resumed. One match in progress per game. Update the in-memory save after every action and persist at meaningful checkpoints and periodically while dirty, as approved in O-1. |
 | A-09 | Crazy Eights rules and EC-01–EC-08 (`docs/rules/crazy-eights.md`). Lowest cumulative penalty wins. |
-| A-10 | President rules, card exchange and EC-09–EC-16 (`docs/rules/president.md`). No alternative variants. From V0.2.1 the special cuts PR-18 / EC-25–EC-28 are on trial by owner instruction (O-4); still one ruleset, not a variant setting. V0.2.2 (owner instruction): cuts no longer clear the pile; the cut becomes a triple or four pile answered only by a strictly higher one (EC-29, EC-30), and the pile clears by PR-8. |
+| A-10 | President rules, card exchange and EC-09–EC-16 (`docs/rules/president.md`). No alternative variants. Special cuts PR-18 / EC-25–EC-30 approved by the owner with the V0.2.2 counterable behaviour: the cut becomes a triple or four pile answered only by a stronger one, and the pile clears by PR-8 (O-4, O-5 resolved). V0.2.3 (owner instruction): suit ranking. Cards compare by rank, then suit `C < D < H < S`; a combination counts as its highest card (PR-2, EC-11, EC-15, EC-31, EC-32). One ruleset, not a variant setting. |
 | A-11 | Hearts rules and EC-17–EC-24 (`docs/rules/hearts.md`). |
 | A-12 | Round XP granted per completed round and kept when leaving or abandoning; match XP and Coins only at match completion. |
 | A-13 | Rewarded ads double match Coins only, not XP. Rewards are never duplicated or lost by reload or resume. |
@@ -101,8 +101,6 @@ Phase 0 approved by the owner on 8 December 2026.
 | Id | Question | Raised | Current behaviour |
 | --- | --- | --- | --- |
 | O-3 | Thai name of the game President. | Phase 2, 9 December | "เพรสซิเดนต์" (transliteration, like "เครซีเอตส์"), so it does not read as the role "ประธานาธิบดี" (1st place). |
-| O-4 | Keep President's special cuts (PR-18: three of a kind on any single, four of a kind on any pair)? | V0.2.1, 9 December, owner playtest feedback | Trial. V0.2.1 cleared the pile at once; V0.2.2 makes cuts counterable by owner instruction. Three-version simulation comparison in `docs/tasks/phase-2-president.md` (V0.2.2). |
-| O-5 | Details the trial brief did not state, implemented as the plainest reading: (a) three of a player's four cards of one rank may cut a single; (b) four of a kind on a single, or a triple on a pair, is not a cut; (c) a cut can use a rank lower than or equal to the single or pair it cuts; (d) cuts happen only on the player's own turn. V0.2.2 adds no new reading: after a cut is answered, the cutter, like any player who has not passed, may answer again on their next turn (PR-6). | V0.2.1, 9 December; V0.2.2 | As listed (EC-25, EC-28, EC-29). Confirm or change with O-4. |
 
 ## Resolved issues
 
@@ -115,3 +113,5 @@ Phase 0 approved by the owner on 8 December 2026.
 | N-3 | Crazy Eights draw-one with reshuffling has no strict bound on round length. | Simulator cap as a diagnostic (A-35). |
 | O-1 | When to persist the in-memory autosave. | Owner approved updating the snapshot after every action and persisting at round end, a new deal, match start or leave, settings changes and platform pause, plus every 15 seconds while dirty. Page-hide and page-close writes are best effort. |
 | O-2 | Crazy Eights match duration, AI strength and pacing. | Owner playtest, 9 December 2026: approved. Gameplay enjoyable and clear, AI challenging enough, Quick finishes comfortably within five minutes. Formats stay 3 / 5 / 8 rounds; no gameplay, AI or balance changes. |
+| O-4 | Keep President's special cuts (PR-18: three of a kind on any single, four of a kind on any pair)? | Owner, V0.2.3 brief: the V0.2.2 counterable special cuts are approved and kept (A-10). |
+| O-5 | Cut details the trial brief did not state: (a) three of a player's four cards of one rank may cut a single; (b) four of a kind on a single, or a triple on a pair, is not a cut; (c) a cut can use a rank lower than or equal to the single or pair it cuts; (d) cuts happen only on the player's own turn; (e) after a cut is answered, the cutter may answer again on their next turn if they have not passed. | Owner, V0.2.3 brief: the V0.2.2 implementation details are approved as listed (EC-25, EC-28, EC-29). |

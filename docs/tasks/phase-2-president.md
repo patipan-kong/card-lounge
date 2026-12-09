@@ -48,9 +48,10 @@ the browser.
 
 ## Status
 
-Implemented by Claude on 9 December 2026, after the owner approved the Phase 1 playtest. V0.2.1 (special-cut trial)
-and V0.2.2 (counterable cuts, by owner instruction) follow below the 0.2.0 results. Codex independently
-reviewed `bd801e6..4b75c3f` and fixed the five review findings. **Owner playtesting on real devices is open.**
+Implemented by Claude on 9 December 2026, after the owner approved the Phase 1 playtest. V0.2.1 (special-cut trial),
+V0.2.2 (counterable cuts, approved by the owner) and V0.2.3 (suit ranking, by owner instruction) follow below the
+0.2.0 results. Codex independently reviewed `bd801e6..4b75c3f` and fixed the five review findings. **V0.2.3 awaits
+the final owner playtest and an independent Codex review. Owner playtesting on real devices is open.**
 
 | Task | Implementer | Reviewer | Status | Notes |
 | --- | --- | --- | --- | --- |
@@ -379,6 +380,101 @@ comparison of the rules.
 10. Judge: is it more exciting than 0.2.1's instant clear? Does the AI answer and cut believably? Check match length,
     playing Extended too. Decide whether the cut rules stay (O-4, O-5).
 
+### V0.2.3: suit ranking
+
+By owner instruction, cards of the same rank now compare by suit: clubs < diamonds < hearts < spades. Implemented by
+Claude on 9 December 2026, from baseline `5ab6ffe` (V0.2.2). The owner approved the V0.2.2 counterable cuts and their
+details, so O-4 and O-5 are closed (A-10). Cut rules, scoring, the exchange steps and the 3/5/8-round formats are
+unchanged; Crazy Eights is untouched.
+
+**Implementation**
+- Engine (`rules.ts`): one comparator. `cardStrength` is rank × 4 + suit (3♣ = 0 … 2♠ = 51), and `comboStrength` is
+  the strength of a combination's highest card. `beats` compares `comboStrength` for the same size, so rank always
+  comes first and the highest suit decides within a rank. `byRank` (hand sorting, canonical action cards) and
+  `highestCards` (exchange steps 1 and 3) use `cardStrength`. `playsFor` now lists every same-size subset that
+  beats, so 9♠ on 9♥ is legal and 9♣ is not. Save validation and the automatic pass use the same functions, so they
+  follow without change.
+- Cuts: unchanged. Two triples or two fours can never share a rank, so suits never decide an answer to a cut.
+- AI (`ai.ts`): tracks unseen cards individually, not just counts per rank, so a play counts as unbeatable only if no
+  higher suit of its rank (in enough copies) is unseen. It follows with the cheapest set that beats, using a
+  same-rank higher suit where needed; costs add a quarter point per suit step. Exchange returns are ordered by card
+  strength. No difficulty settings or new strategy.
+- Table (`PresidentTable.tsx`): when following, a tap picks the lowest legal set that uses the tapped card. A card
+  that cannot beat on its own (9♣ on 9♥) selects the cut if its rank can cut. How to Play steps 1, 3 and 6 explain
+  suit order, same-rank combinations and the highest cards, in English and Thai.
+- Simulator: its independent checker compares rank, then highest suit, and reports same-rank beats on suit.
+- Save: the format is unchanged. Every 0.2.0–0.2.2 pile holds strictly higher ranks, which are also stronger under
+  PR-2, and the exchange already broke rank ties by suit, so older saves load and continue. No limitations found.
+
+**Simulation comparison (AI ×4, 100,000 rounds: 30,000 Quick, 30,000 Standard, 40,000 Extended; same seeds)**
+
+| Measure | 0.2.2 | 0.2.3 suit ranking |
+| --- | --- | --- |
+| Correctness failures / cap hits | 0 / 0 | 0 / 0 |
+| Plays and passes per round (Q / S / E) | 56.3 / 55.9 / 55.7 | 54.0 / 53.6 / 53.5 |
+| Plays per pile (Q / S / E) | 3.49 / 3.44 / 3.41 | 3.90 / 3.84 / 3.80 |
+| Longest round (cap 500) | 79 | 77 |
+| Round 1st place by seat | 24.6–25.6% | 24.6–25.4% |
+| Match wins by seat | 24.3–25.7% | 24.1–26.4% |
+| Last round's President finishes 1st again | 48.5–49.0% | 47.9–48.7% |
+| Last round's Underdog finishes 4th again | 33.3–33.9% | 32.3–32.8% |
+| Triple-on-single / four-on-pair cuts per round | 1.49–1.55 / 0.20–0.23 | 1.45–1.50 / 0.20–0.22 |
+| Rounds with at least one cut | 91–93% | 90–92% |
+| Cut chances taken | 23% | 20–21% |
+| Cuts countered before the pile clears | 33.7–34.5% | 34.6–35.6% |
+| Same-rank beats on suit | — | 4.0–4.2 per round (12% of plays) |
+| Estimated match length, Normal speed (Q / S / E) | 4.0 / 6.7 / 10.7 min | 3.9 / 6.5 / 10.4 min |
+| AI vs random, Standard: match wins (AI, AI / random, random) | 51.7, 48.3 / 0.0, 0.0% | 49.9, 50.1 / 0.0, 0.0% |
+| AI vs random: round 1st places | 50.7, 47.8 / 0.7, 0.8% | 49.3, 49.3 / 0.6, 0.8% |
+
+**Observations (for the owner; not failures)**
+- **Length:** rounds are about 4% shorter. Suits make more plays possible, so piles run longer (3.8–3.9 plays against
+  3.4–3.5) but there are fewer piles and passes. Estimates: 3.9 / 6.5 / 10.4 minutes.
+- **Suits matter often:** about one play in eight beats the same rank on suit alone.
+- **Cuts:** slightly fewer cut chances are taken (20–21% against 23%), because a same-rank higher suit is now often a
+  cheaper normal answer. Cuts still occur in over 90% of rounds, and about 35% are countered.
+- **Comebacks:** nearly unchanged (President keeps 1st 48–49%, Underdog stays 4th 32–33%).
+- **Seats** stay balanced. The highest figure, 26.4% Extended match wins for seat 2, is about two standard errors from
+  25% over 5,000 matches; round 1st places in the same run are 24.8–25.4%.
+- **AI strength** against random players is unchanged: random players win no matches in either version.
+
+**Verification (V0.2.3)**
+- `npm test`: 160 tests pass (13 new). They include:
+  - suit rules: every same-rank single against every suit; rank before suit (A♠ v 2♣, K♠K♥ v 2♣2♦, 3♣ lowest, 2♠
+    highest); same-rank pairs (2♠2♣ beats 2♥2♦); legal plays on a same-rank single and pair; automatic pass only
+    without a higher suit; cuts and answers with the new comparator; sorting; the highest exchange cards by suit,
+    directly and through a dealt exchange;
+  - three AI tests: same-rank singles, same-rank pairs, and a higher unseen suit as a threat;
+  - two save tests: a pre-0.2.3 pile resumes with same-rank higher suits now legal, and a saved same-rank pair beat
+    is accepted while the reverse is rejected.
+- `npx tsc --noEmit`: passed. `npm run sim`: President and Crazy Eights 100,000 rounds each, 0 correctness failures,
+  0 cap hits. Crazy Eights figures are identical to 0.2.2.
+- **Suit fixtures in headless Chrome (production build):** injected saves, in English at 360×640, 640×360, 1366×768
+  and 1920×1080 and in Thai at 360×640, 640×360 and 900×900. All 18 checks pass at each size:
+  - the hand is sorted by rank, then suit;
+  - on 9♥, 9♠ is playable and 9♣ is not; playing 9♠ works and survives a reload;
+  - tapping 2♣ on 2♥2♦ selects 2♣2♠ and plays it;
+  - with K♣ K♦ on K♠ the automatic pass runs; with K♠ on K♥ it does not;
+  - with three 9s on 9♥, 9♠ offers Play and ✂ Cut, and 9♣ selects the cut;
+  - How to Play explains suit order and same-rank pairs; layouts are clean; no console errors.
+- **Regression:** the 26 V0.2.2 cut checks pass (English 360×640, Thai 640×360); platform pause checks 5/5; President
+  layouts at six viewports; full Quick (English) and Standard (Thai, no untranslated text) matches; reloads differ
+  only in transient bubbles; Crazy Eights layouts, full match, reload and Thai pass.
+- `npm run package`: `release/card-lounge-playgama-0.2.3.zip`, 5 files, 0.20 MB. Not uploaded.
+- Not verified: real phones, Safari, Firefox. Real-device playtesting is **not** passed.
+
+### Owner playtest checklist (V0.2.3 suit ranking)
+
+1. Your hand is sorted by rank, then ♣ ♦ ♥ ♠.
+2. On a single, a card of the same rank and a higher suit is playable (9♠ on 9♥); lower suits are not (9♣).
+3. On a pair, the same-rank pair with the highest suit wins (2♠2♣ beats 2♥2♦); rank still comes first (K♠K♥ does not
+   beat 2♣2♦).
+4. Holding only lower suits of the top card's rank and nothing higher, the game passes for you.
+5. Cuts and answers work as in V0.2.2.
+6. In the exchange, the Underdog's two highest cards and the Citizen's highest card follow suit order (2♠ first).
+7. How to Play explains suits in English and Thai.
+8. Judge: are suits clear at a glance on a phone? Match length and AI behaviour.
+
 ### Owner playtest checklist (Phase 2)
 
 Run `npm run dev` (add `-- --host` for a phone on the same network), or `npm run build` then `npx vite preview`.
@@ -386,9 +482,9 @@ Run `npm run dev` (add `-- --host` for a phone on the same network), or `npm run
 1. Title: two game tiles; each offers Resume when that game has a match in progress, independently of the other.
 2. President → format screen: Quick 3, Standard 5, Extended 8 rounds; the last President format is remembered
    separately from Crazy Eights.
-3. Round 1: whoever holds the 3♣ leads. Ranks: 3 lowest … A, 2 highest.
+3. Round 1: whoever holds the 3♣ leads. Ranks: 3 lowest … A, 2 highest; same rank: ♣ < ♦ < ♥ < ♠ (V0.2.3).
 4. Leading: tap cards of one rank to build a single, pair, triple or four of a kind, then Play.
-5. Following: one tap selects the right number of cards; only higher combinations of the same size are playable;
+5. Following: one tap selects the right number of cards; only stronger combinations of the same size are playable;
    Pass is always offered; with nothing playable the game passes for you after a moment.
 6. After you pass you sit out until the pile clears; when everyone else passes, the last player leads.
 7. Players who go out show "Out: 1st/2nd/3rd"; the round ends when three are out. Points 3/2/1/0.
