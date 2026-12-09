@@ -8,7 +8,10 @@ Items marked **(deferred)** are decided later, at the day shown; see `docs/decis
 ## 1. MVP scope
 
 **In scope**
-- Three games, all available from the start: Crazy Eights, President, Hearts. Rules in `docs/rules/`.
+- **Five games** (scope revision, owner, Phase 3 brief, 9 December 2026; decision A-48), all available from the start:
+  Crazy Eights, President, Hearts, Sum Ten (ผสมสิบ) and Old Maid (อีแก่กินน้ำ). Rules in `docs/rules/`.
+  Sum Ten and Old Maid each need a separate owner-approved specification (rules, formats, AI) before any
+  implementation; until then their entries below are not defined.
 - Single player: the human at the bottom seat against three named AI characters with avatars. One AI profile per game.
 - Three match formats per game (§3).
 - Shared progression: XP, levels, Coins (§4).
@@ -22,7 +25,8 @@ Items marked **(deferred)** are decided later, at the day shown; see `docs/decis
 **Excluded from the MVP**
 - Multiplayer, online play, accounts, chat.
 - Backend, server, database (Playgama Bridge storage is the only remote storage).
-- Additional games or alternative rule variants. Future game candidates are listed in the roadmap backlog only.
+- Games beyond the five above, or alternative rule variants. Future game candidates (Dummy) are listed in the
+  roadmap backlog only.
 - AI difficulty levels, personalities or character stats (names and avatars are cosmetic only).
 - Daily goals, achievements, platform leaderboards.
 - Gameplay boosts (may be considered after the Sandbox RC).
@@ -32,7 +36,8 @@ Items marked **(deferred)** are decided later, at the day shown; see `docs/decis
 
 ## 2. Game selection
 
-- Title screen → **game picker** with three tiles: Crazy Eights, President, Hearts. All unlocked.
+- Title screen → **game picker** with one tile per game, all unlocked. Currently three tiles (Crazy Eights,
+  President, Hearts); Sum Ten and Old Maid are added in Phases 4 and 5.
 - A tile shows the game name, a one-line description and **Resume** when that game has a match in progress.
 - Choosing a game opens **format selection**. **Quick** is the default for new players; afterwards the **last
   selected format for that game** is preselected.
@@ -49,6 +54,8 @@ Items marked **(deferred)** are decided later, at the day shown; see `docs/decis
 | Crazy Eights | 3 rounds | 5 rounds | **Extended**: 8 rounds |
 | President | 3 rounds | 5 rounds | **Extended**: 8 rounds |
 | Hearts | 4 hands (one passing cycle) | 8 hands | **Classic**: until someone reaches 100 at the end of a hand |
+| Sum Ten | to be specified | to be specified | to be specified |
+| Old Maid | to be specified | to be specified | to be specified |
 
 Winners: Crazy Eights lowest cumulative penalty; President highest cumulative score; Hearts lowest cumulative score.
 Ties: better final-round result, then shared placement (`docs/rules/common.md`).

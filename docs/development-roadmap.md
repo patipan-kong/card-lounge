@@ -1,9 +1,28 @@
 # Development roadmap
 
-AI-assisted development target: **11 development days**, 4 flexible buffer days, 3 post-RC testing days.
-This is a target, not a rigid deadline.
+Scope revised by the owner on 9 December 2026 (Phase 3 brief, decision A-48): V1.0 has five games and nine
+phases. The original 11-day plan below is kept for history; the phase table is the current plan.
 
-## Plan
+## Phases (current)
+
+| Phase | Work | Status | Version |
+| --- | --- | --- | --- |
+| 0 | Specification | Done (8 December 2026) | — |
+| 1 | Crazy Eights | Approved | 0.1.x |
+| 2 | President | Frozen | 0.2.x |
+| 3 | Hearts | In progress: ready for owner playtest and Codex review | 0.3.0 |
+| 4 | Sum Ten (ผสมสิบ) | Needs an owner-approved specification first | — |
+| 5 | Old Maid (อีแก่กินน้ำ) | Needs an owner-approved specification first | — |
+| 6 | Shared Progression & Economy | Not started (D-01, D-02, D-07) | — |
+| 7 | Visual & Polish | Not started | — |
+| 8 | Playgama Sandbox RC | Not started; upload only with owner approval | 1.0.0-rc.1 |
+
+Version numbers after 0.3.0 are assigned when each phase starts.
+
+Original AI-assisted development target: **11 development days**, 4 flexible buffer days, 3 post-RC testing days.
+This was a target, not a rigid deadline.
+
+## Original 11-day plan (superseded by the phase table)
 
 | Day | Work | Gate / output | Version |
 | --- | --- | --- | --- |
@@ -31,7 +50,7 @@ This is a target, not a rigid deadline.
 
 Uploading to the Sandbox happens only with the owner's explicit approval.
 
-## Game completion gate (each of the three games)
+## Game completion gate (each game)
 
 1. Every rule and edge case in `docs/rules/<game>.md` has a passing test.
 2. `npm run sim`: **100,000 rounds, zero correctness failures**. Balance report reviewed by the owner.
@@ -48,12 +67,11 @@ Uploading to the Sandbox happens only with the owner's explicit approval.
 
 ## Future product backlog (outside V1.0)
 
-Candidates only, recorded on 9 December 2026. Not designed, not scheduled and not part of V1.0 scope.
+Candidates only. Not designed, not scheduled and not part of V1.0 scope. Sum Ten moved into V1.0 (Phase 4) and
+Leabtui was removed on 9 December 2026 (A-48).
 
 | Candidate | Note |
 | --- | --- |
-| Sum Ten (ผสมสิบ) | Pair-matching game, possibly for 2–6 players. |
-| Leabtui (เลี๊ยบตุ่ย) | Traditional game played with Chinese chess pieces. |
 | Dummy | Rummy-style game. |
 
 ## Risks
