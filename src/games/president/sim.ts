@@ -39,6 +39,8 @@ export interface SimStats {
   roundsWithCut: number
   /** Cuts answered by a higher combination of the cut's size before the pile cleared (V0.2.2). */
   cutsCountered: number
+  /** Normal plays that beat a combination of the same rank on suit alone (V0.2.3). */
+  suitBeats: number
 }
 
 export interface SimOptions {
@@ -52,20 +54,22 @@ export interface SimOptions {
 
 const ORDER = '3456789TJQKA2'
 const value = (card: Card) => ORDER.indexOf(card[0])
+/** V0.2.3 (PR-2): rank first, then suit C < D < H < S; a combination counts as its highest card. */
+const strength = (cards: Card[]) => Math.max(...cards.map(card => value(card) * 4 + 'CDHS'.indexOf(card[1])))
 const highest = (hand: Card[], count: number) =>
   [...hand].sort((a, b) => value(b) - value(a) || 'CDHS'.indexOf(b[1]) - 'CDHS'.indexOf(a[1])).slice(0, count).sort().join()
 
 const countRank = (hand: Card[], rank: string) => hand.filter(card => card[0] === rank).length
 
 /**
- * A play either beats the pile with the same size and a higher rank (PR-6), or is a special cut (PR-18): three of a
+ * A play either beats the pile with the same size and a stronger combination, rank then highest suit (PR-2, PR-6), or is a special cut (PR-18): three of a
  * kind on a single or four on a pair, any rank. Returns 'cut', 'beat', or a problem.
  */
 function classifyPlay(cards: Card[], top: Card[] | null): 'cut' | 'beat' | string {
   if (cards.some(card => card[0] !== cards[0][0])) return 'mixed ranks in one play'
   if (!top) return 'beat'
   if ((cards.length === 3 && top.length === 1) || (cards.length === 4 && top.length === 2)) return 'cut'
-  return cards.length === top.length && value(cards[0]) > value(top[0]) ? 'beat' : 'a play neither beats nor cuts the pile'
+  return cards.length === top.length && strength(cards) > strength(top) ? 'beat' : 'a play neither beats nor cuts the pile'
 }
 
 function check(state: MatchState, previous: MatchState): string | null {
@@ -123,7 +127,7 @@ export function simulate(options: SimOptions): { failures: Failure[]; stats: Sim
     matches: 0, rounds: 0, actions: 0, maxActions: 0, seat0Actions: 0, plays: 0, piles: 0,
     points: [0, 0, 0, 0], firsts: [0, 0, 0, 0], matchWins: [0, 0, 0, 0], placementSum: [0, 0, 0, 0],
     presidentKept: 0, underdogStayed: 0, laterRounds: 0, tripleCuts: 0, quadCuts: 0, cutChances: 0, roundsWithCut: 0,
-    cutsCountered: 0,
+    cutsCountered: 0, suitBeats: 0,
   }
 
   for (let index = 0; stats.rounds < options.rounds; index++) {
@@ -165,6 +169,7 @@ export function simulate(options: SimOptions): { failures: Failure[]; stats: Sim
               else {
                 if (step.events.some(event => event.type === 'play' && event.cut)) return fail('invariant', 'a normal play was marked as a cut')
                 if (openCut) stats.cutsCountered++
+                if (top && top[0][0] === step.action.cards[0][0]) stats.suitBeats++
                 openCut = false
               }
             }
@@ -217,7 +222,7 @@ export function mergeStats(a: SimStats, b: SimStats): SimStats {
     presidentKept: a.presidentKept + b.presidentKept, underdogStayed: a.underdogStayed + b.underdogStayed,
     laterRounds: a.laterRounds + b.laterRounds, tripleCuts: a.tripleCuts + b.tripleCuts, quadCuts: a.quadCuts + b.quadCuts,
     cutChances: a.cutChances + b.cutChances, roundsWithCut: a.roundsWithCut + b.roundsWithCut,
-    cutsCountered: a.cutsCountered + b.cutsCountered,
+    cutsCountered: a.cutsCountered + b.cutsCountered, suitBeats: a.suitBeats + b.suitBeats,
   }
 }
 
@@ -235,6 +240,7 @@ export function report(title: string, stats: SimStats): string {
     `average round points by seat: ${stats.points.map(p => per(p, stats.rounds)).join(' / ')}`,
     `rounds 2+: President finishes 1st again ${pct(stats.presidentKept, stats.laterRounds)}, Underdog finishes 4th again ${pct(stats.underdogStayed, stats.laterRounds)}`,
     `special cuts per round: triple on single ${per(stats.tripleCuts, stats.rounds)}, four on pair ${per(stats.quadCuts, stats.rounds)}; rounds with a cut ${pct(stats.roundsWithCut, stats.rounds)}; cuts made / chances ${pct(stats.tripleCuts + stats.quadCuts, stats.cutChances)}; cuts countered ${pct(stats.cutsCountered, stats.tripleCuts + stats.quadCuts)}`,
+    `same-rank beats on suit: ${per(stats.suitBeats, stats.rounds)} per round, ${pct(stats.suitBeats, stats.plays)} of plays`,
     `match wins by seat: ${stats.matchWins.map(w => pct(w, stats.matches)).join(' / ')}`,
     `average placement by seat: ${stats.placementSum.map(p => per(p, stats.matches)).join(' / ')}`,
   ].join('\n')

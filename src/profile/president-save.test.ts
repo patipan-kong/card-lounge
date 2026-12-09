@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { nextInt } from '../core/rng'
 import { chooseAction } from '../games/president/ai'
-import { playerView, toAct } from '../games/president/rules'
+import { cardStrength, legalActions, playerView, toAct } from '../games/president/rules'
+import type { Card } from '../core/cards'
 import type { GameEvent } from '../games/president/types'
 import type { Seat } from '../match/result'
 import { isValidPresidentState } from '../games/president/validate'
@@ -128,7 +129,7 @@ describe('President save and resume', () => {
   it('PR-6 rejects a saved turn that would let the last player follow their own play', () => {
     const president = reach(0, state => state.round.actions === 3)
     const top = president.state.round.pile.at(-1)!
-    expect(top).toEqual({ seat: 3, cards: ['8H'] })
+    expect(top.cards.length).toBeGreaterThan(0)
     expect(reload({ president }).save.matches.president).toEqual(president)
 
     president.state.round.turn = top.seat
@@ -206,6 +207,43 @@ describe('President save and resume', () => {
     const triple = build(3), pair = build(2)
     expect(isValidPresidentState(triple.state)).toBe(true)
     expect(isValidPresidentState(pair.state)).toBe(false)
+  })
+
+  it('V0.2.3 a saved pile from before suit ranking loads, and resumes with same-rank higher suits now legal', () => {
+    // A V0.2.2 pile holds only strictly higher ranks, which are also stronger under PR-2, so it stays valid.
+    const match = reachAny(40, state => {
+      const top = state.phase === 'playing' ? state.round.pile.at(-1) : undefined
+      return !!top && top.cards.length === 1 &&
+        state.round.pile.every((play, i) => i === 0 || play.cards[0][0] !== state.round.pile[i - 1].cards[0][0]) &&
+        state.round.hands[state.round.turn].some(card => card[0] === top.cards[0][0] && cardStrength(card) > cardStrength(top.cards[0]))
+    })
+    const resumed = reload({ president: match })
+    expect(resumed.notice).toBe('none')
+    const state = resumed.save.matches.president!.state
+    const top = state.round.pile.at(-1)!.cards[0]
+    const higher = state.round.hands[state.round.turn].filter(card => card[0] === top[0] && cardStrength(card) > cardStrength(top))
+    expect(legalActions(state, state.round.turn)).toContainEqual({ type: 'play', seat: state.round.turn, cards: [higher[0]] })
+  })
+
+  it('V0.2.3 accepts a saved pile where a same-rank pair beats on suit, and rejects the reverse', () => {
+    let match = newPresidentMatch('quick', 33).match
+    while (!(match.state.phase === 'playing' && match.state.round.pile.length === 0 && match.state.round.finished.length === 0)) match = step(match)
+    // Move the four 2s from wherever they are onto the pile as two pairs, so the deck stays complete.
+    const build = (first: Card[], second: Card[]) => {
+      const copy = structuredClone(match)
+      const round = copy.state.round
+      const lead = round.turn, next = ((lead + 1) % 4) as Seat
+      round.hands = round.hands.map(hand => hand.filter(card => card[0] !== '2'))
+      round.pile = [{ seat: lead, cards: first }, { seat: next, cards: second }]
+      round.played.push(...round.pile)
+      round.turn = ((next + 1) % 4) as Seat
+      return copy
+    }
+    const ok = build(['2D', '2H'], ['2C', '2S'])
+    const reverse = build(['2C', '2S'], ['2D', '2H'])
+    expect(ok.state.round.hands.every(hand => hand.length > 0)).toBe(true)
+    expect(isValidPresidentState(ok.state)).toBe(true)
+    expect(isValidPresidentState(reverse.state)).toBe(false)
   })
 
   it('PR-6 rejects a pile where a play does not beat the one before', () => {

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { isCompleteDeck, type Card } from '../../core/cards'
 import type { Seat } from '../../match/result'
 import {
-  allCards, applyAction, beats, follows, highestCards, isLegal, legalActions, matchResult, newMatch, playerView, rankValue, toAct,
+  allCards, applyAction, beats, byRank, cardStrength, comboStrength, follows, highestCards, isLegal, legalActions, matchResult,
+  newMatch, playerView, rankValue, sortCards, toAct,
 } from './rules'
 import type { Action, MatchState, Play } from './types'
 import { isValidPresidentState } from './validate'
@@ -46,11 +47,11 @@ describe('President setup', () => {
     }
   })
 
-  it('PR-2 ranks 3 lowest and 2 highest; suits never matter', () => {
+  it('PR-2 ranks 3 lowest and 2 highest, then suits C < D < H < S', () => {
     expect(rankValue('3S')).toBeLessThan(rankValue('4C'))
     expect(rankValue('AS')).toBeLessThan(rankValue('2C'))
     expect(beats(['2C'], { seat: 1, cards: ['AS'] })).toBe(true)
-    expect(beats(['KS'], { seat: 1, cards: ['KC'] })).toBe(false)
+    expect(beats(['KS'], { seat: 1, cards: ['KC'] })).toBe(true)
     expect(beats(['TD'], { seat: 1, cards: ['9S'] })).toBe(true)
   })
 
@@ -91,7 +92,7 @@ describe('President combinations and piles', () => {
     expect(legal.some(action => action.type === 'pass')).toBe(true)
   })
 
-  it('EC-11 an equal rank does not beat', () => {
+  it('EC-11 the same rank with a lower suit does not beat', () => {
     const state = table([['5C', '9S'], ['5D', '5H', '9C'], ['9D'], ['9H']], { turn: 1, pile: [{ seat: 0, cards: ['5S'] }] })
     expect(isLegal(state, play(1, '5D'))).toBe(false)
     expect(isLegal(state, play(1, '9C'))).toBe(true)
@@ -151,7 +152,7 @@ describe('President combinations and piles', () => {
   })
 })
 
-describe('President special cuts (PR-18, trial V0.2.2: counterable)', () => {
+describe('President special cuts (PR-18, counterable since V0.2.2)', () => {
   it('PR-18 / EC-29 a triple cuts a single 2 and becomes the pile; higher triples answer it; the last player leads', () => {
     // The brief's example: A plays a single 2, B cuts with 5s, C answers with 9s, D with kings, everyone else passes.
     let state = table(
@@ -274,6 +275,80 @@ describe('President special cuts (PR-18, trial V0.2.2: counterable)', () => {
   })
 })
 
+describe('President suit ranking (PR-2, V0.2.3)', () => {
+  const single = (card: Card): Play => ({ seat: 1, cards: [card] })
+
+  it('PR-2 every same-rank single beats the lower suits and only them: C < D < H < S', () => {
+    const suits = ['C', 'D', 'H', 'S']
+    for (const rank of '3456789TJQKA2') {
+      for (const [i, a] of suits.entries()) for (const [j, b] of suits.entries()) {
+        expect(beats([`${rank}${a}` as Card], single(`${rank}${b}` as Card))).toBe(i > j)
+      }
+    }
+    expect(beats(['2D'], single('2C'))).toBe(true)
+    expect(beats(['2H'], single('2D'))).toBe(true)
+    expect(beats(['2S'], single('2H'))).toBe(true)
+  })
+
+  it('EC-32 rank takes precedence over suit; 3C is the lowest card and 2S the highest', () => {
+    expect(beats(['AS'], single('2C'))).toBe(false)
+    expect(beats(['2C'], single('AS'))).toBe(true)
+    expect(beats(['4C'], single('3S'))).toBe(true)
+    expect(beats(['KS', 'KH'], { seat: 1, cards: ['2C', '2D'] })).toBe(false)
+    const deck = sortCards(allCards(newMatch({ format: 'quick', seed: 1 }).state))
+    expect(deck[0]).toBe('3C')
+    expect(deck[51]).toBe('2S')
+    expect(new Set(deck.map(cardStrength)).size).toBe(52)
+  })
+
+  it('EC-31 same-rank pairs compare their highest suit', () => {
+    expect(beats(['2S', '2C'], { seat: 1, cards: ['2H', '2D'] })).toBe(true)
+    expect(beats(['2H', '2D'], { seat: 1, cards: ['2S', '2C'] })).toBe(false)
+    expect(beats(['7H', '7C'], { seat: 1, cards: ['7D', '7S'] })).toBe(false)
+    expect(beats(['7S', '7C'], { seat: 1, cards: ['7D', '7H'] })).toBe(true)
+    expect(comboStrength(['2S', '2C'])).toBe(cardStrength('2S'))
+  })
+
+  it('PR-6 legal plays include same-rank higher suits and choose the right pair', () => {
+    const state = table([['5C'], ['9C', '9S', 'KC', 'KD', 'KS'], ['9D'], ['9H']], { turn: 1, pile: [{ seat: 0, cards: ['9H'] }] })
+    expect(isLegal(state, play(1, '9S'))).toBe(true)
+    expect(isLegal(state, play(1, '9C'))).toBe(false)
+    const pairPile = table([['5C'], ['QC', 'QS', '4C'], ['9D'], ['9H']], { turn: 1, pile: [{ seat: 0, cards: ['QD', 'QH'] }] })
+    expect(isLegal(pairPile, play(1, 'QC', 'QS'))).toBe(true)
+    const lowPair = table([['5C'], ['QC', 'QD', '4C'], ['9D'], ['9H']], { turn: 1, pile: [{ seat: 0, cards: ['QH', 'QS'] }] })
+    expect(legalActions(lowPair, 1)).toEqual([pass(1)])
+  })
+
+  it('PR-9 / EC-14 auto-pass only when no card of the same rank has a higher suit', () => {
+    const lower = table([['KC', 'KD', '4C'], ['2S'], ['9D'], ['9H']], { turn: 0, pile: [{ seat: 1, cards: ['KH'] }] })
+    expect(legalActions(lower, 0)).toEqual([pass(0)])
+    const higher = table([['KS', '4C'], ['2S'], ['9D'], ['9H']], { turn: 0, pile: [{ seat: 1, cards: ['KH'] }] })
+    expect(legalActions(higher, 0)).toEqual([play(0, 'KS'), pass(0)])
+  })
+
+  it('PR-18 cuts are unchanged by suit, and answers follow the cut size under PR-2', () => {
+    // A triple of 3s cuts the top card; a higher triple answers; a lower one cannot.
+    let state = table([['4C', '2S'], ['3C', '3D', '3H', '6C'], ['9C', '9D', '9H', '5S'], ['8C', '8D', '8H', '7S']], { turn: 0 })
+    state = apply(state, play(0, '2S'))
+    expect(isLegal(state, play(1, '3C', '3D', '3H'))).toBe(true)
+    state = apply(state, play(1, '3C', '3D', '3H'))
+    expect(state.round.pile.at(-1)!.cards).toEqual(['3C', '3D', '3H'])
+    expect(isLegal(state, play(2, '9C', '9D', '9H'))).toBe(true)
+    state = apply(state, play(2, '9C', '9D', '9H'))
+    expect(isLegal(state, play(3, '8C', '8D', '8H'))).toBe(false)
+    // A four cuts a same-rank-beaten pair pile; a higher four answers it.
+    let pairs = table([['QC', 'QD', '5C'], ['QH', 'QS', '6C'], ['4C', '4D', '4H', '4S', '7C'], ['JC', 'JD', 'JH', 'JS', '8C']], { turn: 0 })
+    pairs = apply(pairs, play(0, 'QC', 'QD'), play(1, 'QH', 'QS'))
+    expect(isLegal(pairs, play(2, '4C', '4D', '4H', '4S'))).toBe(true)
+    pairs = apply(pairs, play(2, '4C', '4D', '4H', '4S'))
+    expect(isLegal(pairs, play(3, 'JC', 'JD', 'JH', 'JS'))).toBe(true)
+  })
+
+  it('byRank sorts hands by rank, then suit', () => {
+    expect(sortCards(['2C', 'KS', '3S', 'KC', '3C', '2S'])).toEqual(['3C', '3S', 'KC', 'KS', '2C', '2S'])
+  })
+})
+
 describe('President round end and scoring', () => {
   it('PR-10 / PR-11 / PR-12 three players out end the round; points 3, 2, 1, 0', () => {
     let state = table([['3C'], ['4C', 'KH'], ['5C'], ['6C', 'KD']], { turn: 0 })
@@ -327,9 +402,26 @@ describe('President card exchange', () => {
     expect(isCompleteDeck(allCards(s4))).toBe(true)
   })
 
-  it('EC-15 equal-ranked highest cards are chosen deterministically by suit', () => {
+  it('EC-15 / PR-14 (V0.2.3) the highest cards follow rank, then suit', () => {
     expect(highestCards(['KC', '2D', 'KS', '5H', 'KD'], 2)).toEqual(['2D', 'KS'])
     expect(highestCards(['AC', 'AH', 'AD'], 1)).toEqual(['AH'])
+    expect(highestCards(['2H', 'AS', '2C', '2S', '3C'], 2)).toEqual(['2S', '2H'])
+    expect(highestCards(['AS', '2C', 'KS'], 1)).toEqual(['2C'])
+  })
+
+  it('PR-13 / PR-14 (V0.2.3) the automatic exchange steps give the highest card by suit', () => {
+    // Find a deal where the Underdog or the Citizen holds two cards of the same rank among its highest.
+    for (let seed = 1; seed < 400; seed++) {
+      const ended = playUntil(newMatch({ format: 'standard', seed }).state, s => s.phase === 'roundOver')
+      const { state } = applyAction(ended, { type: 'nextRound' })
+      const step1 = state.round.transfers[0]
+      const dealt = [...state.round.hands[step1.from], ...step1.cards]
+      const top3 = sortCards(dealt).slice(-3)
+      if (top3[1][0] !== top3[2][0] && top3[0][0] !== top3[1][0]) continue
+      expect([...step1.cards].sort(byRank)).toEqual(top3.slice(1))
+      return
+    }
+    throw new Error('no deal with a same-rank tie among the Underdog\'s highest cards')
   })
 
   it('PR-15 / EC-16 exchange cards are visible only to the two seats involved', () => {

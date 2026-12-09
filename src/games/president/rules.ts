@@ -8,13 +8,22 @@ import {
   type Action, type Format, type GameEvent, type MatchState, type Play, type PlayerView, type RoundState, type Transfer,
 } from './types'
 
-/** PR-2: 3 lowest … A, 2 highest. Suits never affect rank comparison. */
+/** PR-2: 3 lowest … A, 2 highest. */
 export const RANK_ORDER: readonly Rank[] = ['3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K', 'A', '2']
 export const rankValue = (card: Card) => RANK_ORDER.indexOf(rankOf(card))
 const suitValue = (card: Card) => SUITS.indexOf(suitOf(card))
 
-/** Ascending by President rank, then suit (C < D < H < S). Used for canonical action cards and display. */
-export const byRank = (a: Card, b: Card) => rankValue(a) - rankValue(b) || suitValue(a) - suitValue(b)
+/**
+ * PR-2 (V0.2.3): the canonical President card strength, 0 (3C) to 51 (2S). Rank first, then suit C < D < H < S.
+ * Every President comparison (plays, exchange, AI, sorting, save checks) goes through this.
+ */
+export const cardStrength = (card: Card) => rankValue(card) * SUITS.length + suitValue(card)
+
+/** PR-2, PR-6: a combination's strength is that of its highest card (same rank, so its highest suit). */
+export const comboStrength = (cards: readonly Card[]) => Math.max(...cards.map(cardStrength))
+
+/** Ascending by President card strength. Used for canonical action cards and display. */
+export const byRank = (a: Card, b: Card) => cardStrength(a) - cardStrength(b)
 export const sortCards = (cards: readonly Card[]) => [...cards].sort(byRank)
 
 /** All k-card subsets of `items`, preserving order. */
@@ -39,8 +48,7 @@ export function groupByRank(hand: readonly Card[]): Card[][] {
 }
 
 /**
- * PR-14 / EC-15: the giver's `count` highest cards. Equal ranks are interchangeable; the engine takes the higher
- * suit first so the choice is deterministic.
+ * PR-14 / EC-15: the giver's `count` highest cards by card strength (rank, then suit), so 2S is always given first.
  */
 export function highestCards(hand: readonly Card[], count: number): Card[] {
   return [...hand].sort((a, b) => byRank(b, a)).slice(0, count)
@@ -52,17 +60,17 @@ export const currentPlay = (round: RoundState): Play | null => round.pile.length
 const sameRank = (cards: readonly Card[]) =>
   cards.length > 0 && cards.length <= 4 && cards.every(card => rankOf(card) === rankOf(cards[0]))
 
-/** PR-6 / EC-11: same number of cards, strictly higher rank. */
+/** PR-6 / EC-11: same number of cards and a strictly stronger combination (rank, then highest suit). */
 export function beats(cards: readonly Card[], target: Play | null): boolean {
   if (!sameRank(cards)) return false
   if (!target) return true
-  return cards.length === target.cards.length && rankValue(cards[0]) > rankValue(target.cards[0])
+  return cards.length === target.cards.length && comboStrength(cards) > comboStrength(target.cards)
 }
 
-/** PR-18 (trial): cards needed to cut a combination of this size, regardless of rank; 0 when it cannot be cut. */
+/** PR-18: cards needed to cut a combination of this size, regardless of rank; 0 when it cannot be cut. */
 export const cutSize = (target: Pick<Play, 'cards'> | null) => target?.cards.length === 1 ? 3 : target?.cards.length === 2 ? 4 : 0
 
-/** PR-18 (trial): three of a kind on a single, or four of a kind on a pair, of any rank. */
+/** PR-18: three of a kind on a single, or four of a kind on a pair, of any rank. */
 export function isCut(cards: readonly Card[], target: Play | null): boolean {
   return sameRank(cards) && cutSize(target) > 0 && cards.length === cutSize(target)
 }
@@ -130,8 +138,7 @@ export function playsFor(hand: readonly Card[], target: Play | null, seat: Seat)
     const sizes = target ? [target.cards.length] : [1, 2, 3, 4]
     for (const size of sizes) {
       if (size > group.length) continue
-      if (target && rankValue(group[0]) <= rankValue(target.cards[0])) continue
-      for (const cards of subsets(group, size)) actions.push({ type: 'play', seat, cards })
+      for (const cards of subsets(group, size)) if (beats(cards, target)) actions.push({ type: 'play', seat, cards })
     }
     if (cut && group.length >= cut) for (const cards of subsets(group, cut)) actions.push({ type: 'play', seat, cards })
   }
