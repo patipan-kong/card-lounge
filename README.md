@@ -8,9 +8,10 @@
 
 ## Status
 
-Phase 0 (specification) approved on 8 December 2026. **Phase 1 (Crazy Eights)** is implemented (Tasks 1A–1D,
-version 0.1.0) and awaits the owner playtest; see [docs/tasks/phase-1-crazy-eights.md](docs/tasks/phase-1-crazy-eights.md).
-President and Hearts are not started.
+Phase 0 (specification) approved on 8 December 2026. **Phase 1 (Crazy Eights)**: owner playtest approved on desktop
+on 9 December 2026; the real-device phone playtest is open ([docs/tasks/phase-1-crazy-eights.md](docs/tasks/phase-1-crazy-eights.md)).
+**Phase 2 (President)**: implemented (version 0.2.0), awaiting Codex review and the owner playtest
+([docs/tasks/phase-2-president.md](docs/tasks/phase-2-president.md)). Hearts is not started.
 
 ## Documentation
 
@@ -25,6 +26,7 @@ President and Hearts are not started.
 | [docs/development-roadmap.md](docs/development-roadmap.md) | 11-day plan, calendar, gates |
 | [docs/decision-log.md](docs/decision-log.md) | Approved and deferred decisions, open questions |
 | [docs/tasks/phase-1-crazy-eights.md](docs/tasks/phase-1-crazy-eights.md) | Phase 1 tasks 1A–1D |
+| [docs/tasks/phase-2-president.md](docs/tasks/phase-2-president.md) | Phase 2 tasks 2A–2D |
 | [AGENTS.md](AGENTS.md) | Instructions for coding agents (also loaded by `CLAUDE.md`) |
 
 ## Commands
@@ -35,6 +37,6 @@ Developed with Node 22. Run `npm install` first.
 | --- | --- |
 | `npm run dev` | Local dev server (add `-- --host` to open it from a phone on the same network) |
 | `npm test` | Correctness tests and short seeded simulations |
-| `npm run sim` | 100,000-round Crazy Eights simulation |
+| `npm run sim` | 100,000-round simulations for each finished game (Crazy Eights, President) |
 | `npm run build` | Type-check and production build into `dist/` (`npx vite preview` serves it) |
 | `npm run package` | Build and pack `release/card-lounge-playgama-<version>.zip` for Playgama (not uploaded) |

@@ -96,7 +96,9 @@ Phase 0 approved by the owner on 8 December 2026.
 
 ## Open questions
 
-None.
+| Id | Question | Raised | Current behaviour |
+| --- | --- | --- | --- |
+| O-3 | Thai name of the game President. | Phase 2, 9 December | "เพรสซิเดนต์" (transliteration, like "เครซีเอตส์"), so it does not read as the role "ประธานาธิบดี" (1st place). |
 
 ## Resolved issues
 

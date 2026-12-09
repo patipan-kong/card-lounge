@@ -31,7 +31,7 @@ src/
       ai.ts               chooseAction(view, rng)
       sim.ts              runSimulation(options) → { failures, stats }
       *.test.ts           rules.test.ts (EC-xx cases), ai.test.ts, sim.test.ts
-    president/            same shape (Day 4)
+    president/            same shape, plus validate.ts (save validation)
     hearts/               same shape (Day 6)
   match/
     controller.ts         Drives a match: human input, AI turns, save after each action (pure + small hook)
@@ -106,7 +106,11 @@ chooseAction(view: PlayerView, rng: RngState): { action: Action; rng: RngState }
 - Must always return an action from `legalActions`; the simulator checks this.
 - AI randomness (tie-breaking between equal moves) uses the AI RNG stream stored in `MatchState`.
 
-### Match controller (`match/controller.ts`)
+### Match controller (`match/controller.ts`, `match/president.ts`)
+
+Per game: an AI step and the saved-match session. The React hook `ui/useMatch.ts` is shared and takes a small
+`Driver` (`humanAction`, `aiStep`, `aiToAct`) from each game (`match/session.ts`).
+
 
 - Pure part: `step(state)`: if the seat to act is AI, get its action and apply it. Returns the new state and events.
 - React part: a small hook that owns the current `MatchState`, applies human actions, schedules AI steps with a
@@ -125,6 +129,8 @@ chooseAction(view: PlayerView, rng: RngState): { action: Action; rng: RngState }
 - Animations: Web Animations API on card elements (FLIP: measure, move, animate). Animation never blocks game
   logic; the controller waits for the animation queue before the next AI step.
 - The human's hand is rendered from their `PlayerView`, so the UI cannot leak hidden information either.
+- Shared table pieces (seat, hand, menu, results, card movement) live in `ui/TableParts.tsx`, extracted when
+  President needed them; each game keeps its own table (`Table.tsx` for Crazy Eights, `PresidentTable.tsx`).
 
 ## Save format
 
