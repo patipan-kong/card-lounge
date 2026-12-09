@@ -2,8 +2,8 @@
 import { isCard, isCompleteDeck, rankOf, type Card } from '../../core/cards'
 import { isSeed } from '../../core/rng'
 import { SEATS, type Seat } from '../../match/result'
-import { allCards, beats } from './rules'
-import { FORMATS, HAND_SIZE, ROUND_POINTS, ROUNDS, type MatchState, type Play, type Transfer } from './types'
+import { allCards, beats, currentPlay } from './rules'
+import { FORMATS, HAND_SIZE, ROUND_POINTS, ROUNDS, type MatchState, type Play } from './types'
 
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 const natural = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0
@@ -16,7 +16,7 @@ const isPlay = (value: unknown): value is Play => object(value) && seat(value.se
   value.cards.length >= 1 && value.cards.length <= 4 && value.cards.every(card => rankOf(card) === rankOf((value.cards as Card[])[0]))
 
 /** PR-13: who gives how many cards to whom at each exchange step, from last round's finishing order. */
-function expectedTransfer(roles: Seat[], step: Transfer['step']): { from: Seat; to: Seat; count: number } {
+function expectedTransfer(roles: Seat[], step: number): { from: Seat; to: Seat; count: number } | undefined {
   const [first, second, third, fourth] = roles
   return [
     { from: fourth, to: first, count: 2 }, { from: first, to: fourth, count: 2 },
@@ -49,18 +49,21 @@ export function isValidPresidentState(value: unknown): value is MatchState {
   if ((r.roles === null) !== (r.number === 1)) return false
   if (r.roles && pointsOf(r.roles).join() !== state.history[r.number - 2]?.join()) return false
   const transfers = r.transfers as unknown[]
+  const handSizes = SEATS.map(() => HAND_SIZE)
   for (let i = 0; i < transfers.length; i++) {
     const move = transfers[i]
     if (!r.roles || !object(move) || move.step !== i + 1 || !cards(move.cards)) return false
-    const expected = expectedTransfer(r.roles, move.step as Transfer['step'])
-    if (move.from !== expected.from || move.to !== expected.to || move.cards.length !== expected.count) return false
+    const expected = expectedTransfer(r.roles, move.step)
+    if (!expected || move.from !== expected.from || move.to !== expected.to || move.cards.length !== expected.count) return false
+    handSizes[expected.from] -= expected.count
+    handSizes[expected.to] += expected.count
   }
   const exchangeDone = r.number === 1 ? transfers.length === 0 : transfers.length === 4
   if (state.phase === 'exchange') {
     if (!r.roles || (transfers.length !== 1 && transfers.length !== 3)) return false
     if (r.turn !== (transfers.length === 1 ? r.roles[0] : r.roles[1])) return false
     if (r.played.length || r.pile.length || r.finished.length || r.passed.some(Boolean)) return false
-    if (r.hands.reduce((sum, hand) => sum + hand.length, 0) !== 4 * HAND_SIZE) return false
+    if (r.hands.some((hand, seat) => hand.length !== handSizes[seat])) return false
     return state.history.length === r.number - 1 && r.end === null
   }
   if (!exchangeDone) return false
@@ -74,7 +77,7 @@ export function isValidPresidentState(value: unknown): value is MatchState {
 
   if (state.phase === 'playing') {
     if (r.end !== null || state.history.length !== r.number - 1 || r.finished.length === 3) return false
-    if (r.hands[r.turn].length === 0 || r.passed[r.turn]) return false
+    if (r.hands[r.turn].length === 0 || r.passed[r.turn] || currentPlay(r)?.seat === r.turn) return false
     if (r.pile.length === 0 && r.passed.some(Boolean)) return false
     return true
   }

@@ -40,7 +40,7 @@ export const en = {
   'howto.pr.1': 'Everyone gets 13 cards. Ranks go from 3 (lowest) up to A, then 2 (highest). Suits do not matter.',
   'howto.pr.2': 'The leader plays a single, a pair, a triple or four of a kind. In round 1 the player with the 3 of clubs leads.',
   'howto.pr.3': 'Each next player beats it with the same number of cards of a higher rank, or passes. A player who passes sits out until the pile clears.',
-  'howto.pr.4': 'When everyone else has passed, the pile clears and the last player to play leads a new pile.',
+  'howto.pr.4': 'When everyone else has passed, the pile clears. The last player to play leads the new pile if they still have cards. If they went out, the next active player clockwise leads.',
   'howto.pr.5': 'Empty your hand to finish. Finishing 1st, 2nd, 3rd and 4th scores 3, 2, 1 and 0 points: President, Vice President, Citizen and Underdog.',
   'howto.pr.6': 'From round 2, the Underdog gives their two highest cards to the President, who gives back any two. The Citizen gives their highest card to the Vice President, who gives back any one. The highest total wins.',
 

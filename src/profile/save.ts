@@ -108,8 +108,16 @@ export function parseSave(text: string | null): { save: SaveData; notice: LoadNo
   let notice: LoadNotice = 'none'
   for (const game of GAME_IDS) {
     if (!object(raw.matches) || raw.matches[game] === undefined) continue
-    if (isValidSavedMatch(raw.matches[game], game)) (matches as Record<GameId, unknown>)[game] = raw.matches[game]
-    else notice = 'matchDiscarded'
+    const match = raw.matches[game]
+    try {
+      if (isValidSavedMatch(match, game)) {
+        (matches as Record<GameId, unknown>)[game] = match
+        continue
+      }
+    } catch (error) {
+      console.warn('Could not validate saved match', game, error)
+    }
+    notice = 'matchDiscarded'
   }
   return { save: { version: SAVE_VERSION, profile, records: object(raw.records) ? raw.records : {}, matches }, notice, writable: true }
 }

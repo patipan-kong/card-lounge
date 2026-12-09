@@ -151,7 +151,7 @@ export function PresidentTable(props: PresidentTableProps) {
           anchor={element => { anchors.current[seat] = element }} />
       ))}
 
-      <div className="center">
+      <div className={showExchange ? 'center exchanging' : 'center'}>
         <div className="pile" ref={pileRef} aria-live="polite">
           {showExchange ? <ExchangePanel transfers={view.transfers} opponents={opponents} />
             : target ? <PileView pile={view.pile} opponents={opponents} />

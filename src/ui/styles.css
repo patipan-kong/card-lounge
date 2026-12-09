@@ -269,6 +269,10 @@ h1, h2, p { margin: 0; }
   .seat-1 .who, .seat-3 .who { flex-direction: row; border-radius: 999px; padding: 2px 8px 2px 2px; gap: 4px; }
   .seat-1 .who .name, .seat-3 .who .name { max-width: 7ch; }
   .seat { --seat-card: clamp(16px, calc(var(--card-w) * 0.36), 30px); }
+  .center.exchanging, .center.exchanging .pile { min-height: 0; }
+  .center.exchanging .pile { max-height: 100%; }
+  .exchange { min-height: 0; overflow-y: auto; }
+  .exchange ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
   .menu-list { grid-template-columns: 1fr 1fr; }
   .menu-list .setting { flex-direction: column; align-items: stretch; }
   .menu-list .note { grid-column: 1 / -1; }

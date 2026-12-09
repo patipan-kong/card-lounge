@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { nextInt } from '../core/rng'
 import { chooseAction } from '../games/president/ai'
 import { playerView, toAct } from '../games/president/rules'
+import { isValidPresidentState } from '../games/president/validate'
 import { newSavedMatch } from '../match/session'
 import { newPresidentMatch, presidentDriver } from '../match/president'
 import { defaultSave, parseSave, type PresidentMatch } from './save'
@@ -15,6 +16,13 @@ function step(match: PresidentMatch): PresidentMatch {
 }
 
 const reload = (matches: object) => parseSave(JSON.stringify({ ...defaultSave(), matches }))
+
+function reach(seed: number, ready: (state: PresidentMatch['state']) => boolean): PresidentMatch {
+  let match = newPresidentMatch('quick', seed).match
+  while (match.state.phase !== 'matchOver' && !ready(match.state)) match = step(match)
+  expect(ready(match.state)).toBe(true)
+  return match
+}
 
 describe('President save and resume', () => {
   it('save → load → continue equals playing straight through, at random save points in every phase', () => {
@@ -74,6 +82,47 @@ describe('President save and resume', () => {
     const wrong = structuredClone(match)
     wrong.state.round.roles = [...wrong.state.round.roles!].reverse()
     expect(reload({ president: wrong }).notice).toBe('matchDiscarded')
+  })
+
+  it('PR-13 rejects a fifth exchange transfer and keeps the other game and profile loadable', () => {
+    const president = reach(0, state => state.round.transfers.length === 4)
+    expect(reload({ president }).save.matches.president).toEqual(president)
+
+    const transfers = [...president.state.round.transfers, { ...president.state.round.transfers[3], step: 5 }]
+    const invalid = { ...president, state: { ...president.state, round: { ...president.state.round, transfers } } }
+    expect(isValidPresidentState(invalid.state)).toBe(false)
+
+    const save = defaultSave()
+    save.profile.settings.language = 'th'
+    const crazyEights = newSavedMatch('extended', 14).match
+    const parsed = parseSave(JSON.stringify({ ...save, matches: { 'crazy-eights': crazyEights, president: invalid } }))
+    expect(parsed.notice).toBe('matchDiscarded')
+    expect(parsed.save.profile).toEqual(save.profile)
+    expect(parsed.save.matches).toEqual({ 'crazy-eights': crazyEights })
+  })
+
+  it.each([{ seed: 0, step: 1 }, { seed: 1, step: 3 }])('PR-13 validates every hand size after exchange step $step', ({ seed, step }) => {
+    const president = reach(seed, state => state.phase === 'exchange' && state.round.transfers.length === step && state.round.turn === 0)
+    expect(reload({ president }).save.matches.president).toEqual(president)
+
+    // The full deck is still present, but the human has no cards to return.
+    const [giver, other] = president.state.round.hands
+    other.push(...giver.splice(0))
+    const parsed = reload({ president })
+    expect(parsed.notice).toBe('matchDiscarded')
+    expect(parsed.save.matches.president).toBeUndefined()
+  })
+
+  it('PR-6 rejects a saved turn that would let the last player follow their own play', () => {
+    const president = reach(0, state => state.round.actions === 3)
+    const top = president.state.round.pile.at(-1)!
+    expect(top).toEqual({ seat: 3, cards: ['8H'] })
+    expect(reload({ president }).save.matches.president).toEqual(president)
+
+    president.state.round.turn = top.seat
+    const parsed = reload({ president })
+    expect(parsed.notice).toBe('matchDiscarded')
+    expect(parsed.save.matches.president).toBeUndefined()
   })
 
   it('PR-6 rejects a pile where a play does not beat the one before', () => {

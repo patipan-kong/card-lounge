@@ -84,6 +84,11 @@ describe('storage', () => {
 })
 
 describe('language', () => {
+  it('EC-12 explains who leads if the last player went out in both President help catalogs', () => {
+    expect(en['howto.pr.4']).toContain('If they went out, the next active player clockwise leads.')
+    expect(th['howto.pr.4']).toContain('หากลงหมดมือแล้ว ผู้เล่นคนถัดไปตามเข็มนาฬิกาที่ยังมีไพ่จะเป็นผู้เริ่ม')
+  })
+
   it('prefers the saved setting, then the platform language', () => {
     expect(initialLanguage('en', 'th')).toBe('en')
     expect(initialLanguage(null, 'th-TH')).toBe('th')

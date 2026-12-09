@@ -48,22 +48,26 @@ the browser.
 
 ## Status
 
-Implemented by Claude on 9 December 2026, after the owner approved the Phase 1 playtest. **Awaiting independent
-Codex review and owner playtest.**
+Implemented by Claude on 9 December 2026, after the owner approved the Phase 1 playtest. Codex independently
+reviewed `bd801e6..4b75c3f` and fixed the five review findings. **Owner playtesting on real devices is open.**
 
 | Task | Implementer | Reviewer | Status | Notes |
 | --- | --- | --- | --- | --- |
-| 2A | Claude | Pending (Codex) | Done, awaiting review | 22 rule tests named PR-x / EC-x. |
-| 2B | Claude | Pending (Codex) | Done, awaiting review | 100,000 rounds: 0 correctness failures, 0 cap hits. |
-| 2C | Claude | Pending (Codex) | Done, awaiting review | Six viewports, English and Thai, checked in headless Chrome. |
-| 2D | Claude | Pending (Codex) | Done, awaiting owner playtest | Resume verified in every phase, automated and in the browser. |
+| 2A | Claude | Codex | Reviewed | 22 rule tests named PR-x / EC-x. |
+| 2B | Claude | Codex | Reviewed | 100,000 rounds: 0 correctness failures, 0 cap hits. |
+| 2C | Claude | Codex | Reviewed and fixed | Compact exchange layout on short landscape screens. English and Thai help explain the EC-12 next leader. |
+| 2D | Claude | Codex | Reviewed and fixed | Rejects a fifth transfer, inconsistent exchange hand sizes and a turn assigned to the last player on the pile. A failed match validation preserves the other match and profile. |
 
 **Results**
-- `npm test`: 123 tests pass (President: 22 rule, 8 AI, 4 short simulation, 6 save/resume; plus character names and
-  all Crazy Eights tests).
-- `npm run sim`, President (100,000 rounds, fixed seeds, run in 5,000-round chunks so the test worker stays
-  responsive): 0 correctness failures, 0 cap hits. Longest round 81 plays and passes (cap 500), mean about 60.
-- `npm run build`: type-check clean; the bundled Bridge is still the first script.
+- `npm test`: 128 tests pass, including the corrupt-save regressions and the EC-12 instructions in both catalogs.
+- `npx tsc --noEmit`: passed.
+- Both 100,000-round simulations ran sequentially with zero correctness failures or cap hits. President's longest
+  round took 81 plays and passes.
+- `npm run package`: the production build and five-file `release/card-lounge-playgama-0.2.0.zip` passed.
+- Remediation checks used headless Chromium with the production bundle and a stub Playgama Bridge. Each corrupt
+  President fixture showed a discard notice while the game picker and Crazy Eights Resume worked. Both valid
+  exchange decisions and the completed exchange survived reload. The four transfer rows fit all six acceptance
+  viewports in English and Thai, and both How to Play panels showed the EC-12 exception.
 - Headless Chrome, production build:
   - Layout at all six viewports, English and Thai: title/picker, table, a pile with two plays, round summary, exchange.
   - Full matches through the UI to the results screen: Quick (English, 360×640), Standard (Thai, 640×360, no
@@ -108,6 +112,22 @@ Codex review and owner playtest.**
 - Thai game name "เพรสซิเดนต์" (transliteration, like "เครซีเอตส์"), so it does not read as the role
   "ประธานาธิบดี". Listed for owner confirmation (O-3).
 - Not verified: real phones, Safari and Firefox.
+
+### Landscape exchange regression
+
+At 640×360, complete the round 2 exchange and pause before the first play to keep the four transfer rows visible.
+Run the following check in the browser console in both English and Thai. It checks that all four rows fit between
+the top seat and the human controls.
+
+```js
+const panel = document.querySelector('.exchange')
+const box = panel.getBoundingClientRect()
+const topCards = document.querySelector('.seat-2 .backs').getBoundingClientRect()
+const controls = document.querySelector('.me').getBoundingClientRect()
+console.assert(panel.querySelectorAll('li').length === 4, 'Expected four transfers')
+console.assert(box.top >= topCards.bottom && box.bottom <= controls.top, 'Exchange overlaps the table')
+console.assert(panel.scrollHeight <= panel.clientHeight, 'Exchange rows do not all fit')
+```
 
 ### Owner playtest checklist (Phase 2)
 
