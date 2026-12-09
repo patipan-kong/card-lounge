@@ -5,7 +5,7 @@ import { th } from '../i18n/th'
 import { currentPlatformState, hosted, initBridge, reportGameReady, resetBridge, type BridgeLike } from './bridge'
 import { initStorage, persistNow, readKey, resetStorage, storageFailed, writeKey } from './storage'
 
-function fakeBridge(overrides: Partial<{ initialize: () => Promise<void>; get: () => Promise<unknown>; id: string }> = {}) {
+function fakeBridge(overrides: Partial<{ initialize: () => Promise<void>; get: () => Promise<unknown>; id: string; paused: boolean }> = {}) {
   const handlers = new Map<string, (value: boolean) => void>()
   const sent: string[] = []
   const stored: [string[], unknown[]][] = []
@@ -13,7 +13,7 @@ function fakeBridge(overrides: Partial<{ initialize: () => Promise<void>; get: (
     initialize: overrides.initialize ?? (() => Promise.resolve()),
     EVENT_NAME: { AUDIO_STATE_CHANGED: 'audio', PAUSE_STATE_CHANGED: 'pause' },
     platform: {
-      id: overrides.id ?? 'playgama', language: 'th', isAudioEnabled: false,
+      id: overrides.id ?? 'playgama', language: 'th', isAudioEnabled: false, isPaused: overrides.paused ?? false,
       sendMessage: message => { sent.push(message); return Promise.resolve() },
       on: (event, callback) => { handlers.set(event, callback) },
     },
@@ -41,11 +41,13 @@ describe('Bridge adapter', () => {
     expect(await initBridge(bridge, 20)).toBeNull()
   })
 
-  it('applies the start-up audio state and follows pause events', async () => {
-    const { bridge, handlers } = fakeBridge()
+  it('applies the start-up audio and pause states, then follows their events', async () => {
+    const { bridge, handlers } = fakeBridge({ paused: true })
     expect(await initBridge(bridge)).toBe(bridge)
     expect(hosted()).toBe(true)
-    expect(currentPlatformState()).toEqual({ audioEnabled: false, paused: false })
+    expect(currentPlatformState()).toEqual({ audioEnabled: false, paused: true })
+    handlers.get('pause')!(false)
+    expect(currentPlatformState().paused).toBe(false)
     handlers.get('pause')!(true)
     expect(currentPlatformState().paused).toBe(true)
     handlers.get('audio')!(true)

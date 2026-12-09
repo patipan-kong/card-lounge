@@ -1,7 +1,7 @@
 // Structural validation of a saved Crazy Eights MatchState. A save that fails is discarded, never repaired.
 import { isCard, isCompleteDeck, rankOf, SUITS } from '../../core/cards'
 import { isSeed } from '../../core/rng'
-import { allCards, handPenalty, topCard } from './rules'
+import { allCards, handPenalty, isPlayable, topCard } from './rules'
 import { FORMATS, ROUNDS, type MatchState } from './types'
 
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
@@ -29,19 +29,27 @@ export function isValidMatchState(value: unknown): value is MatchState {
   if (state.round.number > ROUNDS[format]) return false
   const totals = [0, 1, 2, 3].map(s => state.history.reduce((sum, row) => sum + row[s], 0))
   if (totals.some((total, s) => total !== state.scores[s])) return false
-  if (state.round.chosenSuit !== null && rankOf(topCard(state.round)) !== '8') return false
+  const top = topCard(state.round)
+  const { chosenSuit, drawn, hands, turn } = state.round
+  if (chosenSuit !== null && rankOf(top) !== '8') return false
 
   if (state.phase === 'playing') {
     if (state.round.end !== null || state.history.length !== state.round.number - 1) return false
     if (state.round.hands.some(hand => hand.length === 0)) return false
-    if (state.round.drawn !== null && !state.round.hands[state.round.turn].includes(state.round.drawn)) return false
+    if (drawn !== null) {
+      const hand = hands[turn]
+      if (!hand.includes(drawn) || !isPlayable(drawn, top, chosenSuit) || state.round.passes !== 0) return false
+      if (hand.some(card => card !== drawn && isPlayable(card, top, chosenSuit))) return false
+    }
     if (state.round.passes > 3) return false
   } else {
     const end = state.round.end
     if (!object(end) || state.history.length !== state.round.number || state.round.drawn !== null) return false
-    if (!numbers4(end.penalties) || end.penalties.some((p, s) => p !== handPenalty(state.round.hands[s]))) return false
+    const final = state.history[state.history.length - 1]
+    if (!numbers4(end.penalties) || end.penalties.some((p, s) => p !== handPenalty(hands[s]) || p !== final[s])) return false
     if (end.reason === 'out' ? !seat(end.winner) || state.round.hands[end.winner!].length !== 0 : end.reason !== 'blocked' || end.winner !== null) return false
     if ((state.phase === 'matchOver') !== (state.round.number === ROUNDS[format])) return false
   }
+  if (rankOf(top) === '8' && (chosenSuit === null) !== (state.round.end?.reason === 'out')) return false
   return true
 }

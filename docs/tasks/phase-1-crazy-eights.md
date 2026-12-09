@@ -99,7 +99,8 @@ Not in Phase 1: game picker, XP, levels, Coins, cosmetics, Records, final visual
 - `profile/save.ts`: `SaveData` version 1 (architecture → Save format), including `lastFormat`, `SavedMatch`
   opponents, and the reward and ad-break flags (unused until Days 8 and 11). Validation including card conservation.
 - `platform/storage.ts`: Bridge storage when hosted, `localStorage` otherwise (from Game #2).
-- Autosave after every action; Resume on the title screen when a Crazy Eights match is in progress; New match asks
+- Update the in-memory save after every action and persist according to A-08 and O-1. Resume on the title screen
+  when a Crazy Eights match is in progress. Starting a new match asks
   to confirm abandoning it. Leaving to the menu or closing the app keeps the match resumable. (Abandoned counts
   and streaks are recorded once Records exist on Day 8.)
 - `scripts/package.mjs` (from Game #2) and `npm run package`.
@@ -118,30 +119,35 @@ Not in Phase 1: game picker, XP, levels, Coins, cosmetics, Records, final visual
 
 ## Status
 
-Implemented 8 December 2026, ahead of the 15 December start, at the owner's request ("implement Tasks 1A–1D
-autonomously"). The owner was offline, so the per-task review by the other agent has **not** happened yet.
+Claude implemented Tasks 1A–1D on 8 December 2026. Codex independently reviewed Phase 1 through `aaa315e`.
+The owner accepted the CONDITIONAL GO for playtesting, and all five review findings were fixed and verified on
+9 December 2026.
 
 | Task | Implementer | Reviewer | Status | Notes |
 | --- | --- | --- | --- | --- |
-| 1A | Claude | Pending | Done, awaiting review | Commit `ca1c692`. Every CE-1…CE-14 and EC-01…EC-08 has a named test. |
-| 1B | Claude | Pending | Done, awaiting review | Commit `24e9a47`. 100,000 rounds: 0 correctness failures, 0 turn-cap hits. |
-| 1C | Claude | Pending | Done, awaiting review | Commits `f595f04`, `016c1ec`. Six viewports checked in headless Chrome. |
-| 1D | Claude | Pending | Done, awaiting owner playtest | Commits `5d92de8`, `016c1ec` and the packaging/docs commit. |
+| 1A | Claude | Codex | Reviewed | Commit `ca1c692`. Every CE-1…CE-14 and EC-01…EC-08 has a named test. |
+| 1B | Claude | Codex | Reviewed and verified | The simulator returns the first failure with its seed and round. The cap triggers when a round reaches 1,000 turns. |
+| 1C | Claude | Codex | Reviewed and verified | Dialogs keep keyboard focus inside. Platform pause blocks gameplay input and AI steps. The play animation targets the new discard. |
+| 1D | Claude | Codex | Reviewed, awaiting owner playtest | Save validation rejects illegal pending draws, missing suit choices and inconsistent final-round scoring. O-1 is approved. |
 
 **Results**
-- `npm test`: 71 tests pass, including a 2,000-round seeded simulation, save → load → continue at random save
-  points, corrupted/foreign/newer saves, Bridge storage single read and the Thai catalog completeness check.
+- `npm test`: 80 tests pass, including the short simulation, deterministic save/resume, the review regressions,
+  Bridge storage and catalog completeness.
 - `npm run sim` (100,000 rounds, fixed seeds): 0 correctness failures, 0 turn-cap hits; max 124 turns in a round,
   mean 25.2; 0 blocked rounds; stock reshuffled in 0.6% of rounds.
-- `npm run build`: type-check clean; JS 268 kB (84 kB gzip), CSS 15 kB; `playgama-bridge.js` is the first script.
+- `npx tsc --noEmit` and `npm run build`: passed. The bundled Bridge is still the first script.
 - `npm run package`: `release/card-lounge-playgama-0.1.0.zip`, 5 files, 0.65 MB unpacked, 0.19 MB archive.
+- Headless Chromium using the production bundle and a stub Bridge: Quick seed 14 verified Tab and Shift+Tab
+  containment, keyboard suit selection, human input during pause, and the discard animation. Quick seed 5
+  verified an initially paused AI and a single action on resume. Quick seed 1 verified a pending draw across
+  reload, Keep, and single AI actions after pause/resume and reload.
 
 **Balance observations (for the owner; not failures)**
 - Seat win rates about 25% each; the heuristic AI wins 40.4% of matches against three random players
   (random players about 9.6% each).
 - Mean penalty about 10.7 per player per round.
 - Estimated match length at Normal speed (simulated turns × AI delay + human time): Quick about 2.0 min, Standard
-  3.3 min, Extended 5.2 min. Matches are short; worth judging in the playtest before formats or XP are tuned.
+  3.3 min, Extended 5.2 min. Duration, AI strength and pacing remain pending owner playtesting (O-2).
 
 **Crazy Eights gate**
 1. Rule and edge-case tests: passed.
@@ -154,10 +160,9 @@ autonomously"). The owner was offline, so the per-task review by the other agent
 5. **Owner playtest on desktop and a phone: open.**
 
 **Deviations and notes**
-- Storage writes: the in-memory save updates after every action (A-08), but storage is written only at meaningful
-  points (round end, new deal, match start/leave, settings change, page hidden or closed, platform pause) plus at
-  most every 15 seconds. This follows the Playgama SDK guidance not to write storage on every action. A reload
-  loses nothing because closing or hiding the page writes the save. Logged as an open question in the decision log.
+- The approved O-1 autosave strategy updates the snapshot in memory after every action. Storage writes occur at
+  round end, a new deal, match start or leave, settings changes and platform pause, plus every 15 seconds while
+  dirty. Page-hide and page-close writes are best effort.
 - Suit picker: the 8 is played only once a suit is chosen, so a reload with the picker open resumes the same turn
   with the 8 still in hand.
 - Results: the results screen is a view of the finished match, so a reload there resumes at the final round

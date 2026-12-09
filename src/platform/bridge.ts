@@ -14,6 +14,7 @@ export interface BridgeLike {
     readonly id: string
     readonly language: string
     readonly isAudioEnabled: boolean
+    readonly isPaused: boolean
     sendMessage(message: string, options?: Record<string, string>): Promise<unknown>
     on(event: string, callback: Callback<boolean>): void
   }
@@ -79,8 +80,7 @@ function report(change: Partial<PlatformState>) {
 }
 
 function watchPlatformState(source: BridgeLike) {
-  // The audio state applies from start-up; its event only reports later changes.
-  report({ audioEnabled: source.platform.isAudioEnabled !== false })
+  report({ audioEnabled: source.platform.isAudioEnabled !== false, paused: source.platform.isPaused === true })
   source.platform.on(source.EVENT_NAME.AUDIO_STATE_CHANGED, enabled => report({ audioEnabled: enabled !== false }))
   source.platform.on(source.EVENT_NAME.PAUSE_STATE_CHANGED, paused => report({ paused: paused === true }))
 }

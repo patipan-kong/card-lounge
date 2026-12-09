@@ -58,6 +58,52 @@ describe('save format', () => {
     expect(isValidSavedMatch({ ...match, format: 'extended' })).toBe(false)
   })
 
+  it('EC-02 rejects a saved drawn card that cannot be played', () => {
+    const { match } = newSavedMatch('quick', 5)
+    match.state.round.drawn = '4H'
+    expect(match.state.round.hands[match.state.round.turn]).toContain('4H')
+    expect(match.state.round.discard.at(-1)).toBe('3C')
+
+    const parsed = parseSave(JSON.stringify({ ...defaultSave(), matches: { 'crazy-eights': match } }))
+    expect(parsed.notice).toBe('matchDiscarded')
+    expect(parsed.save.matches).toEqual({})
+  })
+
+  it('EC-02 / EC-03 resumes a legal draw and rejects one made with a legal play in hand', () => {
+    let { match } = newSavedMatch('quick', 1)
+    match = humanAction(match, { type: 'draw', seat: 0 }).match
+    const reload = () => parseSave(JSON.stringify({ ...defaultSave(), matches: { 'crazy-eights': match } }))
+    expect(match.state.round.drawn).not.toBeNull()
+    expect(reload().save.matches['crazy-eights']).toEqual(match)
+
+    match = newSavedMatch('quick', 14).match
+    match.state.round.drawn = '3H'
+    expect(reload().notice).toBe('matchDiscarded')
+  })
+
+  it('CE-5 rejects an eight on the discard without a suit during play', () => {
+    let { match } = newSavedMatch('quick', 14)
+    match = humanAction(match, { type: 'play', seat: 0, card: '8H', suit: 'C' }).match
+    const reload = () => parseSave(JSON.stringify({ ...defaultSave(), matches: { 'crazy-eights': match } }))
+    expect(reload().save.matches['crazy-eights']).toEqual(match)
+
+    match.state.round.chosenSuit = null
+    expect(reload().notice).toBe('matchDiscarded')
+  })
+
+  it('CE-11 / CE-14 rejects final scores that disagree with the final round penalties', () => {
+    let { match } = newSavedMatch('quick', 5)
+    while (match.state.phase !== 'matchOver') match = step(match)
+    const reload = () => parseSave(JSON.stringify({ ...defaultSave(), matches: { 'crazy-eights': match } }))
+    expect(reload().save.matches['crazy-eights']).toEqual(match)
+
+    // JSON storage does not preserve the shared array reference between history and round.end.
+    match = reload().save.matches['crazy-eights']!
+    match.state.history.at(-1)![0] += 500
+    match.state.scores[0] += 500
+    expect(reload().notice).toBe('matchDiscarded')
+  })
+
   it('resets unreadable data', () => {
     expect(parseSave('{not json').notice).toBe('saveReset')
     expect(parseSave(JSON.stringify({ version: 1, profile: { xp: -1 } })).notice).toBe('saveReset')

@@ -79,7 +79,6 @@ const penaltyValue = (card: string) => {
 
 export function simulate(options: SimOptions): { failures: Failure[]; stats: SimStats } {
   const players = options.players ?? [chooseAction, chooseAction, chooseAction, chooseAction]
-  const failures: Failure[] = []
   const stats: SimStats = {
     matches: 0, rounds: 0, actions: 0, seat0Actions: 0, turns: 0, maxTurns: 0, blocked: 0, reshuffles: 0,
     roundsWithReshuffle: 0, roundWins: [0, 0, 0, 0], penalties: [0, 0, 0, 0], matchWins: [0, 0, 0, 0],
@@ -89,7 +88,7 @@ export function simulate(options: SimOptions): { failures: Failure[]; stats: Sim
   for (let index = 0; stats.rounds < options.rounds; index++) {
     const seed = deriveSeed(options.baseSeed, 1000 + index)
     let state = newMatch({ format: options.format, seed }).state
-    const fail = (kind: Failure['kind'], message: string) => failures.push({ seed, round: state.round.number, kind, message })
+    const fail = (kind: Failure['kind'], message: string) => ({ failures: [{ seed, round: state.round.number, kind, message }], stats })
     try {
       while (state.phase !== 'matchOver') {
         const previous = state
@@ -100,10 +99,10 @@ export function simulate(options: SimOptions): { failures: Failure[]; stats: Sim
           state = stepAI(state, players[seat]).state
           stats.actions++
           if (seat === 0) stats.seat0Actions++
-          if (state.round.turns > TURN_CAP) { fail('turnCap', `round exceeded ${TURN_CAP} turns`); break }
+          if (state.round.turns >= TURN_CAP) return fail('turnCap', `round reached ${TURN_CAP} turns`)
         }
         const problem = check(state, previous)
-        if (problem) { fail('invariant', problem); break }
+        if (problem) return fail('invariant', problem)
         if (state.round.end && previous.round.end === null) {
           const round = state.round
           const end = round.end!
@@ -121,7 +120,7 @@ export function simulate(options: SimOptions): { failures: Failure[]; stats: Sim
         }
       }
     } catch (error) {
-      fail('exception', error instanceof Error ? error.message : String(error))
+      return fail('exception', error instanceof Error ? error.message : String(error))
     }
     const result = matchResult(state)
     if (result) {
@@ -132,7 +131,7 @@ export function simulate(options: SimOptions): { failures: Failure[]; stats: Sim
       })
     }
   }
-  return { failures, stats }
+  return { failures: [], stats }
 }
 
 export { chooseAction, chooseRandomAction }

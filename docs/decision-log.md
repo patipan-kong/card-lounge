@@ -18,7 +18,7 @@ Phase 0 approved by the owner on 8 December 2026.
 | A-05 | Formats: Crazy Eights and President Quick 3 / Standard 5 / Extended 8 rounds; Hearts Quick 4 hands / Standard 8 hands / Classic to 100. |
 | A-06 | Quick is the default format for new players; the last selected format is remembered per game. |
 | A-07 | Match ties: better final-round result, then shared placement. |
-| A-08 | Interrupted matches can be resumed; one match in progress per game; autosave after every action. |
+| A-08 | Interrupted matches can be resumed. One match in progress per game. Update the in-memory save after every action and persist at meaningful checkpoints and periodically while dirty, as approved in O-1. |
 | A-09 | Crazy Eights rules and EC-01–EC-08 (`docs/rules/crazy-eights.md`). Lowest cumulative penalty wins. |
 | A-10 | President rules, card exchange and EC-09–EC-16 (`docs/rules/president.md`). No alternative variants. |
 | A-11 | Hearts rules and EC-17–EC-24 (`docs/rules/hearts.md`). |
@@ -97,8 +97,7 @@ Phase 0 approved by the owner on 8 December 2026.
 
 | Id | Question | Raised | Current behaviour |
 | --- | --- | --- | --- |
-| O-1 | A-08 says "autosave after every action"; the Playgama SDK guidance says not to write storage on every action. Is saving in memory after every action, and writing storage at meaningful points, acceptable? | Task 1D, 8 December | The in-memory save updates after every action. Storage is written at round end, a new deal, match start or leave, a settings change, page hidden or closed, and platform pause, plus at most every 15 s. A reload resumes the exact table. |
-| O-2 | Simulated Crazy Eights matches are short at Normal speed (Quick about 2.0 min, Standard 3.3, Extended 5.2). Keep the round counts, or review after the owner playtest? | Task 1B, 8 December | Round counts as approved (3 / 5 / 8). Balance observation only. |
+| O-2 | Evaluate Crazy Eights match duration, AI strength and pacing after owner human playtesting. | Task 1B, 8 December | Approved formats (3 / 5 / 8 rounds), AI strength and pacing remain in effect during playtesting. |
 
 ## Resolved issues
 
@@ -109,3 +108,4 @@ Phase 0 approved by the owner on 8 December 2026.
 | N-1 | "No closely spaced ads" vs no game ad timer. | Placement logic, not a timer (A-40). |
 | N-2 | Playgama 1.6.8 vs no square game window. | 1.6.8 is a window shape the responsive layout fits, not a square game area. |
 | N-3 | Crazy Eights draw-one with reshuffling has no strict bound on round length. | Simulator cap as a diagnostic (A-35). |
+| O-1 | When to persist the in-memory autosave. | Owner approved updating the snapshot after every action and persisting at round end, a new deal, match start or leave, settings changes and platform pause, plus every 15 seconds while dirty. Page-hide and page-close writes are best effort. |

@@ -110,7 +110,7 @@ chooseAction(view: PlayerView, rng: RngState): { action: Action; rng: RngState }
 
 - Pure part: `step(state)`: if the seat to act is AI, get its action and apply it. Returns the new state and events.
 - React part: a small hook that owns the current `MatchState`, applies human actions, schedules AI steps with a
-  delay (speed setting), queues events for animation, and saves after every applied action.
+  delay (speed setting), and queues events for animation. Every applied action updates the in-memory save.
 - The UI never calls rules functions directly except `legalActions`/`playerView` for display.
 
 ### Presentation (`ui/`)
@@ -182,6 +182,8 @@ Other rules:
 - `version` is bumped on any incompatible change, with a migration in `save.ts`. Unknown newer versions are never
   overwritten.
 - Each game's `MatchState` has its own validator (structure, card conservation: all 52 cards present exactly once).
+- Persist the dirty snapshot at meaningful checkpoints and every 15 seconds during play (A-08, O-1). Page-hide and
+  page-close writes are best effort.
 - Size estimate: under 20 KB with three matches in progress.
 - Progression and Records fields arrive on Day 8; Phase 1 writes `version`, `settings`, `lastFormat` and `matches`
   and defaults the rest, so no migration is needed later.

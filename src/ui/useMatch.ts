@@ -1,9 +1,10 @@
 // React side of the match controller: applies human actions, runs AI turns with a delay, and reports every change
-// so App can keep the save current. Animation never blocks the rules: the AI delay is longer than any animation.
+// so App can keep the save current.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Action, GameEvent } from '../games/crazy-eights/types'
 import { aiToAct } from '../match/controller'
 import { aiStep, humanAction, type Step } from '../match/session'
+import { currentPlatformState } from '../platform/bridge'
 import type { SavedMatch, Speed } from '../profile/save'
 
 export const AI_DELAY_MS: Record<Speed, number> = { normal: 850, fast: 320 }
@@ -29,7 +30,13 @@ export function useMatch(initial: SavedMatch, options: {
     onChange.current(step.match, step.meaningful)
   }, [])
 
-  const act = useCallback((action: Action) => apply(humanAction(match, action)), [apply, match])
+  // A host or visibility event can arrive before the render that cancels a scheduled turn.
+  const isPaused = useCallback(() => options.paused || currentPlatformState().paused || globalThis.document?.hidden, [options.paused])
+  const act = useCallback((action: Action) => {
+    if (isPaused()) return false
+    apply(humanAction(match, action))
+    return true
+  }, [apply, isPaused, match])
 
   const aiTurn = aiToAct(match.state)
   // Speeding up lasts until the human must act again.
@@ -37,11 +44,13 @@ export function useMatch(initial: SavedMatch, options: {
 
   useEffect(() => {
     if (!aiTurn || options.paused) return
-    const timer = setTimeout(() => apply(aiStep(match)), hurry ? HURRY_MS : AI_DELAY_MS[options.speed])
+    const timer = setTimeout(() => {
+      if (!isPaused()) apply(aiStep(match))
+    }, hurry ? HURRY_MS : AI_DELAY_MS[options.speed])
     return () => clearTimeout(timer)
-  }, [match, aiTurn, options.paused, options.speed, hurry, apply])
+  }, [match, aiTurn, options.paused, options.speed, hurry, apply, isPaused])
 
-  const speedUp = useCallback(() => { if (aiTurn) setHurry(true) }, [aiTurn])
+  const speedUp = useCallback(() => { if (aiTurn && !isPaused()) setHurry(true) }, [aiTurn, isPaused])
 
   return { match, batch, act, speedUp, hurrying: hurry }
 }

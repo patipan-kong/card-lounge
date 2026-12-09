@@ -61,7 +61,7 @@ export function Table(props: TableProps) {
   }, [view])
 
   const onCard = (card: Card, event: MouseEvent<HTMLButtonElement>) => {
-    if (!myTurn) return
+    if (!myTurn || paused || pendingEight) return
     const options = view.legal.filter(action => action.type === 'play' && action.card === card)
     if (options.length === 0) return
     lastClick.current = event.currentTarget.getBoundingClientRect()
@@ -70,7 +70,7 @@ export function Table(props: TableProps) {
   }
 
   const playDrawn = () => {
-    if (!view.drawn) return
+    if (!view.drawn || paused || pendingEight) return
     lastClick.current = handRef.current?.querySelector(`[data-card="${view.drawn}"]`)?.getBoundingClientRect() ?? null
     const single = playAction(view.drawn)
     if (single) act(single)
@@ -106,7 +106,7 @@ export function Table(props: TableProps) {
       ))}
 
       <div className="center">
-        <button type="button" ref={stockRef} className={`stock ${canDraw ? 'can-draw' : ''}`} disabled={!canDraw}
+        <button type="button" ref={stockRef} className={`stock ${canDraw ? 'can-draw' : ''}`} disabled={paused || !canDraw}
           aria-label={t('table.stock', { count: view.stockSize })}
           onClick={event => { event.stopPropagation(); if (canDraw) act({ type: 'draw', seat: 0 }) }}>
           {view.stockSize > 0 ? <CardBack /> : <div className="card empty" />}
@@ -128,11 +128,11 @@ export function Table(props: TableProps) {
           <span className="prompt-text">{prompt}{!myTurn && state.phase === 'playing' && !hurrying ? <small> {touchInput() ? t('prompt.tapToSpeed') : t('prompt.clickToSpeed')}</small> : null}</span>
           {myTurn && view.drawn && (
             <span className="prompt-actions">
-              <button type="button" className="primary" onClick={playDrawn}>{t('action.play')}</button>
-              <button type="button" onClick={() => act({ type: 'keep', seat: 0 })}>{t('action.keep')}</button>
+              <button type="button" className="primary" disabled={paused || !!pendingEight} onClick={playDrawn}>{t('action.play')}</button>
+              <button type="button" disabled={paused || !!pendingEight} onClick={() => act({ type: 'keep', seat: 0 })}>{t('action.keep')}</button>
             </span>
           )}
-          {mustPass && <span className="prompt-actions"><button type="button" className="primary" onClick={() => act({ type: 'pass', seat: 0 })}>{t('action.pass')}</button></span>}
+          {mustPass && <span className="prompt-actions"><button type="button" className="primary" disabled={paused} onClick={() => act({ type: 'pass', seat: 0 })}>{t('action.pass')}</button></span>}
         </div>
         <div className="my-info" ref={element => { anchors.current[0] = element }}>
           <Avatar id="you" />
@@ -140,20 +140,20 @@ export function Table(props: TableProps) {
           <span className="points">{t('table.points', { points: number(view.scores[0]) })}</span>
           {bubbles[0] && <span key={bubbles[0].key} className="bubble">{bubbles[0].text}</span>}
         </div>
-        <Hand cards={hand} playable={playable} drawn={view.drawn} myTurn={myTurn} onCard={onCard} handRef={handRef} />
+        <Hand cards={hand} playable={playable} drawn={view.drawn} myTurn={myTurn} blocked={paused || !!pendingEight} onCard={onCard} handRef={handRef} />
       </div>
 
       {pendingEight && (
         <SuitPicker suggested={suggestSuit(view.hand.filter(card => card !== pendingEight), suitOf(pendingEight))}
           onCancel={() => setPendingEight(null)}
-          onPick={suit => { setPendingEight(null); act({ type: 'play', seat: 0, card: pendingEight, suit }) }} />
+          onPick={suit => { if (act({ type: 'play', seat: 0, card: pendingEight, suit })) setPendingEight(null) }} />
       )}
 
       {state.phase !== 'playing' && !showResults && (
-        <RoundSummary match={match} onNext={() => state.phase === 'matchOver' ? setShowResults(true) : act({ type: 'nextRound' })} />
+        <RoundSummary match={match} paused={paused} onNext={() => state.phase === 'matchOver' ? setShowResults(true) : act({ type: 'nextRound' })} />
       )}
       {showResults && result && (
-        <Results match={match} placements={result.placements} onPlayAgain={() => props.onPlayAgain(match.format)} onMenu={props.onFinish} />
+        <Results match={match} placements={result.placements} paused={paused} onPlayAgain={() => props.onPlayAgain(match.format)} onMenu={props.onFinish} />
       )}
 
       {menuOpen && (
@@ -198,8 +198,8 @@ function Opponent({ seat, match, handSize, active, score, bubble, anchor }: {
 }
 
 /** The human's hand. Cards overlap just enough to fit the available width. */
-function Hand({ cards, playable, drawn, myTurn, onCard, handRef }: {
-  cards: Card[]; playable: Set<Card>; drawn: Card | null; myTurn: boolean
+function Hand({ cards, playable, drawn, myTurn, blocked, onCard, handRef }: {
+  cards: Card[]; playable: Set<Card>; drawn: Card | null; myTurn: boolean; blocked: boolean
   onCard: (card: Card, event: MouseEvent<HTMLButtonElement>) => void
   handRef: RefObject<HTMLDivElement | null>
 }) {
@@ -228,14 +228,14 @@ function Hand({ cards, playable, drawn, myTurn, onCard, handRef }: {
           <CardFace key={card} card={card} playable={canPlay}
             className={`${myTurn && !canPlay ? 'dimmed' : ''} ${card === drawn ? 'drawn' : ''}`}
             style={index === 0 || step === null ? undefined : { marginLeft: `calc(${step}px - var(--card-w))` }}
-            disabled={!canPlay} onClick={event => { event.stopPropagation(); onCard(card, event) }} />
+            disabled={blocked || !canPlay} onClick={event => { event.stopPropagation(); onCard(card, event) }} />
         )
       })}
     </div>
   )
 }
 
-function RoundSummary({ match, onNext }: { match: SavedMatch; onNext: () => void }) {
+function RoundSummary({ match, paused, onNext }: { match: SavedMatch; paused: boolean; onNext: () => void }) {
   const state = match.state
   const end = state.round.end!
   const headline = end.reason === 'blocked' ? t('summary.blocked')
@@ -257,13 +257,13 @@ function RoundSummary({ match, onNext }: { match: SavedMatch; onNext: () => void
         </tbody>
       </table>
       <div className="modal-actions">
-        <button type="button" className="primary" onClick={onNext}>{state.phase === 'matchOver' ? t('summary.results') : t('summary.next')}</button>
+        <button type="button" className="primary" disabled={paused} onClick={onNext}>{state.phase === 'matchOver' ? t('summary.results') : t('summary.next')}</button>
       </div>
     </Modal>
   )
 }
 
-function Results({ match, placements, onPlayAgain, onMenu }: { match: SavedMatch; placements: number[]; onPlayAgain: () => void; onMenu: () => void }) {
+function Results({ match, placements, paused, onPlayAgain, onMenu }: { match: SavedMatch; placements: number[]; paused: boolean; onPlayAgain: () => void; onMenu: () => void }) {
   const mine = placements[0]
   const sharedWin = mine === 1 && placements.filter(place => place === 1).length > 1
   const headline = mine === 1 ? (sharedWin ? t('results.youShareWin') : t('results.youWin'))
@@ -289,7 +289,7 @@ function Results({ match, placements, onPlayAgain, onMenu }: { match: SavedMatch
       <p className="note">{t('results.lowestWins')}</p>
       <div className="modal-actions">
         <button type="button" onClick={onMenu}>{t('results.menu')}</button>
-        <button type="button" className="primary" onClick={onPlayAgain}>{t('results.playAgain')}</button>
+        <button type="button" className="primary" disabled={paused} onClick={onPlayAgain}>{t('results.playAgain')}</button>
       </div>
     </Modal>
   )
@@ -318,8 +318,8 @@ function useAnimations(batch: EventBatch, refs: {
     batch.events.forEach((event: GameEvent) => {
       if (event.type === 'play') {
         const from = event.seat === 0 ? refs.lastClick.current ?? rect(refs.handRef.current) : rect(refs.anchors.current[event.seat])
-        const target = refs.discardRef.current?.querySelector('.top')
-        if (from && target && duration) animateFrom(target as HTMLElement, from, duration)
+        const target = refs.discardRef.current?.querySelector<HTMLElement>('.card.top')
+        if (from && target && duration) animateFrom(target, from, duration)
         if (event.suit) bubble(event.seat, t('bubble.chose', { suit: suitName(event.suit) }))
       } else if (event.type === 'draw') {
         const stock = rect(refs.stockRef.current)

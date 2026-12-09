@@ -115,7 +115,8 @@ Overall: total completed matches, total wins, total abandoned, level, total XP.
 
 ## 7. Save and resume
 
-- The game **saves automatically after every action** (human or AI) and at every round and match end.
+- Every human or AI action updates the in-memory save. The game writes it at round and match checkpoints and
+  periodically while dirty. Page-hide and page-close writes are best effort (A-08, O-1).
 - **One match in progress per game** (up to three). Leaving to the menu keeps it; the picker offers Resume.
 - A resumed match continues from the exact state, including the AI's next decision (deterministic RNG) and the
   same AI characters.

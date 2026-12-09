@@ -1,7 +1,21 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { SUITS, type Suit } from '../core/cards'
 import { t, suitName } from '../i18n/i18n'
 import { isRed, SUIT_SYMBOL } from './CardView'
+
+export function keepModalFocus(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.key !== 'Tab') return
+  const dialog = event.currentTarget
+  const buttons = dialog.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')
+  const first = buttons[0]
+  const last = buttons[buttons.length - 1]
+  const focused = dialog.ownerDocument.activeElement
+  const atEdge = event.shiftKey ? focused === first || focused === dialog : focused === last
+  if (first && !atEdge) return
+  event.preventDefault()
+  const next = event.shiftKey ? last : first
+  next?.focus()
+}
 
 /** A dialog over the current screen. Every dialog with an `onClose` shows a close button (Playgama 1.6.5). */
 export function Modal({ title, children, onClose, className = '' }: {
@@ -11,7 +25,7 @@ export function Modal({ title, children, onClose, className = '' }: {
   useEffect(() => { ref.current?.focus() }, [])
   return (
     <div className="overlay" role="presentation">
-      <div className={`modal ${className}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
+      <div className={`modal ${className}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref} onKeyDown={keepModalFocus}>
         <div className="modal-head">
           <h2>{title}</h2>
           {onClose && <button type="button" className="icon-button" onClick={onClose} aria-label={t('common.close')}>✕</button>}
