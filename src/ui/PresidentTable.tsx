@@ -76,7 +76,7 @@ export function PresidentTable(props: PresidentTableProps) {
   const giveCount = giving ? (view.legal[0] as Extract<Action, { type: 'give' }>).cards.length : 0
   const playable = new Set<Card>(giving ? view.hand : plays.flatMap(action => action.cards))
   const legalPlay = plays.find(action => cardsKey(action.cards) === cardsKey(selected))
-  // PR-18 (trial): special cuts are plays too; the human sees which ranks can cut and chooses between a cut and a
+  // PR-18: special cuts are plays too; the human sees which ranks can cut and chooses between a cut and a
   // normal play of the same rank.
   const cutRanks = new Set(plays.filter(action => isCut(action.cards, target)).map(action => rankOf(action.cards[0])))
   const normalRanks = new Set(plays.filter(action => !isCut(action.cards, target)).map(action => rankOf(action.cards[0])))
@@ -110,7 +110,12 @@ export function PresidentTable(props: PresidentTableProps) {
       // Following: one tap picks the needed number of cards of that rank, lowest suits first with the tapped card:
       // a normal play when that rank can beat the pile, otherwise the special cut (the Cut button offers both).
       if (selected.includes(card)) { setSelected([]); return }
-      setSelected(withRank(card, normalRanks.has(rankOf(card)) ? target.cards.length : cutSize(target)))
+      // V0.2.3: within one rank only some suits may beat the pile (a higher suit than its top card), so prefer the
+      // lowest-suit legal play that uses the tapped card; otherwise the tapped card can only be part of a cut.
+      const normal = plays.filter(action => !isCut(action.cards, target) && action.cards.includes(card))
+      const lowest = withRank(card, target.cards.length)
+      if (normal.length) setSelected(normal.some(action => cardsKey(action.cards) === cardsKey(lowest)) ? lowest : normal[0].cards)
+      else setSelected(withRank(card, cutSize(target)))
       return
     }
     // Leading: build a combination of one rank card by card.
