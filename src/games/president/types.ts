@@ -75,7 +75,8 @@ export type GameEvent =
   | { type: 'deal'; round: number }
   /** `cards` identities may be shown only to `from` and `to` (PR-15). */
   | { type: 'exchange'; transfer: Transfer }
-  | { type: 'play'; seat: Seat; cards: Card[] }
+  /** `cut` marks a special cut (PR-18, trial), which is followed at once by a `clear`. */
+  | { type: 'play'; seat: Seat; cards: Card[]; cut?: true }
   | { type: 'pass'; seat: Seat }
   /** `place` is 1–3; the fourth place is set by the round end. */
   | { type: 'finish'; seat: Seat; place: number }

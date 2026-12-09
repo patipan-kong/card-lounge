@@ -151,6 +151,77 @@ describe('President combinations and piles', () => {
   })
 })
 
+describe('President special cuts (PR-18, trial)', () => {
+  it('PR-18 three of a kind cuts any single, even a 2, clears the pile at once, and the cutter leads', () => {
+    const start = table([['4C', '9S'], ['5C', '5D', '5H', 'KC'], ['6C', '9C'], ['7C', 'TC']], { turn: 1, pile: [{ seat: 0, cards: ['2S'] }] })
+    const { state, events } = applyAction(start, play(1, '5C', '5D', '5H'))
+    expect(events).toEqual([
+      { type: 'play', seat: 1, cards: ['5C', '5D', '5H'], cut: true },
+      { type: 'clear', leader: 1 },
+    ])
+    expect(state.round.pile).toEqual([])
+    expect(state.round.turn).toBe(1)
+    expect(legalActions(state, 1).some(action => action.type === 'pass')).toBe(false)
+  })
+
+  it('PR-18 / EC-25 rank does not matter: a lower or equal-ranked triple cuts a single', () => {
+    const state = table([['9S'], ['3C', '3D', '3H', 'KC'], ['6C'], ['7C']], { turn: 1, pile: [{ seat: 0, cards: ['3S'] }] })
+    expect(isLegal(state, play(1, '3C', '3D', '3H'))).toBe(true)
+  })
+
+  it('PR-18 / EC-28 four of a kind cuts any pair; nothing else is a special cut', () => {
+    const pair = table([['9S'], ['4C', '4D', '4H', '4S', 'KC'], ['6C'], ['7C']], { turn: 1, pile: [{ seat: 0, cards: ['2C', '2D'] }] })
+    expect(isLegal(pair, play(1, '4C', '4D', '4H', '4S'))).toBe(true)
+    expect(isLegal(pair, play(1, '4C', '4D', '4H'))).toBe(false) // a triple does not cut a pair
+    const single = table([['9S'], ['4C', '4D', '4H', '4S', 'KC'], ['6C'], ['7C']], { turn: 1, pile: [{ seat: 0, cards: ['2C'] }] })
+    expect(isLegal(single, play(1, '4C', '4D', '4H', '4S'))).toBe(false) // four on a single is not a cut
+    expect(isLegal(single, play(1, '4C', '4D', '4H'))).toBe(true) // three of the four are
+    const triple = table([['9S'], ['4C', '4D', '4H', '4S', 'KC'], ['6C'], ['7C']], { turn: 1, pile: [{ seat: 0, cards: ['5C', '5D', '5H'] }] })
+    expect(isLegal(triple, play(1, '4C', '4D', '4H', '4S'))).toBe(false) // triples are only beaten by higher triples
+  })
+
+  it('PR-18 normal same-size, strictly higher plays are unchanged and are not cuts', () => {
+    const start = table([['9S', '3S'], ['6C', '6D', '6H', 'KC'], ['7C', '7D', '7H'], ['8C']], { turn: 1, pile: [{ seat: 0, cards: ['5C', '5D', '5H'] }] })
+    const { state, events } = applyAction(start, play(1, '6C', '6D', '6H'))
+    expect(events).toEqual([{ type: 'play', seat: 1, cards: ['6C', '6D', '6H'] }])
+    expect(state.round.turn).toBe(2)
+    expect(isLegal(state, play(2, '7C', '7D', '7H'))).toBe(true)
+  })
+
+  it('PR-18 / EC-26 players who passed play again after a cut, but cannot cut before the pile clears', () => {
+    let state = table([['4C', 'QD', 'QH'], ['5C', '8C', '8D', '8H'], ['6C', '9C'], ['7C', 'TC', 'TD', 'TH', 'JC']])
+    state = apply(state, play(0, '4C'), pass(1), play(2, '6C'))
+    // Seat 1 holds three 8s but passed: it is skipped until the pile clears.
+    expect(state.round.turn).toBe(3)
+    expect(legalActions(state, 1)).toEqual([])
+    state = apply(state, play(3, '7C'), play(0, 'QD'))
+    expect(state.round.turn).toBe(2)
+    state = apply(state, pass(2), play(3, 'TC', 'TD', 'TH'))
+    expect(state.round.passed).toEqual([false, false, false, false])
+    expect(state.round.turn).toBe(3)
+    // After seat 3 leads, the seats that passed earlier may play again, and seat 1 may now cut.
+    state = apply(state, play(3, 'JC'), pass(0))
+    expect(state.round.turn).toBe(1)
+    expect(isLegal(state, play(1, '8C', '8D', '8H'))).toBe(true)
+  })
+
+  it('PR-18 / EC-27 a cut may be the final play; then the next player clockwise with cards leads', () => {
+    let state = table([['4C', '9S'], ['5C', '5D', '5H'], ['6C', '9C'], ['7C', 'TC']], { turn: 1, pile: [{ seat: 0, cards: ['KS'] }] })
+    const { state: after, events } = applyAction(state, play(1, '5C', '5D', '5H'))
+    expect(events).toEqual([
+      { type: 'play', seat: 1, cards: ['5C', '5D', '5H'], cut: true },
+      { type: 'finish', seat: 1, place: 1 },
+      { type: 'clear', leader: 2 },
+    ])
+    expect(after.round.turn).toBe(2)
+    // A cut that empties the third hand ends the round.
+    state = table([['4C', '9S'], ['5C', '5D', '5H'], [], []], { turn: 1, pile: [{ seat: 0, cards: ['KS'] }], finished: [2, 3] })
+    const end = apply(state, play(1, '5C', '5D', '5H'))
+    expect(end.phase).toBe('roundOver')
+    expect(end.round.end!.order).toEqual([2, 3, 1, 0])
+  })
+})
+
 describe('President round end and scoring', () => {
   it('PR-10 / PR-11 / PR-12 three players out end the round; points 3, 2, 1, 0', () => {
     let state = table([['3C'], ['4C', 'KH'], ['5C'], ['6C', 'KD']], { turn: 0 })

@@ -49,11 +49,22 @@ export function highestCards(hand: readonly Card[], count: number): Card[] {
 /** The combination to beat, or null when the next play leads a new pile. */
 export const currentPlay = (round: RoundState): Play | null => round.pile.length ? round.pile[round.pile.length - 1] : null
 
+const sameRank = (cards: readonly Card[]) =>
+  cards.length > 0 && cards.length <= 4 && cards.every(card => rankOf(card) === rankOf(cards[0]))
+
 /** PR-6 / EC-11: same number of cards, strictly higher rank. */
 export function beats(cards: readonly Card[], target: Play | null): boolean {
-  if (cards.length === 0 || cards.length > 4 || cards.some(card => rankOf(card) !== rankOf(cards[0]))) return false
+  if (!sameRank(cards)) return false
   if (!target) return true
   return cards.length === target.cards.length && rankValue(cards[0]) > rankValue(target.cards[0])
+}
+
+/** PR-18 (trial): cards needed to cut a combination of this size, regardless of rank; 0 when it cannot be cut. */
+export const cutSize = (target: Pick<Play, 'cards'> | null) => target?.cards.length === 1 ? 3 : target?.cards.length === 2 ? 4 : 0
+
+/** PR-18 (trial): three of a kind on a single, or four of a kind on a pair, of any rank. */
+export function isCut(cards: readonly Card[], target: Play | null): boolean {
+  return sameRank(cards) && cutSize(target) > 0 && cards.length === cutSize(target)
 }
 
 function emptyRound(number: number, hands: Card[][], roles: Seat[] | null, turn: Seat): RoundState {
@@ -108,9 +119,10 @@ export function toAct(state: MatchState): Seat | null {
 /** Cards the giver returns at the pending exchange step: 2 for the President (step 2), 1 for the Vice President. */
 export const giveCount = (round: RoundState) => round.transfers.length === 1 ? 2 : 1
 
-/** Every combination a seat could lay from its hand on the given pile. */
+/** Every combination a seat could lay from its hand on the given pile, special cuts (PR-18) included. */
 export function playsFor(hand: readonly Card[], target: Play | null, seat: Seat): Action[] {
   const actions: Action[] = []
+  const cut = cutSize(target)
   for (const group of groupByRank(hand)) {
     const sizes = target ? [target.cards.length] : [1, 2, 3, 4]
     for (const size of sizes) {
@@ -118,6 +130,7 @@ export function playsFor(hand: readonly Card[], target: Play | null, seat: Seat)
       if (target && rankValue(group[0]) <= rankValue(target.cards[0])) continue
       for (const cards of subsets(group, size)) actions.push({ type: 'play', seat, cards })
     }
+    if (cut && group.length >= cut) for (const cards of subsets(group, cut)) actions.push({ type: 'play', seat, cards })
   }
   return actions
 }
@@ -172,22 +185,26 @@ function nextWhere(from: Seat, ok: (seat: Seat) => boolean): Seat {
 }
 
 /**
+ * PR-8, PR-18: the pile clears and every player may play again. The last player leads if they still have cards;
+ * otherwise the next player clockwise who still has cards (EC-12).
+ */
+function clearPile(round: RoundState, last: Seat, events: GameEvent[]) {
+  const leader = hasCards(round, last) ? last : nextWhere(last, seat => hasCards(round, seat))
+  round.pile = []
+  round.passed = [false, false, false, false]
+  round.turn = leader
+  events.push({ type: 'clear', leader })
+}
+
+/**
  * After a play or pass: clear the pile when every other player still in the round has passed (PR-8), otherwise
  * move to the next player clockwise who is still in the round and has not passed.
  */
 function advance(round: RoundState, actor: Seat, events: GameEvent[]) {
   const last = currentPlay(round)!
   const waiting = SEATS.filter(seat => seat !== last.seat && hasCards(round, seat) && !round.passed[seat])
-  if (waiting.length === 0) {
-    // EC-12: if the last player has finished, the next player clockwise who still has cards leads.
-    const leader = hasCards(round, last.seat) ? last.seat : nextWhere(last.seat, seat => hasCards(round, seat))
-    round.pile = []
-    round.passed = [false, false, false, false]
-    round.turn = leader
-    events.push({ type: 'clear', leader })
-  } else {
-    round.turn = nextWhere(actor, seat => waiting.includes(seat))
-  }
+  if (waiting.length === 0) clearPile(round, last.seat, events)
+  else round.turn = nextWhere(actor, seat => waiting.includes(seat))
 }
 
 /** PR-11, PR-12: the round ends when three players are out; the match ends after the format's last round. */
@@ -239,12 +256,13 @@ export function applyAction(previous: MatchState, action: Action): { state: Matc
     }
     case 'play': {
       const cards = sortCards(action.cards)
+      const cut = isCut(cards, currentPlay(round))
       round.hands[action.seat] = round.hands[action.seat].filter(card => !cards.includes(card))
       const play: Play = { seat: action.seat, cards }
       round.pile.push(play)
       round.played.push(play)
       round.actions++
-      events.push({ type: 'play', seat: action.seat, cards })
+      events.push(cut ? { type: 'play', seat: action.seat, cards, cut } : { type: 'play', seat: action.seat, cards })
       if (!hasCards(round, action.seat)) {
         round.finished.push(action.seat) // PR-10, EC-13: finishing on a 2 is allowed.
         events.push({ type: 'finish', seat: action.seat, place: round.finished.length })
@@ -253,7 +271,9 @@ export function applyAction(previous: MatchState, action: Action): { state: Matc
           break
         }
       }
-      advance(round, action.seat, events)
+      // PR-18: a special cut clears the pile at once; the cutter leads, or the next player with cards if they are out.
+      if (cut) clearPile(round, action.seat, events)
+      else advance(round, action.seat, events)
       break
     }
     case 'pass': {

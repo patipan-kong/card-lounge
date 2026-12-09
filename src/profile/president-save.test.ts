@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { nextInt } from '../core/rng'
 import { chooseAction } from '../games/president/ai'
 import { playerView, toAct } from '../games/president/rules'
+import type { GameEvent } from '../games/president/types'
+import type { Seat } from '../match/result'
 import { isValidPresidentState } from '../games/president/validate'
 import { newSavedMatch } from '../match/session'
 import { newPresidentMatch, presidentDriver } from '../match/president'
@@ -22,6 +24,16 @@ function reach(seed: number, ready: (state: PresidentMatch['state']) => boolean)
   while (match.state.phase !== 'matchOver' && !ready(match.state)) match = step(match)
   expect(ready(match.state)).toBe(true)
   return match
+}
+
+/** The first match from `seed` upward that reaches the state, so the test does not depend on one seed's AI play. */
+function reachAny(seed: number, ready: (state: PresidentMatch['state']) => boolean): PresidentMatch {
+  for (let s = seed; s < seed + 100; s++) {
+    let match = newPresidentMatch('quick', s).match
+    while (match.state.phase !== 'matchOver' && !ready(match.state)) match = step(match)
+    if (ready(match.state)) return match
+  }
+  throw new Error('no seed reached the state')
 }
 
 describe('President save and resume', () => {
@@ -102,7 +114,7 @@ describe('President save and resume', () => {
   })
 
   it.each([{ seed: 0, step: 1 }, { seed: 1, step: 3 }])('PR-13 validates every hand size after exchange step $step', ({ seed, step }) => {
-    const president = reach(seed, state => state.phase === 'exchange' && state.round.transfers.length === step && state.round.turn === 0)
+    const president = reachAny(seed, state => state.phase === 'exchange' && state.round.transfers.length === step && state.round.turn === 0)
     expect(reload({ president }).save.matches.president).toEqual(president)
 
     // The full deck is still present, but the human has no cards to return.
@@ -123,6 +135,51 @@ describe('President save and resume', () => {
     const parsed = reload({ president })
     expect(parsed.notice).toBe('matchDiscarded')
     expect(parsed.save.matches.president).toBeUndefined()
+  })
+
+  it('PR-18 resumes right after a special cut: the pile is clear, the cutter leads, and play continues identically', () => {
+    let cuts = 0
+    for (let seed = 0; cuts < 5 && seed < 200; seed++) {
+      let match = newPresidentMatch('quick', seed).match
+      while (match.state.phase !== 'matchOver') {
+        const state = match.state
+        const next = state.phase === 'roundOver' || toAct(state) === 0 ? { match: step(match), events: [] as GameEvent[] } : presidentDriver.aiStep(match)
+        match = next.match
+        const cut = next.events.find(event => event.type === 'play' && event.cut)
+        if (!cut || match.state.phase !== 'playing') continue
+        cuts++
+        expect(match.state.round.pile).toEqual([])
+        expect(match.state.round.passed).toEqual([false, false, false, false])
+        if (cut.type === 'play' && match.state.round.hands[cut.seat].length) expect(match.state.round.turn).toBe(cut.seat)
+        const resumed = reload({ president: match })
+        expect(resumed.notice).toBe('none')
+        expect(resumed.save.matches.president).toEqual(match)
+        let a = resumed.save.matches.president!, b = match
+        while (b.state.phase !== 'matchOver') { a = step(a); b = step(b) }
+        expect(a).toEqual(b)
+        break
+      }
+    }
+    expect(cuts).toBe(5)
+  })
+
+  it('PR-18 rejects a saved pile that still holds a special cut, since a cut always clears it', () => {
+    let match = newPresidentMatch('quick', 21).match
+    while (!(match.state.phase === 'playing' && match.state.round.pile.at(-1)?.cards.length === 1)) match = step(match)
+    const wrong = structuredClone(match)
+    const round = wrong.state.round
+    // Move three cards of one rank from a hand onto the pile as if they had cut the single without clearing it.
+    const seat = round.turn
+    const rank = '3456789TJQKA2'.split('').find(r => round.hands.flat().filter(card => card[0] === r).length >= 3 &&
+      round.hands[seat].some(card => card[0] === r))
+    expect(rank).toBeDefined()
+    const triple = round.hands.flat().filter(card => card[0] === rank).slice(0, 3)
+    round.hands = round.hands.map(hand => hand.filter(card => !triple.includes(card)))
+    round.pile.push({ seat, cards: triple })
+    round.played.push({ seat, cards: triple })
+    round.turn = ((seat + 1) % 4) as Seat
+    expect(reload({ president: match }).notice).toBe('none')
+    expect(reload({ president: wrong }).notice).toBe('matchDiscarded')
   })
 
   it('PR-6 rejects a pile where a play does not beat the one before', () => {
