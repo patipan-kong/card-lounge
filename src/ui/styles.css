@@ -89,10 +89,8 @@ h1, h2, p { margin: 0; }
   .title-screen { gap: 10px; }
   .game-tile p { margin: 2px 0 8px; font-size: 13px; }
 }
-/* Portrait phones: a resumable game shows its match instead of its description, so resumable tiles take less height. */
-@media (orientation: portrait) and (max-height: 960px) {
-  .game-tile:has(.resume) p { display: none; }
-  .game-tile:has(.resume) h2 { margin-bottom: 6px; }
+/* A resumable match matters more than the decorative cards when the window is not tall. */
+@media (max-height: 960px) {
   .title-screen:has(.resume) .title-cards { display: none; }
 }
 .tile-actions small { display: block; font-weight: 400; font-size: 13px; opacity: 0.85; }
@@ -255,7 +253,8 @@ h1, h2, p { margin: 0; }
 .exchange .cards { display: inline-flex; gap: 2px; }
 .exchange .card.tiny.back { border-width: 2px; }
 .exchange .count { color: var(--muted); font-size: 12px; }
-.hand .card.selected, .hand .card.selected:hover { transform: translateY(calc(var(--card-h) * -0.3)); box-shadow: 0 0 0 3px var(--accent), 0 6px 14px rgba(0, 0, 0, 0.6); z-index: 2; }
+/* A selected card rises but keeps its place in the fan, so the next card stays visible and tappable (review P2-02). */
+.hand .card.selected, .hand .card.selected:hover { transform: translateY(calc(var(--card-h) * -0.3)); box-shadow: 0 0 0 3px var(--accent), 0 6px 14px rgba(0, 0, 0, 0.6); }
 /* PR-18: ranks that can make a special cut carry a small scissors mark. */
 .hand .card.can-cut::after { content: '✂'; position: absolute; bottom: 4%; left: 6%; font-size: calc(var(--card-w) * 0.24); line-height: 1; color: #9a6b00; }
 .hand .card.can-counter::after { content: '▲'; position: absolute; bottom: 4%; left: 6%; font-size: calc(var(--card-w) * 0.22); line-height: 1; color: #b45309; }
@@ -300,12 +299,21 @@ h1, h2, p { margin: 0; }
   .game-tile { padding: 8px 12px; }
   .title-screen h1 { font-size: clamp(24px, 7vh, 40px); }
 }
-/* Short landscape: three game tiles side by side, so the settings below them stay on screen. */
-@media (max-height: 500px) and (orientation: landscape) {
-  .game-tiles { flex-wrap: nowrap; width: min(1100px, 100%); }
-  .game-tile { flex: 1 1 0; min-width: 0; max-width: none; padding: 6px 10px; }
-  .game-tile p { font-size: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-  .tile-actions { gap: 4px 8px; }
+/*
+ * Phones: compact game tiles in a 2 × 2 grid, so every game and the settings fit on one screen. The one-line description
+ * and the tile's How to play link give way; How to play stays on the format screen and in the table menu (spec §2).
+ */
+@media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
+  .game-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(760px, 100%); }
+  .game-tile { max-width: none; min-width: 0; padding: 8px 10px; }
+  .game-tile h2 { font-size: clamp(17px, 2.8vh, 22px); margin-bottom: 6px; }
+  .game-tile p, .tile-actions .link { display: none; }
+  .tile-actions { gap: 6px; }
+  .tile-actions button { padding-left: 0.8em; padding-right: 0.8em; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .tile-actions { flex-wrap: nowrap; }
+  .tile-actions .resume { flex: 1 1 auto; }
 }
 /* With every game resumable the picker can outgrow a short window: scroll inside the screen rather than hide the settings. */
 .title-screen { overflow-y: auto; justify-content: safe center; }
@@ -333,6 +341,25 @@ h1, h2, p { margin: 0; }
   .trick { --tw: calc(var(--card-w) * 0.66); }
   .hearts-center { gap: 2px; }
 }
+
+/* Hearts Deluxe: card values on scoring cards in the hand (HD-3), the scoring reference and the explained summary. */
+.header-actions { display: flex; gap: 6px; align-items: center; }
+.hand .card.hd-v::after {
+  content: var(--v); position: absolute; left: 4%; top: 50%; font-size: calc(var(--card-w) * 0.17); font-weight: 800; line-height: 1.1;
+  padding: 0 0.15em; border-radius: 4px; color: #fff; background: #b91c1c;
+}
+.hand .card.hd-v-JD::after { background: #15803d; }
+.hd-v-2H { --v: '-2'; } .hd-v-3H { --v: '-3'; } .hd-v-4H { --v: '-4'; } .hd-v-5H { --v: '-5'; } .hd-v-6H { --v: '-6'; }
+.hd-v-7H { --v: '-7'; } .hd-v-8H { --v: '-8'; } .hd-v-9H { --v: '-9'; } .hd-v-TH { --v: '-10'; } .hd-v-JH { --v: '-20'; }
+.hd-v-QH { --v: '-30'; } .hd-v-KH { --v: '-40'; } .hd-v-AH { --v: '-50'; } .hd-v-QS { --v: '-100'; } .hd-v-JD { --v: '+100'; }
+.trick-caption strong.gain { color: #86efac; }
+.deluxe-scoring .scores { width: 100%; }
+.deluxe-scoring td { padding: 4px 6px; text-align: left; }
+.deluxe-scoring td.num { text-align: right; white-space: nowrap; font-weight: 700; }
+.deluxe-scoring .note, .deluxe-summary .note { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.deluxe-summary .calc { font-weight: 600; color: #86efac; margin: -4px 0 6px; }
+.deluxe-summary .bonus-row { background: rgba(134, 239, 172, 0.14); }
+.deluxe-summary .scores th, .deluxe-summary .scores td { padding-left: 4px; padding-right: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
   .stock.can-draw .card { animation: none; }

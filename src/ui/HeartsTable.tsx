@@ -1,17 +1,20 @@
-// The Hearts table: one human (seat 0, bottom) against three AI characters. Everything shown for the human comes
-// from their PlayerView, so other hands and passes the human took no part in cannot leak into the UI.
+// The Hearts and Hearts Deluxe table: one human (seat 0, bottom) against three AI characters. Everything shown for the
+// human comes from their PlayerView, so other hands and passes the human took no part in cannot leak into the UI.
+// Hearts Deluxe differs only in what the scores mean: signed values, bonuses, a threshold and highest-wins.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type MouseEvent, type RefObject, type SetStateAction } from 'react'
 import { suitOf, type Card } from '../core/cards'
 import { suggestPass } from '../games/hearts/ai'
+import { suggestDeluxePass } from '../games/hearts/deluxe-ai'
 import { matchResult, playerView, sortHand } from '../games/hearts/rules'
-import { HANDS, type Action, type Format, type GameEvent, type PassView, type PlayerView, type Trick, type TrickPlay } from '../games/hearts/types'
-import { number, suitName, t, type Language } from '../i18n/i18n'
+import { capturedCards, deluxeValue, RULES, trickValue } from '../games/hearts/scoring'
+import type { Action, Format, GameEvent, PassView, PlayerView, Trick, TrickPlay, Variant } from '../games/hearts/types'
+import { number, signed, suitName, t, type Language } from '../i18n/i18n'
 import { heartsDriver } from '../match/hearts'
 import type { Seat } from '../match/result'
 import { touchInput } from '../platform/bridge'
 import type { HeartsMatch, Speed } from '../profile/save'
 import { Avatar, CardBack, CardFace } from './CardView'
-import { HowToPlay, Modal } from './Overlays'
+import { DeluxeScoring, HowToPlay, Modal } from './Overlays'
 import {
   animateFrom, flyBack, Hand, Opponent, reducedMotion, Results, seatAvatar, seatName, TableMenu, type Bubble, type Opponents,
 } from './TableParts'
@@ -32,21 +35,30 @@ interface HeartsTableProps {
 
 const directionName = (direction: PlayerView['direction']) => direction === 'none' ? '' : t(`he.direction.${direction}`)
 
+/** Scores as each game shows them: Hearts penalty points, Hearts Deluxe signed values. */
+const scoreText = (game: Variant) => game === 'hearts-deluxe' ? signed : number
+
 /** The short status under a seat's name: ready while passing, then the points taken this hand. */
 function seatStatus(view: PlayerView, seat: Seat): string | undefined {
   if (view.phase === 'passing') return view.chosen[seat] ? t('he.status.chosen') : undefined
-  return view.taken[seat] > 0 ? t('he.status.taken', { points: number(view.taken[seat]) }) : undefined
+  return view.taken[seat] !== 0 ? t('he.status.taken', { points: scoreText(view.game)(view.taken[seat]) }) : undefined
 }
+
+/** HD-3: Hearts Deluxe marks each scoring card in the hand with its value (styles.css, .hd-v). */
+const valueClass = (card: Card) => deluxeValue(card) !== 0 ? `hd-v hd-v-${card}` : ''
 
 export function HeartsTable(props: HeartsTableProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [howTo, setHowTo] = useState(false)
+  const [scoring, setScoring] = useState(false)
   const [showResults, setShowResults] = useState(false)
   const [selected, setSelected] = useState<Card[]>([])
-  const paused = props.externalPause || menuOpen || howTo
+  const paused = props.externalPause || menuOpen || howTo || scoring
   const { match, batch, act, speedUp, hurrying } = useMatch(props.initial, heartsDriver, { speed: props.speed, paused, onChange: props.onChange })
   const state = match.state
   const view = useMemo(() => playerView(state, 0), [state])
+  const deluxe = state.game === 'hearts-deluxe'
+  const formatScore = scoreText(state.game)
   const opponents = match.opponents as Opponents
   const myTurn = (view.phase === 'passing' || view.phase === 'playing') && view.turn === 0
   const passing = myTurn && view.phase === 'passing'
@@ -56,7 +68,7 @@ export function HeartsTable(props: HeartsTableProps) {
   const handRef = useRef<HTMLDivElement>(null)
   const lastClick = useRef<DOMRect | null>(null)
   const [bubbles, setBubbles] = useState<Bubble[]>([])
-  useAnimations(batch, { anchors, centerRef, handRef, lastClick, speed: props.speed, setBubbles })
+  useAnimations(batch, { anchors, centerRef, handRef, lastClick, speed: props.speed, setBubbles, formatScore })
 
   // HE-3 / EC-24: every turn and every hand starts with nothing selected; passing cards are never preselected.
   useEffect(() => { setSelected([]) }, [view.turn, view.phase, view.handNumber, view.tricks.length, view.trick?.plays.length])
@@ -117,13 +129,18 @@ export function HeartsTable(props: HeartsTableProps) {
   return (
     <div className={`table hearts ${myTurn ? 'my-turn' : ''}`} onClick={() => { if (aiActing) speedUp() }}>
       <header className="table-header">
-        <span className="round-label">{t(`format.${match.format}`)} · {view.totalHands === null
-          ? t('he.table.handClassic', { hand: view.handNumber }) : t('he.table.hand', { hand: view.handNumber, total: view.totalHands })}</span>
-        <button type="button" className="menu-button" onClick={event => { event.stopPropagation(); setMenuOpen(true) }}>☰ {t('table.menu')}</button>
+        {/* Hearts Deluxe: the threshold names the format, and the shorter label fits short landscape screens. */}
+        <span className="round-label">{deluxe ? t('hd.table.hand', { hand: view.handNumber, target: signed(view.target!) })
+          : `${t(`format.${match.format}`)} · ${view.totalHands === null
+            ? t('he.table.handClassic', { hand: view.handNumber }) : t('he.table.hand', { hand: view.handNumber, total: view.totalHands })}`}</span>
+        <span className="header-actions">
+          {deluxe && <button type="button" className="menu-button scoring-button" onClick={event => { event.stopPropagation(); setScoring(true) }}>{t('hd.table.scoring')}</button>}
+          <button type="button" className="menu-button" onClick={event => { event.stopPropagation(); setMenuOpen(true) }}>☰ {t('table.menu')}</button>
+        </span>
       </header>
 
       {([2, 1, 3] as Seat[]).map(seat => (
-        <Opponent key={seat} seat={seat} opponents={opponents} handSize={view.handSizes[seat]} score={view.scores[seat]}
+        <Opponent key={seat} seat={seat} opponents={opponents} handSize={view.handSizes[seat]} score={view.scores[seat]} formatScore={formatScore}
           active={aiActing && view.turn === seat} bubble={bubbles[seat]} status={seatStatus(view, seat)}
           anchor={element => { anchors.current[seat] = element }} />
       ))}
@@ -131,7 +148,7 @@ export function HeartsTable(props: HeartsTableProps) {
       <div className="center hearts-center" ref={centerRef} aria-live="polite">
         {view.phase === 'passing' ? <PassingInfo view={view} opponents={opponents} />
           : showPasses ? <PassPanel passes={view.passes} direction={view.direction} opponents={opponents} />
-            : <TrickView plays={plays.length ? plays : lastTrick?.plays ?? []} winner={plays.length ? null : lastTrick} opponents={opponents} />}
+            : <TrickView game={state.game} plays={plays.length ? plays : lastTrick?.plays ?? []} winner={plays.length ? null : lastTrick} opponents={opponents} />}
         {(view.phase === 'playing' || view.phase === 'handOver') && (
           <span className={`hearts-chip ${view.heartsBroken ? 'broken' : ''}`}>{view.heartsBroken ? t('he.hearts.broken') : t('he.hearts.unbroken')}</span>
         )}
@@ -144,7 +161,7 @@ export function HeartsTable(props: HeartsTableProps) {
             <span className="prompt-actions">
               {passing ? (
                 <>
-                  <button type="button" disabled={paused} onClick={event => { event.stopPropagation(); setSelected(suggestPass(view)) }}>{t('he.action.suggest')}</button>
+                  <button type="button" disabled={paused} onClick={event => { event.stopPropagation(); setSelected(deluxe ? suggestDeluxePass(view) : suggestPass(view)) }}>{t('he.action.suggest')}</button>
                   <button type="button" className="primary" disabled={paused || selected.length !== 3} onClick={event => { event.stopPropagation(); confirmPass() }}>{t('he.action.pass')}</button>
                 </>
               ) : (
@@ -156,20 +173,22 @@ export function HeartsTable(props: HeartsTableProps) {
         <div className="my-info" ref={element => { anchors.current[0] = element }}>
           <Avatar id="you" />
           <span className="name">{t('table.you')}</span>
-          <span className="points">{t('table.points', { points: number(view.scores[0]) })}</span>
+          <span className="points">{t('table.points', { points: formatScore(view.scores[0]) })}</span>
           {seatStatus(view, 0) && <span className="status">{seatStatus(view, 0)}</span>}
           {bubbles[0] && <span key={bubbles[0].key} className="bubble">{bubbles[0].text}</span>}
         </div>
         <Hand cards={hand} playable={playable} selected={shownSelection} myTurn={myTurn} blocked={paused}
-          onCard={onCard} handRef={handRef} classFor={card => received.has(card) && view.tricks.length === 0 ? 'received' : ''} />
+          onCard={onCard} handRef={handRef}
+          classFor={card => `${received.has(card) && view.tricks.length === 0 ? 'received' : ''} ${deluxe ? valueClass(card) : ''}`.trim()} />
       </div>
 
       {(view.phase === 'handOver' || view.phase === 'matchOver') && !showResults && (
-        <HandSummary match={match} paused={paused}
+        <HandSummary match={match} paused={paused} onScoring={() => setScoring(true)}
           onNext={() => view.phase === 'matchOver' ? setShowResults(true) : act({ type: 'nextHand' })} />
       )}
       {showResults && result && (
-        <Results opponents={opponents} scores={state.scores} placements={result.placements} note={t('results.lowestWinsHearts')}
+        <Results opponents={opponents} scores={state.scores} placements={result.placements} formatScore={formatScore}
+          note={deluxe ? t('results.highestWinsDeluxe') : t('results.lowestWinsHearts')}
           paused={paused} onPlayAgain={() => props.onPlayAgain(match.format)} onMenu={props.onFinish} />
       )}
 
@@ -177,14 +196,20 @@ export function HeartsTable(props: HeartsTableProps) {
         <TableMenu speed={props.speed} language={props.language} onSpeed={props.onSpeed} onLanguage={props.onLanguage}
           onHowTo={() => { setMenuOpen(false); setHowTo(true) }} onLeave={props.onLeave} onClose={() => setMenuOpen(false)} />
       )}
-      {howTo && <HowToPlay game="hearts" onClose={() => setHowTo(false)} />}
+      {howTo && <HowToPlay game={state.game} onClose={() => setHowTo(false)} />}
+      {scoring && (
+        <Modal title={t('hd.table.scoringTitle')} onClose={() => setScoring(false)}>
+          <DeluxeScoring />
+          <div className="modal-actions"><button type="button" className="primary" onClick={() => setScoring(false)}>{t('common.ok')}</button></div>
+        </Modal>
+      )}
     </div>
   )
 }
 
 /** The current trick, each card in front of the seat that played it; a completed trick marks its winner. */
-function TrickView({ plays, winner, opponents }: { plays: TrickPlay[]; winner: Trick | null; opponents: Opponents }) {
-  const points = winner ? winner.plays.reduce((sum, play) => sum + (play.card === 'QS' ? 13 : suitOf(play.card) === 'H' ? 1 : 0), 0) : 0
+function TrickView({ game, plays, winner, opponents }: { game: Variant; plays: TrickPlay[]; winner: Trick | null; opponents: Opponents }) {
+  const points = winner ? trickValue(game, winner.plays) : 0
   return (
     <div className="trick-area">
       <div className="trick">
@@ -197,7 +222,7 @@ function TrickView({ plays, winner, opponents }: { plays: TrickPlay[]; winner: T
       {winner && (
         <span className="trick-caption">
           {winner.winner === 0 ? t('he.trick.youTake') : t('he.trick.takes', { name: seatName(opponents, winner.winner) })}
-          {points > 0 && <strong> {t('he.trick.points', { points })}</strong>}
+          {points !== 0 && <strong className={points > 0 && game === 'hearts-deluxe' ? 'gain' : ''}> {game === 'hearts-deluxe' ? signed(points) : t('he.trick.points', { points })}</strong>}
         </span>
       )}
     </div>
@@ -236,11 +261,12 @@ function PassPanel({ passes, direction, opponents }: { passes: PassView[]; direc
   )
 }
 
-function HandSummary({ match, paused, onNext }: { match: HeartsMatch; paused: boolean; onNext: () => void }) {
+function HandSummary({ match, paused, onNext, onScoring }: { match: HeartsMatch; paused: boolean; onNext: () => void; onScoring: () => void }) {
+  if (match.state.game === 'hearts-deluxe') return <DeluxeSummary match={match} paused={paused} onNext={onNext} onScoring={onScoring} />
   const state = match.state
   const end = state.round.end!
   const opponents = match.opponents as Opponents
-  const total = HANDS[state.format]
+  const total = RULES.hearts.totalHands(state.format)
   const queen = state.round.tricks.find(trick => trick.plays.some(play => play.card === 'QS'))!.winner
   const headline = end.moon !== null
     ? (end.moon === 0 ? t('he.summary.youMoon') : t('he.summary.moon', { name: seatName(opponents, end.moon) }))
@@ -270,6 +296,67 @@ function HandSummary({ match, paused, onNext }: { match: HeartsMatch; paused: bo
   )
 }
 
+/**
+ * The Hearts Deluxe hand summary explains the score: the hearts, QS and JD each seat took, and how a bonus
+ * reverses the penalties (HD-4). Standings are highest first.
+ */
+function DeluxeSummary({ match, paused, onNext, onScoring }: { match: HeartsMatch; paused: boolean; onNext: () => void; onScoring: () => void }) {
+  const state = match.state
+  const end = state.round.end!
+  const opponents = match.opponents as Opponents
+  const captured = capturedCards(state.round.tricks)
+  const holder = (card: Card) => SEATS_ORDER.find(seat => captured[seat].includes(card))!
+  const heartsOf = (seat: Seat) => captured[seat].filter(card => suitOf(card) === 'H').reduce((sum, card) => sum + deluxeValue(card), 0)
+  const specialOf = (seat: Seat) => captured[seat].filter(card => card === 'QS' || card === 'JD').reduce((sum, card) => sum + deluxeValue(card), 0)
+  const bonusSeat = end.moon
+  const name = (seat: Seat) => seat === 0 ? t('table.you') : seatName(opponents, seat)
+  let headline: string
+  let calc: string | null = null
+  if (bonusSeat !== null && end.bonus) {
+    const bonus = t(`hd.bonus.${end.bonus}`)
+    headline = bonusSeat === 0 ? t('hd.summary.youBonus', { bonus }) : t('hd.summary.bonus', { name: name(bonusSeat), bonus })
+    const parts = [t('hd.summary.calcHearts', { from: signed(-194), to: signed(194) })]
+    if (captured[bonusSeat].includes('QS')) parts.push(t('hd.summary.calcQueen', { from: signed(-100), to: signed(100) }))
+    if (captured[bonusSeat].includes('JD')) parts.push(t('hd.summary.calcJack', { value: signed(100) }))
+    calc = `${name(bonusSeat)}: ${parts.join(' · ')} = ${signed(end.points[bonusSeat])}`
+  } else {
+    headline = t('hd.summary.cards', { jack: name(holder('JD')), queen: name(holder('QS')) })
+  }
+  const order = ([0, 1, 2, 3] as Seat[]).sort((a, b) => state.scores[b] - state.scores[a] || a - b)
+  return (
+    <Modal title={t('he.summary.titleClassic', { hand: state.round.number })} className="summary deluxe-summary">
+      <p className="headline">{headline}</p>
+      {calc && <p className="calc">{calc}</p>}
+      <table className="scores">
+        <thead><tr><th /><th>{t('hd.summary.hearts')}</th><th>{t('hd.summary.special')}</th><th>{t('he.summary.hand')}</th><th>{t('summary.total')}</th></tr></thead>
+        <tbody>
+          {order.map(seat => {
+            const bonus = seat === bonusSeat
+            const hearts = bonus ? 194 : heartsOf(seat)
+            const special = bonus && captured[seat].includes('QS') ? specialOf(seat) + 200 : specialOf(seat)
+            return (
+              <tr key={seat} className={`${seat === 0 ? 'me-row' : ''} ${bonus ? 'bonus-row' : ''}`}>
+                <td className="who-cell"><Avatar id={seatAvatar(opponents, seat)} /> {seatName(opponents, seat)}</td>
+                <td className="num">{signed(hearts)}</td>
+                <td className="num">{signed(special)}</td>
+                <td className="num">{signed(end.points[seat])}</td>
+                <td className="num total">{signed(state.scores[seat])}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <p className="note">{t('hd.summary.threshold', { target: signed(RULES['hearts-deluxe'].target(state.format)!) })}</p>
+      <div className="modal-actions">
+        <button type="button" disabled={paused} onClick={onScoring}>{t('hd.table.scoring')}</button>
+        <button type="button" className="primary" disabled={paused} onClick={onNext}>{state.phase === 'matchOver' ? t('summary.results') : t('he.summary.next')}</button>
+      </div>
+    </Modal>
+  )
+}
+
+const SEATS_ORDER: readonly Seat[] = [0, 1, 2, 3]
+
 /** Card movement with the Web Animations API, and the short action bubbles over each seat. */
 function useAnimations(batch: EventBatch<GameEvent>, refs: {
   anchors: RefObject<(HTMLElement | null)[]>
@@ -278,6 +365,7 @@ function useAnimations(batch: EventBatch<GameEvent>, refs: {
   lastClick: RefObject<DOMRect | null>
   speed: Speed
   setBubbles: Dispatch<SetStateAction<Bubble[]>>
+  formatScore: (score: number) => string
 }) {
   useLayoutEffect(() => {
     if (batch.events.length === 0) return
@@ -298,8 +386,8 @@ function useAnimations(batch: EventBatch<GameEvent>, refs: {
         bubble(event.seat, t('bubble.he.passed'))
       } else if (event.type === 'heartsBroken') {
         bubble(event.seat, t('bubble.he.broken'))
-      } else if (event.type === 'trick' && event.points > 0) {
-        bubble(event.trick.winner, t('bubble.he.takes', { points: event.points }))
+      } else if (event.type === 'trick' && event.points !== 0) {
+        bubble(event.trick.winner, t('bubble.he.takes', { points: refs.formatScore(event.points) }))
       } else if (event.type === 'passed') {
         const { from, to, cards } = event.move
         const fromRect = from === 0 ? rect(refs.handRef.current) : rect(refs.anchors.current[from])

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { SUITS, type Suit } from '../core/cards'
 import type { MessageId } from '../i18n/en'
-import { t, suitName } from '../i18n/i18n'
+import { signed, t, suitName } from '../i18n/i18n'
 import type { GameId } from '../profile/save'
 import { isRed, SUIT_SYMBOL } from './CardView'
 
@@ -42,6 +42,7 @@ const HOW_TO: Record<GameId, readonly MessageId[]> = {
   'crazy-eights': ['howto.1', 'howto.2', 'howto.3', 'howto.4', 'howto.5'],
   president: ['howto.pr.1', 'howto.pr.2', 'howto.pr.3', 'howto.pr.cut', 'howto.pr.4', 'howto.pr.5', 'howto.pr.6'],
   hearts: ['howto.he.1', 'howto.he.2', 'howto.he.3', 'howto.he.4', 'howto.he.5', 'howto.he.6'],
+  'hearts-deluxe': ['howto.hd.1', 'howto.hd.2', 'howto.hd.3', 'howto.hd.4', 'howto.hd.5'],
 }
 
 export function HowToPlay({ game, onClose }: { game: GameId; onClose: () => void }) {
@@ -50,6 +51,7 @@ export function HowToPlay({ game, onClose }: { game: GameId; onClose: () => void
       <ol className="howto">
         {HOW_TO[game].map(id => <li key={id}>{t(id)}</li>)}
       </ol>
+      {game === 'hearts-deluxe' && <DeluxeScoring />}
       <div className="modal-actions"><button type="button" className="primary" onClick={onClose}>{t('common.ok')}</button></div>
     </Modal>
   )
@@ -89,7 +91,30 @@ export function SuitPicker({ suggested, onPick, onCancel }: { suggested: Suit; o
   )
 }
 
-export const GAME_NAME: Record<GameId, MessageId> = { 'crazy-eights': 'game.crazyEights', president: 'game.president', hearts: 'game.hearts' }
+export const GAME_NAME: Record<GameId, MessageId> = {
+  'crazy-eights': 'game.crazyEights', president: 'game.president', hearts: 'game.hearts', 'hearts-deluxe': 'game.heartsDeluxe',
+}
+
+/** HD-3, HD-4: the Hearts Deluxe card values and bonuses, for How to Play and the table's scoring reference. */
+export function DeluxeScoring() {
+  const rows: [string, string][] = [
+    [t('hd.ref.lowHearts'), `${signed(-2)} … ${signed(-10)}`],
+    ['J♥ · Q♥ · K♥ · A♥', [-20, -30, -40, -50].map(signed).join(' · ')],
+    ['Q♠', signed(-100)],
+    ['J♦', signed(100)],
+    [`${t('hd.bonus.allHearts')}: ${t('hd.ref.allHearts')}`, signed(194)],
+    [`${t('hd.bonus.moon')}: ${t('hd.ref.moon')}`, signed(294)],
+    [`${t('hd.bonus.grandSlam')}: ${t('hd.ref.grandSlam')}`, signed(394)],
+  ]
+  return (
+    <div className="deluxe-scoring">
+      <table className="scores">
+        <tbody>{rows.map(([label, value]) => <tr key={label}><td>{label}</td><td className="num">{value}</td></tr>)}</tbody>
+      </table>
+      <p className="note">{t('hd.ref.note')}</p>
+    </div>
+  )
+}
 
 /** Two-option segmented control used for language and AI speed. */
 export function Segmented<T extends string>({ label, value, options, onChange }: {

@@ -28,6 +28,8 @@ export const suitName = (suit: Suit) => t(`suit.${suit}`)
 export const rankName = (rank: Rank) => t(`rank.${rank}`)
 export const cardName = (card: Card) => t('card.name', { rank: rankName(rankOf(card)), suit: suitName(suitOf(card)) })
 export const number = (value: number) => value.toLocaleString(active === 'th' ? 'th-TH' : 'en-US')
+/** A signed score (Hearts Deluxe): "+100", "-30", "0". */
+export const signed = (value: number) => value > 0 ? `+${number(value)}` : number(value)
 
 /**
  * First launch: the saved setting, else the platform language (SDK required step 3), else the browser's.

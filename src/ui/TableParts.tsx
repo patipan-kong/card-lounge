@@ -18,9 +18,11 @@ export function seatName(opponents: Opponents, seat: Seat) {
 export const seatAvatar = (opponents: Opponents, seat: Seat) => seat === 0 ? 'you' as const : opponents[seat - 1]
 
 /** An AI seat: name, avatar, score, face-down hand. `status` is a short game-specific line (role, passed, out). */
-export function Opponent({ seat, opponents, handSize, active, score, bubble, anchor, status, className = '' }: {
+export function Opponent({ seat, opponents, handSize, active, score, bubble, anchor, status, className = '', formatScore = number }: {
   seat: Seat; opponents: Opponents; handSize: number; active: boolean; score: number
   bubble?: Bubble; anchor: (element: HTMLElement | null) => void; status?: ReactNode; className?: string
+  /** Hearts Deluxe shows signed scores. */
+  formatScore?: (score: number) => string
 }) {
   const id = opponents[seat - 1]
   const shown = Math.min(handSize, 8)
@@ -29,7 +31,7 @@ export function Opponent({ seat, opponents, handSize, active, score, bubble, anc
       <div className="who">
         <Avatar id={id} />
         <span className="name">{characterName(id)}</span>
-        <span className="points">{t('table.points', { points: number(score) })}</span>
+        <span className="points">{t('table.points', { points: formatScore(score) })}</span>
         {bubble && <span key={bubble.key} className="bubble">{bubble.text}</span>}
       </div>
       {status && <span className="seat-status">{status}</span>}
@@ -104,9 +106,9 @@ export function TableMenu({ speed, language, onSpeed, onLanguage, onHowTo, onLea
 }
 
 /** Match results: placements (ties shared), totals and the game's winning rule. */
-export function Results({ opponents, scores, placements, note, paused, onPlayAgain, onMenu }: {
+export function Results({ opponents, scores, placements, note, paused, onPlayAgain, onMenu, formatScore = number }: {
   opponents: Opponents; scores: number[]; placements: number[]; note: string; paused: boolean
-  onPlayAgain: () => void; onMenu: () => void
+  onPlayAgain: () => void; onMenu: () => void; formatScore?: (score: number) => string
 }) {
   const mine = placements[0]
   const sharedWin = mine === 1 && placements.filter(place => place === 1).length > 1
@@ -125,7 +127,7 @@ export function Results({ opponents, scores, placements, note, paused, onPlayAga
               <Avatar id={seatAvatar(opponents, seat)} />
               <span className="name">{seatName(opponents, seat)}</span>
               {tied && <span className="tie">{t('results.tie')}</span>}
-              <span className="num">{t('table.points', { points: number(scores[seat]) })}</span>
+              <span className="num">{t('table.points', { points: formatScore(scores[seat]) })}</span>
             </li>
           )
         })}
