@@ -252,6 +252,8 @@ h1, h2, p { margin: 0; }
 .hand .card.selected, .hand .card.selected:hover { transform: translateY(calc(var(--card-h) * -0.3)); box-shadow: 0 0 0 3px var(--accent), 0 6px 14px rgba(0, 0, 0, 0.6); z-index: 2; }
 /* PR-18: ranks that can make a special cut carry a small scissors mark. */
 .hand .card.can-cut::after { content: '✂'; position: absolute; bottom: 4%; left: 6%; font-size: calc(var(--card-w) * 0.24); line-height: 1; color: #9a6b00; }
+.hand .card.can-counter::after { content: '▲'; position: absolute; bottom: 4%; left: 6%; font-size: calc(var(--card-w) * 0.22); line-height: 1; color: #b45309; }
+.pile-type { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.45); color: #fde68a; font-size: 0.85em; font-weight: 700; border: 1px solid #f59e0b; }
 .app button.cut:not(.card) { background: #f59e0b; color: #2a1400; border-color: #f59e0b; font-weight: 700; }
 .pile-play.cut .card { animation: cut-flash 0.7s ease-out; box-shadow: 0 0 0 3px #f59e0b, 0 0 16px rgba(245, 158, 11, 0.8); }
 .pile-by.cut { background: #f59e0b; color: #2a1400; white-space: normal; text-align: center; max-width: 90vw; }

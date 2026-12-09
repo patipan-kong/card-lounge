@@ -86,8 +86,9 @@ export function PresidentTable(props: PresidentTableProps) {
   const altCut = legalPlay && !selectedCut && cutRanks.has(rankOf(legalPlay.cards[0]))
     ? plays.find(action => cardsKey(action.cards) === cardsKey(withRank(legalPlay.cards[0], cutSize(target))))
     : undefined
-  // The cut just made, shown on the cleared pile until the next play.
-  const lastCut = batch.events.find((event): event is Extract<GameEvent, { type: 'play' }> => event.type === 'play' && !!event.cut)
+  // PR-18 (V0.2.2): a cut stays on the pile. While it is there, a higher triple or four answers it.
+  const cutOnPile = pileHasCut(view.pile)
+  const counterRanks = cutOnPile ? normalRanks : new Set<string>()
   const received = new Set(view.transfers.filter(move => move.to === 0).flatMap(move => move.cards ?? []))
 
   // EC-14: with no legal play, the game passes for the human after a short visible pause.
@@ -140,6 +141,7 @@ export function PresidentTable(props: PresidentTableProps) {
     if (out >= 0) prompt = t('pr.prompt.out', { place: placeName(out + 1) })
     else if (!myTurn) prompt = t('prompt.waiting', { name: seatName(opponents, view.turn) })
     else if (onlyPass) prompt = t('pr.prompt.autoPass')
+    else if (target && cutOnPile && counterRanks.size) prompt = t(`pr.prompt.counter.${target.cards.length}` as 'pr.prompt.counter.3')
     else if (target && cutRanks.size) prompt = t(`pr.prompt.followCut.${target.cards.length}` as 'pr.prompt.followCut.1')
     else if (target) prompt = t(`pr.prompt.follow.${target.cards.length}` as 'pr.prompt.follow.1')
     else prompt = t('pr.prompt.lead')
@@ -167,7 +169,6 @@ export function PresidentTable(props: PresidentTableProps) {
         <div className="pile" ref={pileRef} aria-live="polite">
           {showExchange ? <ExchangePanel transfers={view.transfers} opponents={opponents} />
             : target ? <PileView pile={view.pile} opponents={opponents} />
-              : lastCut && view.phase === 'playing' ? <CutView play={lastCut} opponents={opponents} />
               : view.phase === 'playing' && <p className="pile-lead">{view.turn === 0 ? t('pr.pile.yourLead') : t('pr.pile.lead', { name: seatName(opponents, view.turn) })}</p>}
         </div>
       </div>
@@ -193,7 +194,7 @@ export function PresidentTable(props: PresidentTableProps) {
           {bubbles[0] && <span key={bubbles[0].key} className="bubble">{bubbles[0].text}</span>}
         </div>
         <Hand cards={hand} playable={playable} selected={new Set(selected)} myTurn={myTurn} blocked={paused || onlyPass}
-          onCard={onCard} handRef={handRef} classFor={card => [received.has(card) && view.played.length === 0 ? 'received' : '', myTurn && cutRanks.has(rankOf(card)) ? 'can-cut' : ''].join(' ').trim()} />
+          onCard={onCard} handRef={handRef} classFor={card => [received.has(card) && view.played.length === 0 ? 'received' : '', myTurn && cutRanks.has(rankOf(card)) ? 'can-cut' : '', myTurn && counterRanks.has(rankOf(card)) ? 'can-counter' : ''].join(' ').trim()} />
       </div>
 
       {(view.phase === 'roundOver' || view.phase === 'matchOver') && !showResults && (
@@ -215,9 +216,16 @@ export function PresidentTable(props: PresidentTableProps) {
 }
 
 /** The current pile: the combination to beat on top, the one it beat peeking out beneath. */
+/** PR-18 (V0.2.2): the pile holds a special cut, so it is now a triple or four pile that only a higher one beats. */
+const pileHasCut = (pile: PlayerView['pile']) => pile.some((play, i) => i > 0 && isCut(play.cards, pile[i - 1]))
+
 function PileView({ pile, opponents }: { pile: PlayerView['pile']; opponents: Opponents }) {
   const top = pile[pile.length - 1]
   const under = pile.length > 1 ? pile[pile.length - 2] : null
+  // The top play is the cut itself, or a higher triple or four answering one.
+  const cut = !!under && isCut(top.cards, under)
+  const counter = !cut && pileHasCut(pile)
+  const name = seatName(opponents, top.seat)
   return (
     <>
       {under && (
@@ -225,22 +233,13 @@ function PileView({ pile, opponents }: { pile: PlayerView['pile']; opponents: Op
           {under.cards.map(card => <CardFace key={card} card={card} />)}
         </div>
       )}
-      <div className="pile-play top" key={cardsKey(top.cards)}>
+      <div className={cut ? 'pile-play top cut' : 'pile-play top'} key={cardsKey(top.cards)}>
         {top.cards.map(card => <CardFace key={card} card={card} />)}
       </div>
-      <span className="pile-by">{seatName(opponents, top.seat)}</span>
-    </>
-  )
-}
-
-/** PR-18: the cut that just cleared the pile, so everyone sees what happened before the next lead. */
-function CutView({ play, opponents }: { play: Extract<GameEvent, { type: 'play' }>; opponents: Opponents }) {
-  return (
-    <>
-      <div className="pile-play top cut" key={cardsKey(play.cards)}>
-        {play.cards.map(card => <CardFace key={card} card={card} />)}
-      </div>
-      <span className="pile-by cut">✂ {play.seat === 0 ? t('pr.pile.cutYou') : t('pr.pile.cut', { name: seatName(opponents, play.seat) })}</span>
+      {cut ? <span className="pile-by cut">✂ {top.seat === 0 ? t('pr.pile.cutYou') : t('pr.pile.cut', { name })}</span>
+        : counter ? <span className="pile-by cut">{top.seat === 0 ? t('pr.pile.counterYou') : t('pr.pile.counter', { name })}</span>
+        : <span className="pile-by">{name}</span>}
+      {(cut || counter) && <span className="pile-type">{t(`pr.pile.type.${top.cards.length}` as 'pr.pile.type.3')}</span>}
     </>
   )
 }
@@ -326,7 +325,7 @@ function useAnimations(batch: EventBatch<GameEvent>, refs: {
       } else if (event.type === 'finish') {
         bubble(event.seat, t('bubble.pr.out', { place: placeName(event.place) }))
       } else if (event.type === 'clear') {
-        // After a cut the cutter's own bubble says "Cut!"; only a different leader gets "Leads".
+        // When a cut and a clear land in one batch, the cutter's own bubble keeps "Cut!"; only a different leader gets "Leads".
         const cut = batch.events.find(other => other.type === 'play' && other.cut)
         if (!cut || cut.type !== 'play' || cut.seat !== event.leader) bubble(event.leader, t('bubble.pr.leads'))
       } else if (event.type === 'exchange') {
