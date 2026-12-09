@@ -64,9 +64,36 @@ describe('President AI heuristics', () => {
   })
 
   it('with two groups left, takes the pile with an unbeatable group first', () => {
-    // All other 2s are gone, so the 2 cannot be beaten; then the 4 goes out.
-    const played: Play[] = [{ seat: 0, cards: ['2C'] }, { seat: 2, cards: ['2D'] }, { seat: 3, cards: ['2H'] }]
-    expect(cardsOf(chooseAction(view(['4C', '2S'], [], { played }), 0).action)).toEqual(['2S'])
+    // All other 2s are gone, but anyone could still hold three of a kind to cut the lone 2 (PR-18): lead the 4.
+    const twos: Play[] = [{ seat: 0, cards: ['2C'] }, { seat: 2, cards: ['2D'] }, { seat: 3, cards: ['2H'] }]
+    expect(cardsOf(chooseAction(view(['4C', '2S'], [], { played: twos }), 0).action)).toEqual(['4C'])
+    // With two of every rank gone as well, nobody can hold a triple: the 2 wins the pile, then the 4 goes out.
+    const pairs: Play[] = [...'3456789TJQKA'].map(rank => ({ seat: 2 as Seat, cards: rank === '4' ? ['4D', '4H'] : [`${rank}C`, `${rank}D`] as Card[] }))
+    expect(cardsOf(chooseAction(view(['4C', '2S'], [], { played: [...twos, ...pairs] }), 0).action)).toEqual(['2S'])
+  })
+
+  it('PR-18 goes out with a special cut, or cuts and then leads its last group', () => {
+    expect(cardsOf(chooseAction(view(['6C', '6D', '6H'], [{ seat: 0, cards: ['2S'] }]), 0).action)).toEqual(['6C', '6D', '6H'])
+    expect(cardsOf(chooseAction(view(['6C', '6D', '6H', '9S', '9D'], [{ seat: 0, cards: ['KS'] }]), 0).action)).toEqual(['6C', '6D', '6H'])
+    const four: Card[] = ['8C', '8D', '8H', '8S', 'JC']
+    expect(cardsOf(chooseAction(view(four, [{ seat: 0, cards: ['AC', 'AD'] }]), 0).action)).toEqual(four.slice(0, 4))
+  })
+
+  it('PR-18 keeps a triple when a normal follow will do', () => {
+    const hand: Card[] = ['8C', '8D', '8H', '9S', '3C', '4D', 'JH', 'QS', 'KC']
+    expect(cardsOf(chooseAction(view(hand, [{ seat: 0, cards: ['5S'] }]), 0).action)).toEqual(['9S'])
+  })
+
+  it('PR-18 with no normal follow, cuts with a low triple but keeps a high one unless an opponent is about to go out', () => {
+    const hand: Card[] = ['5C', '5D', '5H', '3C', '4D', '6H', '7S', '9C', 'TD']
+    expect(cardsOf(chooseAction(view(hand, [{ seat: 0, cards: ['2S'] }]), 0).action)).toEqual(['5C', '5D', '5H'])
+    const high: Card[] = ['QC', 'QD', 'QH', '3C', '4D', '6H', '7S', '9C', 'TD']
+    expect(chooseAction(view(high, [{ seat: 0, cards: ['KS'] }]), 0).action.type).toBe('pass')
+    expect(cardsOf(chooseAction(view(high, [{ seat: 0, cards: ['KS'] }], { handSizes: [2, 9, 10, 10] }), 0).action)).toEqual(['QC', 'QD', 'QH'])
+  })
+
+  it('PR-18 leads other groups before its triples', () => {
+    expect(cardsOf(chooseAction(view(['4C', '4D', '4H', '9S', 'KD']), 0).action)).toEqual(['9S'])
   })
 
   it('follows with the lowest card that beats without breaking a pair', () => {

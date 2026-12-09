@@ -2,7 +2,7 @@
 // boundary). One strength: competent and believable, not optimal. Must not import MatchState.
 import { rankOf, type Card, type Rank } from '../../core/cards'
 import { nextInt } from '../../core/rng'
-import { groupByRank, RANK_ORDER, rankValue } from './rules'
+import { cutSize, groupByRank, RANK_ORDER, rankValue } from './rules'
 import type { Action, Play, PlayerView } from './types'
 
 type Choice = { action: Action; rng: number }
@@ -17,10 +17,16 @@ function unseenByRank(view: PlayerView): Map<Rank, number> {
   return counts
 }
 
-/** Nobody else can hold a higher combination of this size, so the play wins the pile. */
+/** Nobody else can hold a higher combination of this size, or a special cut against it (PR-18), so it wins the pile. */
 function unbeatable(cards: Card[], unseen: Map<Rank, number>): boolean {
-  return RANK_ORDER.slice(rankValue(cards[0]) + 1).every(rank => unseen.get(rank)! < cards.length)
+  if (!RANK_ORDER.slice(rankValue(cards[0]) + 1).every(rank => unseen.get(rank)! < cards.length)) return false
+  const cut = cutSize({ cards })
+  return cut === 0 || RANK_ORDER.every(rank => unseen.get(rank)! < cut)
 }
+
+/** The hand's groups after playing `count` cards of `group`. */
+const groupsWithout = (groups: Card[][], group: Card[], count: number) =>
+  groups.filter(other => other !== group).concat(group.length > count ? [group.slice(count)] : [])
 
 const matchLegal = (view: PlayerView, type: Action['type'], cards: Card[]): Action => {
   const key = [...cards].sort().join()
@@ -44,21 +50,43 @@ function lead(groups: Card[][], unseen: Map<Rank, number>): Card[] {
     const safe = groups.find(group => unbeatable(group, unseen))
     if (safe) return safe
   }
-  return groups.find(group => !isPower(group)) ?? groups[0]
+  // Triples and fours are kept back as special cuts (PR-18) while there is anything else to lead; Aces and 2s last.
+  const plain = groups.filter(group => !isPower(group))
+  return plain.find(group => group.length < 3) ?? plain[0] ?? groups[0]
 }
 
 function follow(view: PlayerView, groups: Card[][], target: Play, unseen: Map<Rank, number>): Card[] | null {
   const n = target.cards.length
   const options = groups.filter(group => group.length >= n && rankValue(group[0]) > rankValue(target.cards[0]))
-  if (options.length === 0) return null
+  const cut = cutSize(target)
+  // Lowest rank first, exact sets before breaking a four into a triple.
+  const cuts = cut ? groups.filter(group => group.length >= cut).sort((a, b) => a.length - b.length) : []
+  if (options.length === 0 && cuts.length === 0) return null
   // Going out, or taking the pile and then going out with the only group left.
-  if (view.hand.length === n) return options.find(group => group.length === n)!
+  if (view.hand.length === n && options.some(group => group.length === n)) return options.find(group => group.length === n)!
+  if (cut && view.hand.length === cut) return cuts[0]
+  // A special cut wins the pile at once: use it when the rest of the hand then goes out in one or two leads.
+  for (const group of cuts) {
+    const rest = groupsWithout(groups, group, cut)
+    if (rest.length <= 1 || (rest.length === 2 && rest.some(other => unbeatable(other, unseen)))) return group.slice(0, cut)
+  }
   if (groups.length === 2) {
     const winner = options.find(group => group.length === n && unbeatable(group, unseen))
     if (winner) return winner
   }
   const opponentsClose = view.handSizes.some((size, seat) => seat !== view.seat && size > 0 && size <= 2)
   const urgent = opponentsClose || view.hand.length <= 5
+  const best = cheapestFollow(options, target, urgent)
+  const set = cuts.find(group => group.length === cut)
+  // With no normal follow, cut to take the lead with a low triple (weak to lead anyway) or a four; keep a high triple
+  // for later unless someone is about to go out. Head-to-head simulations favoured this over cutting more or less often.
+  if (set && !best && (urgent || cut === 4 || rankValue(set[0]) <= RANK_ORDER.indexOf('9'))) return set
+  return best
+}
+
+/** The cheapest normal follow (PR-6), or null to pass. Aces, 2s and broken groups are spent only when it matters. */
+function cheapestFollow(options: Card[][], target: Play, urgent: boolean): Card[] | null {
+  const n = target.cards.length
   let best: { cards: Card[]; cost: number } | null = null
   for (const group of options) {
     const breaks = group.length > n
