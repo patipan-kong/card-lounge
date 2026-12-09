@@ -46,6 +46,16 @@ Uploading to the Sandbox happens only with the owner's explicit approval.
 - Days 5 and 7: quick re-check of no page scroll in portrait, landscape and a near-square window for each new table.
 - Day 11: interstitials, storage edge cases, the full requirements checklist and the archive.
 
+## Future product backlog (outside V1.0)
+
+Candidates only, recorded on 9 December 2026. Not designed, not scheduled and not part of V1.0 scope.
+
+| Candidate | Note |
+| --- | --- |
+| Sum Ten (ผสมสิบ) | Pair-matching game, possibly for 2–6 players. |
+| Leabtui (เลี๊ยบตุ่ย) | Traditional game played with Chinese chess pieces. |
+| Dummy | Rummy-style game. |
+
 ## Risks
 
 | Risk | Mitigation |

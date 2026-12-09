@@ -2,6 +2,7 @@
 
 A climbing game with same-rank combinations and a card exchange between rounds. Highest cumulative score wins.
 Common conventions are in [common.md](common.md). The exchange is part of the game; no alternative rule variants.
+Special cuts (PR-18) are a **trial rule** from V0.2.1, for owner playtesting (decision log O-4).
 
 ## Setup
 
@@ -15,13 +16,23 @@ Common conventions are in [common.md](common.md). The exchange is part of the ga
 - **PR-4** A combination is a single, pair, triple or four of a kind (cards of the same rank). Nothing else.
 - **PR-5 Leading.** The leader plays any combination. They cannot pass. Round 1's lead need not include `3C`.
 - **PR-6 Following.** Each next eligible player clockwise either beats the current combination with the **same
-  number of cards** and a **strictly higher rank**, or passes. Equal rank does not beat (EC-11). A player may pass
+  number of cards** and a **strictly higher rank**, makes a special cut (PR-18), or passes. Equal rank does not beat (EC-11). A player may pass
   even when able to play.
 - **PR-7 Lock-out.** A player who passes cannot play again until the pile clears (EC-10).
 - **PR-8 Pile clear.** When all other eligible players have passed, the pile is cleared. The last player to play
   leads the next pile if they still have cards; otherwise the next active player clockwise leads (EC-12).
 - **PR-9 Auto-pass.** When the human has no legal play, the game passes for them after a short visible pause (EC-14).
 - Finishing on a `2` is allowed (EC-13). There are no other special effects.
+
+### Special cuts (trial, V0.2.1)
+
+- **PR-18 Special cut.** On their turn, a player who has not passed may cut:
+  - **three cards of one rank** on any **single**, whatever the single's rank;
+  - **four cards of one rank** on any **pair**, whatever the pair's rank.
+
+  A cut clears the pile at once; it is never beaten. Everyone who passed may play again. The cutter leads the next
+  pile; if the cut was their last card, they finish and the next player clockwise who still has cards leads
+  (as EC-12). Normal plays (PR-6) are unchanged, and nothing else is a cut (EC-28).
 
 ## Round end and placement
 
@@ -72,6 +83,10 @@ Common conventions are in [common.md](common.md). The exchange is part of the ga
 | EC-14 | Human has no legal play | Auto-pass after a short visible pause. |
 | EC-15 | Several equal-ranked "highest" cards for the exchange | Interchangeable. |
 | EC-16 | AI memory | The AI may remember cards it gave and received, plus public play. |
+| EC-25 | Cut rank (trial) | A cut works on any single or pair, including a `2`, and with a lower or equal rank. |
+| EC-26 | A player who passed holds a cut (trial) | Locked out as in EC-10: no cut until the pile clears. |
+| EC-27 | A cut with the last cards (trial) | Allowed. The cutter finishes in the next place; the next player clockwise with cards leads. If that was the third player out, the round ends. |
+| EC-28 | Other sizes (trial) | Only three on a single and four on a pair cut. Four of a kind on a single is not a cut, but three of those four cards are. A triple on a pair, or anything on a triple or a four, is not a cut. |
 
 ## AI information boundary
 
@@ -82,5 +97,5 @@ did not take part in, RNG state.
 ## Termination
 
 Every play removes at least one card and every pass removes a player from the pile, so a pile ends within four
-actions of the last play and a round within 52 plays. Simulator cap: 500 actions per round; reaching it is a
+actions of the last play and a round within 52 plays. A special cut ends its pile at once. Simulator cap: 500 actions per round; reaching it is a
 correctness failure.

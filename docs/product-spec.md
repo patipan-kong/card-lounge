@@ -22,7 +22,7 @@ Items marked **(deferred)** are decided later, at the day shown; see `docs/decis
 **Excluded from the MVP**
 - Multiplayer, online play, accounts, chat.
 - Backend, server, database (Playgama Bridge storage is the only remote storage).
-- Additional games or alternative rule variants.
+- Additional games or alternative rule variants. Future game candidates are listed in the roadmap backlog only.
 - AI difficulty levels, personalities or character stats (names and avatars are cosmetic only).
 - Daily goals, achievements, platform leaderboards.
 - Gameplay boosts (may be considered after the Sandbox RC).

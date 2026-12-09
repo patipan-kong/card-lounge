@@ -20,7 +20,7 @@ Phase 0 approved by the owner on 8 December 2026.
 | A-07 | Match ties: better final-round result, then shared placement. |
 | A-08 | Interrupted matches can be resumed. One match in progress per game. Update the in-memory save after every action and persist at meaningful checkpoints and periodically while dirty, as approved in O-1. |
 | A-09 | Crazy Eights rules and EC-01–EC-08 (`docs/rules/crazy-eights.md`). Lowest cumulative penalty wins. |
-| A-10 | President rules, card exchange and EC-09–EC-16 (`docs/rules/president.md`). No alternative variants. |
+| A-10 | President rules, card exchange and EC-09–EC-16 (`docs/rules/president.md`). No alternative variants. From V0.2.1 the special cuts PR-18 / EC-25–EC-28 are on trial by owner instruction (O-4); still one ruleset, not a variant setting. |
 | A-11 | Hearts rules and EC-17–EC-24 (`docs/rules/hearts.md`). |
 | A-12 | Round XP granted per completed round and kept when leaving or abandoning; match XP and Coins only at match completion. |
 | A-13 | Rewarded ads double match Coins only, not XP. Rewards are never duplicated or lost by reload or resume. |
@@ -93,12 +93,16 @@ Phase 0 approved by the owner on 8 December 2026.
 | D-03 | Final AI character artwork (names approved in A-47); card back and table theme designs; choice of card-art set. | Day 9 |
 | D-04 | Final advertising behaviour and frequency. | Playgama integration (Day 11) and Sandbox playtests |
 | D-05 | Optional gameplay boosts. | After the Sandbox RC |
+| D-06 | Whether to keep the shortest format (Quick) for each game. Formats stay 3 / 5 / 8 rounds until then. | After Hearts and an overall match-duration review |
+| D-07 | Shared progression, economy, rewards and advertising, reviewed together. | Separate owner review |
 
 ## Open questions
 
 | Id | Question | Raised | Current behaviour |
 | --- | --- | --- | --- |
 | O-3 | Thai name of the game President. | Phase 2, 9 December | "เพรสซิเดนต์" (transliteration, like "เครซีเอตส์"), so it does not read as the role "ประธานาธิบดี" (1st place). |
+| O-4 | Keep President's special cuts (PR-18: three of a kind on any single, four of a kind on any pair, the pile clears and the cutter leads)? | V0.2.1, 9 December, owner playtest feedback | Implemented as a trial in V0.2.1 for the owner playtest. Simulation comparison in `docs/tasks/phase-2-president.md` (V0.2.1). |
+| O-5 | Details the trial brief did not state, implemented as the plainest reading: (a) three of a player's four cards of one rank may cut a single; (b) four of a kind on a single, or a triple on a pair, is not a cut; (c) a cut can use a rank lower than or equal to the single or pair it cuts; (d) cuts happen only on the player's own turn. | V0.2.1, 9 December | As listed (EC-25, EC-28). Confirm or change with O-4. |
 
 ## Resolved issues
 
