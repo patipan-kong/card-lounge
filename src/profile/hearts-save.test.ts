@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { nextInt } from '../core/rng'
-import { chooseAction } from '../games/hearts/ai'
 import { playerView, toAct } from '../games/hearts/rules'
 import { isValidHeartsState } from '../games/hearts/validate'
-import { heartsDriver, newHeartsMatch } from '../match/hearts'
+import { heartsAI, heartsDriver, newHeartsMatch } from '../match/hearts'
 import { newPresidentMatch } from '../match/president'
 import { newSavedMatch } from '../match/session'
 import { defaultSave, parseSave, type HeartsMatch } from './save'
@@ -12,7 +11,7 @@ import { defaultSave, parseSave, type HeartsMatch } from './save'
 function step(match: HeartsMatch): HeartsMatch {
   const state = match.state
   if (state.phase === 'handOver') return heartsDriver.humanAction(match, { type: 'nextHand' }).match
-  if (toAct(state) === 0) return heartsDriver.humanAction(match, chooseAction(playerView(state, 0), 777).action).match
+  if (toAct(state) === 0) return heartsDriver.humanAction(match, heartsAI(playerView(state, 0), 777).action).match
   return heartsDriver.aiStep(match).match
 }
 
@@ -103,5 +102,78 @@ describe('Hearts save and resume', () => {
     const parsed = reload({ 'crazy-eights': crazyEights, president })
     expect(parsed.notice).toBe('none')
     expect(parsed.save.matches).toEqual({ 'crazy-eights': crazyEights, president })
+  })
+})
+
+describe('Hearts Deluxe save and resume (HD-9)', () => {
+  it('save → load → continue equals playing straight through, in every phase: no hand is scored twice', () => {
+    let rng = 4040
+    const phases = new Set<string>()
+    for (let trial = 0; trial < 6; trial++) {
+      let seed: number
+      ;[seed, rng] = nextInt(rng, 1_000_000)
+      const format = (['standard', 'extended'] as const)[trial % 2]
+      const straight: HeartsMatch[] = [newHeartsMatch(format, seed, 'hearts-deluxe').match]
+      while (straight[straight.length - 1].state.phase !== 'matchOver') straight.push(step(straight[straight.length - 1]))
+      // Hand 1 opens with passing (left).
+      const points = [0, straight.findIndex(match => match.state.phase === 'handOver'), straight.length - 1]
+      for (let k = 0; k < 3; k++) {
+        let at: number
+        ;[at, rng] = nextInt(rng, straight.length)
+        points.push(at)
+      }
+      for (const at of points) {
+        phases.add(straight[at].state.phase)
+        const parsed = reload({ 'hearts-deluxe': straight[at] })
+        expect(parsed.notice).toBe('none')
+        let resumed = parsed.save.matches['hearts-deluxe']!
+        expect(resumed).toEqual(straight[at])
+        while (resumed.state.phase !== 'matchOver') resumed = step(resumed)
+        expect(resumed).toEqual(straight[straight.length - 1])
+        expect(resumed.state.history.length).toBe(resumed.state.round.number)
+      }
+    }
+    expect(phases).toEqual(new Set(['passing', 'playing', 'handOver', 'matchOver']))
+  })
+
+  it('has its own slot: Hearts and Hearts Deluxe load side by side with the other games', () => {
+    const crazyEights = newSavedMatch('standard', 3).match
+    const president = newPresidentMatch('quick', 4).match
+    const hearts = newHeartsMatch('classic', 5).match
+    const deluxe = newHeartsMatch('extended', 6, 'hearts-deluxe').match
+    const parsed = reload({ 'crazy-eights': crazyEights, president, hearts, 'hearts-deluxe': deluxe })
+    expect(parsed.notice).toBe('none')
+    expect(parsed.save.matches).toEqual({ 'crazy-eights': crazyEights, president, hearts, 'hearts-deluxe': deluxe })
+    expect(deluxe.id.startsWith('hd-')).toBe(true)
+  })
+
+  it('a corrupted Deluxe match is discarded; Hearts, the other games and the profile are kept', () => {
+    const hearts = newHeartsMatch('quick', 7).match
+    const lost = structuredClone(newHeartsMatch('standard', 7, 'hearts-deluxe').match)
+    lost.state.scores[0] = 50
+    const profile = { ...defaultSave().profile, lastFormat: { 'hearts-deluxe': 'extended' as const, hearts: 'classic' as const } }
+    const parsed = reload({ hearts, 'hearts-deluxe': lost }, profile)
+    expect(parsed.notice).toBe('matchDiscarded')
+    expect(parsed.save.matches).toEqual({ hearts })
+    expect(parsed.save.profile).toEqual(profile)
+  })
+
+  it('a Hearts match is foreign under the Deluxe key and the other way round; formats belong to their game', () => {
+    const hearts = newHeartsMatch('standard', 8).match
+    const deluxe = newHeartsMatch('standard', 8, 'hearts-deluxe').match
+    expect(reload({ 'hearts-deluxe': hearts }).notice).toBe('matchDiscarded')
+    expect(reload({ hearts: deluxe }).notice).toBe('matchDiscarded')
+    expect(reload({ 'hearts-deluxe': { ...deluxe, format: 'classic' } }).notice).toBe('matchDiscarded')
+    const bad = { ...defaultSave().profile, lastFormat: { 'hearts-deluxe': 'quick' } } as unknown as ReturnType<typeof defaultSave>['profile']
+    expect(reload({}, bad).notice).toBe('saveReset')
+  })
+
+  it('a V0.3.0 save, from before Hearts Deluxe existed, loads unchanged', () => {
+    let hearts = newHeartsMatch('classic', 9).match
+    for (let i = 0; i < 120; i++) hearts = step(hearts)
+    const president = newPresidentMatch('standard', 9).match
+    const parsed = reload({ president, hearts })
+    expect(parsed.notice).toBe('none')
+    expect(parsed.save.matches).toEqual({ president, hearts })
   })
 })

@@ -6,7 +6,7 @@
 // During play, pending changes are also written at most once every 15 seconds, so a crash loses little.
 import { FORMATS, type Format, type MatchState } from '../games/crazy-eights/types'
 import { isValidMatchState } from '../games/crazy-eights/validate'
-import { FORMATS as HEARTS_FORMATS, type MatchState as HeartsState } from '../games/hearts/types'
+import { DELUXE_FORMATS, FORMATS as HEARTS_FORMATS, type MatchState as HeartsState } from '../games/hearts/types'
 import { isValidHeartsState } from '../games/hearts/validate'
 import type { MatchState as PresidentState } from '../games/president/types'
 import { isValidPresidentState } from '../games/president/validate'
@@ -14,11 +14,18 @@ import { readKey, writeKey } from '../platform/storage'
 import { isCharacterId, type CharacterId } from './characters'
 
 export const SAVE_VERSION = 1
-export type GameId = 'crazy-eights' | 'president' | 'hearts'
-export const GAME_IDS: readonly GameId[] = ['crazy-eights', 'president', 'hearts']
-/** Crazy Eights and President: Quick, Standard, Extended. Hearts: Quick, Standard, Classic (HE-11). */
+export type GameId = 'crazy-eights' | 'president' | 'hearts' | 'hearts-deluxe'
+export const GAME_IDS: readonly GameId[] = ['crazy-eights', 'president', 'hearts', 'hearts-deluxe']
+/**
+ * Crazy Eights and President: Quick, Standard, Extended. Hearts: Quick, Standard, Classic (HE-11). Hearts Deluxe:
+ * Standard (-500) and Extended (-1000) (HD-5); a format id means what its game says.
+ */
 export type AnyFormat = Format | HeartsState['format']
-export const GAME_FORMATS: Record<GameId, readonly AnyFormat[]> = { 'crazy-eights': FORMATS, president: FORMATS, hearts: HEARTS_FORMATS }
+export const GAME_FORMATS: Record<GameId, readonly AnyFormat[]> = {
+  'crazy-eights': FORMATS, president: FORMATS, hearts: HEARTS_FORMATS, 'hearts-deluxe': DELUXE_FORMATS,
+}
+/** The format preselected for a new player (A-06; Hearts Deluxe: Standard, HD-5). */
+export const DEFAULT_FORMAT: Record<GameId, AnyFormat> = { 'crazy-eights': 'quick', president: 'quick', hearts: 'quick', 'hearts-deluxe': 'standard' }
 export type Language = 'en' | 'th'
 export type Speed = 'normal' | 'fast'
 
@@ -51,7 +58,7 @@ export interface SaveData {
   }
   /** Per game and format (Day 8). */
   records: Record<string, unknown>
-  matches: { 'crazy-eights'?: SavedMatch; president?: PresidentMatch; hearts?: HeartsMatch }
+  matches: { 'crazy-eights'?: SavedMatch; president?: PresidentMatch; hearts?: HeartsMatch; 'hearts-deluxe'?: HeartsMatch }
 }
 
 export type PresidentMatch = SavedMatch<PresidentState>
@@ -76,7 +83,8 @@ const natural = (value: unknown): value is number => Number.isSafeInteger(value)
 const STATE_VALIDATORS: Record<GameId, (value: unknown) => boolean> = {
   'crazy-eights': isValidMatchState,
   president: isValidPresidentState,
-  hearts: isValidHeartsState,
+  hearts: value => isValidHeartsState(value, 'hearts'),
+  'hearts-deluxe': value => isValidHeartsState(value, 'hearts-deluxe'),
 }
 
 export function isValidSavedMatch(value: unknown, game: GameId = 'crazy-eights'): value is AnyMatch {

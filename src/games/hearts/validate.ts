@@ -1,29 +1,31 @@
-// Structural validation of a saved Hearts MatchState. A save that fails is discarded, never repaired.
+// Structural validation of a saved Hearts or Hearts Deluxe MatchState. A save that fails is discarded, never repaired.
 import { isCard, isCompleteDeck, suitOf, type Card } from '../../core/cards'
 import { isSeed } from '../../core/rng'
 import { nextSeat, SEATS, type Seat } from '../../match/result'
-import { allCards, matchEnds, passDirection, passTarget, scoreHand, takenPoints, trickWinner } from './rules'
-import { FORMATS, HAND_POINTS, HAND_SIZE, HANDS, PASS_SIZE, type MatchState, type TrickPlay } from './types'
+import { allCards, legalCards, matchEnds, passDirection, passTarget, trickWinner } from './rules'
+import { RULES } from './scoring'
+import { HAND_SIZE, PASS_SIZE, type MatchState, type TrickPlay, type Variant } from './types'
 
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 const natural = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0
 const seat = (value: unknown): value is Seat => SEATS.includes(value as Seat)
+const integer = (value: unknown): value is number => Number.isSafeInteger(value)
 const numbers4 = (value: unknown): value is number[] => Array.isArray(value) && value.length === 4 && value.every(natural)
+/** Hearts Deluxe scores are signed (HD-3). */
+const integers4 = (value: unknown): value is number[] => Array.isArray(value) && value.length === 4 && value.every(integer)
 const cards = (value: unknown): value is Card[] => Array.isArray(value) && value.every(isCard)
 const isPlay = (value: unknown): value is TrickPlay => object(value) && seat(value.seat) && isCard(value.card)
-
-/** A hand's scores: the 26 points shared out (HE-9), or a moon: 0 for the shooter and 26 for the rest (HE-10). */
-const isHandScore = (row: number[]) =>
-  row.reduce((sum, points) => sum + points, 0) === HAND_POINTS || [...row].sort((a, b) => a - b).join() === `0,${HAND_POINTS},${HAND_POINTS},${HAND_POINTS}`
 
 /** Plays in clockwise order from the leader, each by a different seat. */
 const clockwise = (leader: Seat, plays: TrickPlay[]) => plays.every((play, i) => play.seat === (leader + i) % 4)
 
-export function isValidHeartsState(value: unknown): value is MatchState {
-  if (!object(value) || value.game !== 'hearts' || !FORMATS.includes(value.format as never)) return false
+export function isValidHeartsState(value: unknown, game: Variant = 'hearts'): value is MatchState {
+  const rules = RULES[game]
+  const scores4 = game === 'hearts' ? numbers4 : integers4
+  if (!object(value) || value.game !== game || !rules.formats.includes(value.format as never)) return false
   if (!isSeed(value.seed) || !isSeed(value.rng) || !isSeed(value.aiRng)) return false
   if (!['passing', 'playing', 'handOver', 'matchOver'].includes(value.phase as string)) return false
-  if (!numbers4(value.scores) || !Array.isArray(value.history) || !value.history.every(numbers4)) return false
+  if (!scores4(value.scores) || !Array.isArray(value.history) || !value.history.every(scores4)) return false
   const round = value.round
   if (!object(round) || !natural(round.number) || round.number < 1 || typeof round.heartsBroken !== 'boolean') return false
   if (!Array.isArray(round.hands) || round.hands.length !== 4 || !round.hands.every(cards)) return false
@@ -37,16 +39,17 @@ export function isValidHeartsState(value: unknown): value is MatchState {
 
   const state = value as unknown as MatchState
   const r = state.round
-  const fixed = HANDS[state.format]
+  const fixed = rules.totalHands(state.format)
   if ((fixed !== null && r.number > fixed) || !isCompleteDeck(allCards(state))) return false
 
-  // Every completed hand scores 26 points in total, or a moon; totals are the sums; no earlier hand ended the match.
-  if (!state.history.every(isHandScore)) return false
+  // Every completed hand's scores are possible (26 shared out or a moon; Deluxe: -194 or a bonus); totals are the
+  // sums; no earlier hand ended the match.
+  if (!state.history.every(rules.isHandScore)) return false
   if (state.scores.some((score, s) => score !== state.history.reduce((sum, row) => sum + row[s], 0))) return false
   const running = [0, 0, 0, 0]
   for (let i = 0; i < state.history.length - (r.end ? 1 : 0); i++) {
     state.history[i].forEach((points, s) => { running[s] += points })
-    if (matchEnds(state.format, i + 1, running)) return false
+    if (matchEnds(state.format, i + 1, running, game)) return false
   }
   const over = state.phase === 'handOver' || state.phase === 'matchOver'
   if (state.history.length !== (over ? r.number : r.number - 1)) return false
@@ -66,6 +69,7 @@ export function isValidHeartsState(value: unknown): value is MatchState {
     r.passes.some((move, i) => move.from !== i || move.to !== passTarget(move.from, direction) || move.cards.length !== PASS_SIZE)) return false
 
   // Tricks: clockwise from the leader, the 2C leads the first, the winner is right and leads the next (HE-4, HE-8).
+  // (Every play's legality is checked below by replaying the hand.)
   const tricks = r.tricks
   if (tricks.length > HAND_SIZE) return false
   for (let i = 0; i < tricks.length; i++) {
@@ -78,15 +82,30 @@ export function isValidHeartsState(value: unknown): value is MatchState {
     if (!clockwise(current.leader, current.plays)) return false
     if (tricks.length === 0 ? current.plays[0].card !== '2C' : current.leader !== tricks[tricks.length - 1].winner) return false
   }
-  const played = [...tricks.flatMap(trick => trick.plays), ...(current?.plays ?? [])]
+  const sequence = [...tricks, ...(current ? [current] : [])]
+  const played = sequence.flatMap(trick => trick.plays)
   if (r.heartsBroken !== played.some(play => suitOf(play.card) === 'H')) return false
-  // HE-5: a seat that did not follow suit must not hold that suit now (passing is over, so its hand only shrank).
-  for (const trick of [...tricks, ...(current ? [current] : [])]) {
-    const led = suitOf(trick.plays[0].card)
-    if (trick.plays.some(play => suitOf(play.card) !== led && r.hands[play.seat].some(card => suitOf(card) === led))) return false
-  }
   // Hand sizes: 13 less one per completed trick, and one less again for seats already in the current trick.
   if (SEATS.some(s => r.hands[s].length !== HAND_SIZE - tricks.length - (current?.plays.some(play => play.seat === s) ? 1 : 0))) return false
+
+  // Each seat's hand right after passing: what it holds now plus what it has played this hand.
+  const afterPass = SEATS.map(s => [...r.hands[s], ...played.filter(play => play.seat === s).map(play => play.card)])
+  // Passes (review P2-01): twelve distinct cards, each now held or played by the seat it was passed to.
+  if (r.passes.length && (new Set(r.passes.flatMap(move => move.cards)).size !== 4 * PASS_SIZE ||
+    r.passes.some(move => move.cards.some(card => !afterPass[move.to].includes(card))))) return false
+  // Replay the hand in order with the engine's own rule (review P1-02): every play was legal when it was made
+  // (HE-4 to HE-7: the 2C lead, following suit, the first trick, leading hearts).
+  const holding = afterPass.map(hand => [...hand])
+  let broken = false
+  for (let i = 0; i < sequence.length; i++) {
+    const plays = sequence[i].plays
+    for (let j = 0; j < plays.length; j++) {
+      const { seat: s, card } = plays[j]
+      if (!legalCards(holding[s], plays.slice(0, j), i === 0, broken).includes(card)) return false
+      holding[s] = holding[s].filter(other => other !== card)
+      if (suitOf(card) === 'H') broken = true
+    }
+  }
 
   if (state.phase === 'playing') {
     if (r.end !== null || tricks.length === HAND_SIZE) return false
@@ -94,9 +113,9 @@ export function isValidHeartsState(value: unknown): value is MatchState {
     return tricks.length === 0 ? r.hands[r.turn].includes('2C') : r.turn === tricks[tricks.length - 1].winner
   }
   if (tricks.length !== HAND_SIZE || current || !object(r.end)) return false
-  const end = scoreHand(takenPoints(tricks))
-  if (!numbers4(r.end.taken) || !numbers4(r.end.points) || r.end.taken.join() !== end.taken.join() ||
-    r.end.points.join() !== end.points.join() || r.end.moon !== end.moon) return false
+  const end = rules.scoreHand(tricks)
+  if (!scores4(r.end.taken) || !scores4(r.end.points) || r.end.taken.join() !== end.taken.join() ||
+    r.end.points.join() !== end.points.join() || r.end.moon !== end.moon || r.end.bonus !== end.bonus) return false
   if (state.history[r.number - 1].join() !== end.points.join()) return false
-  return (state.phase === 'matchOver') === matchEnds(state.format, r.number, state.scores)
+  return (state.phase === 'matchOver') === matchEnds(state.format, r.number, state.scores, game)
 }

@@ -2,12 +2,15 @@
 // Math.random, Date or storage. Every action is validated against legalActions; an illegal action throws.
 import { fullDeck, RANKS, suitOf, type Card, type Suit } from '../../core/cards'
 import { deriveSeed, shuffle, STREAM } from '../../core/rng'
-import { nextSeat, placementsFrom, SEATS, type MatchResult, type Seat } from '../../match/result'
+import { nextSeat, SEATS, type MatchResult, type Seat } from '../../match/result'
+import { cardPoints, placements, RULES, scoreStandardTaken, takenValues, trickValue } from './scoring'
 import {
-  CLASSIC_TARGET, HAND_POINTS, HAND_SIZE, HANDS, PASS_CYCLE, PASS_SIZE, QUEEN_POINTS,
-  type Action, type Format, type GameEvent, type HandEnd, type MatchState, type PassDirection, type PlayerView,
-  type RoundState, type Trick, type TrickPlay,
+  HAND_SIZE, PASS_CYCLE, PASS_SIZE,
+  type Action, type Format, type GameEvent, type MatchState, type PassDirection, type PlayerView,
+  type RoundState, type Trick, type TrickPlay, type Variant,
 } from './types'
+
+export { cardPoints }
 
 /** HE-1: 2 lowest … A highest. No trumps. */
 export const rankValue = (card: Card) => RANKS.indexOf(card[0] as typeof RANKS[number])
@@ -17,8 +20,7 @@ const DISPLAY_SUITS: readonly Suit[] = ['C', 'D', 'S', 'H']
 export const sortHand = (cards: readonly Card[]) =>
   [...cards].sort((a, b) => DISPLAY_SUITS.indexOf(suitOf(a)) - DISPLAY_SUITS.indexOf(suitOf(b)) || rankValue(a) - rankValue(b))
 
-/** HE-9: a heart is 1 point, QS is 13. */
-export const cardPoints = (card: Card) => card === 'QS' ? QUEEN_POINTS : suitOf(card) === 'H' ? 1 : 0
+/** HE-6: hearts and QS are the penalty cards restricted on the first trick, in both games (HD-7: JD is not). */
 export const isPenalty = (card: Card) => cardPoints(card) > 0
 export const trickPoints = (plays: readonly TrickPlay[]) => plays.reduce((sum, play) => sum + cardPoints(play.card), 0)
 
@@ -90,11 +92,11 @@ function deal(rng: number, number: number): { rng: number; round: RoundState; ph
 
 const holderOf = (round: RoundState, card: Card) => SEATS.find(seat => round.hands[seat].includes(card))!
 
-export function newMatch(config: { format: Format; seed: number }): { state: MatchState; events: GameEvent[] } {
+export function newMatch(config: { game?: Variant; format: Format; seed: number }): { state: MatchState; events: GameEvent[] } {
   const dealt = deal(deriveSeed(config.seed, STREAM.deal), 1)
   return {
     state: {
-      game: 'hearts', format: config.format, seed: config.seed, rng: dealt.rng, aiRng: deriveSeed(config.seed, STREAM.ai),
+      game: config.game ?? 'hearts', format: config.format, seed: config.seed, rng: dealt.rng, aiRng: deriveSeed(config.seed, STREAM.ai),
       phase: dealt.phase, scores: [0, 0, 0, 0], history: [], round: dealt.round,
     },
     events: dealt.events,
@@ -146,33 +148,23 @@ function cloneState(state: MatchState): MatchState {
   }
 }
 
-/** Penalty points each seat has taken in completed tricks this hand. */
-export function takenPoints(tricks: readonly Trick[]): number[] {
-  const taken = [0, 0, 0, 0]
-  for (const trick of tricks) taken[trick.winner] += trickPoints(trick.plays)
-  return taken
-}
+/** Card value each seat has taken in completed tricks this hand (Hearts: penalty points). */
+export const takenPoints = (tricks: readonly Trick[], game: Variant = 'hearts') => takenValues(game, tricks)
 
-/** HE-9, HE-10: score the hand. A seat that took all 26 points scores 0 and every other seat scores 26. */
-export function scoreHand(taken: readonly number[]): HandEnd {
-  const moon = SEATS.find(seat => taken[seat] === HAND_POINTS) ?? null
-  const points = moon === null ? [...taken] : SEATS.map(seat => seat === moon ? 0 : HAND_POINTS)
-  return { taken: [...taken], points, moon }
-}
+/** HE-9, HE-10: score a Standard Hearts hand from the points taken. */
+export const scoreHand = scoreStandardTaken
 
-/** HE-11 / EC-22: whether the match ends after this many completed hands with these totals. */
-export function matchEnds(format: Format, handsPlayed: number, scores: readonly number[]): boolean {
-  const fixed = HANDS[format]
-  return fixed === null ? scores.some(score => score >= CLASSIC_TARGET) : handsPlayed >= fixed
-}
+/** HE-11 / EC-22, HD-5: whether the match ends after this many completed hands with these totals. */
+export const matchEnds = (format: Format, handsPlayed: number, scores: readonly number[], game: Variant = 'hearts') =>
+  RULES[game].matchEnds(format, handsPlayed, scores)
 
 function endHand(state: MatchState, events: GameEvent[]) {
   const round = state.round
-  const end = scoreHand(takenPoints(round.tricks))
+  const end = RULES[state.game].scoreHand(round.tricks)
   round.end = end
   state.history.push([...end.points])
   state.scores = state.scores.map((score, seat) => score + end.points[seat])
-  state.phase = matchEnds(state.format, round.number, state.scores) ? 'matchOver' : 'handOver'
+  state.phase = matchEnds(state.format, round.number, state.scores, state.game) ? 'matchOver' : 'handOver'
   events.push({ type: 'handEnd', end })
   if (state.phase === 'matchOver') events.push({ type: 'matchEnd' })
 }
@@ -235,7 +227,7 @@ export function applyAction(previous: MatchState, action: Action): { state: Matc
       round.tricks.push(done)
       round.trick = null
       round.turn = done.winner
-      events.push({ type: 'trick', trick: done, points: trickPoints(done.plays) })
+      events.push({ type: 'trick', trick: done, points: trickValue(state.game, done.plays) })
       if (round.tricks.length === HAND_SIZE) endHand(state, events)
       break
     }
@@ -248,12 +240,14 @@ export function playerView(state: MatchState, seat: Seat): PlayerView {
   const round = state.round
   const plays = (list: TrickPlay[]) => list.map(play => ({ ...play }))
   return {
+    game: state.game,
     seat,
     hand: [...round.hands[seat]],
     handSizes: round.hands.map(hand => hand.length),
     phase: state.phase,
     handNumber: round.number,
-    totalHands: HANDS[state.format],
+    totalHands: RULES[state.game].totalHands(state.format),
+    target: RULES[state.game].target(state.format),
     direction: passDirection(round.number),
     myChoice: state.phase === 'passing' && round.choices[seat] ? [...round.choices[seat]!] : null,
     chosen: round.choices.map(choice => !!choice),
@@ -263,7 +257,7 @@ export function playerView(state: MatchState, seat: Seat): PlayerView {
     tricks: round.tricks.map(trick => ({ ...trick, plays: plays(trick.plays) })),
     trick: round.trick ? { leader: round.trick.leader, plays: plays(round.trick.plays) } : null,
     heartsBroken: round.heartsBroken,
-    taken: takenPoints(round.tricks),
+    taken: takenPoints(round.tricks, state.game),
     turn: round.turn,
     scores: [...state.scores],
     history: state.history.map(row => [...row]),
@@ -271,11 +265,11 @@ export function playerView(state: MatchState, seat: Seat): PlayerView {
   }
 }
 
-/** HE-12: lowest total first; tie: fewer points in the final hand; still tied: shared. */
+/** HE-12: lowest total first, HD-6: highest first; tie: the better final hand; still tied: shared. */
 export function matchResult(state: MatchState): MatchResult | null {
   if (state.phase !== 'matchOver') return null
   const last = state.history[state.history.length - 1]
-  return { placements: placementsFrom(SEATS.map(seat => [state.scores[seat], last[seat]])), scores: [...state.scores] }
+  return { placements: placements(state.game, state.scores, last), scores: [...state.scores] }
 }
 
 /** Every card in the hand being played (hands, the current trick and completed tricks), for conservation checks. */

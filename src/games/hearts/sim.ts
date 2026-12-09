@@ -6,8 +6,10 @@ import { deriveSeed } from '../../core/rng'
 import { stepAI, type Chooser } from '../../match/hearts'
 import { nextSeat, SEATS, type Seat } from '../../match/result'
 import { chooseAction, chooseRandomAction } from './ai'
+import { chooseDeluxeAction } from './deluxe-ai'
 import { allCards, applyAction, legalActions, matchResult, newMatch } from './rules'
-import { HAND_CAP, type Action, type Format, type MatchState } from './types'
+import { RULES } from './scoring'
+import type { Action, Bonus, Format, MatchState, Variant } from './types'
 
 export interface Failure { seed: number; round: number; kind: 'exception' | 'invariant' | 'actionCap'; message: string }
 
@@ -31,9 +33,16 @@ export interface SimStats {
   placementSum: number[]
   /** Final match totals per seat, summed. */
   finalScores: number[]
+  /** Hearts Deluxe: hands in which each seat took JD. */
+  jacks: number[]
+  /** Hearts Deluxe: hands per bonus combination (HD-4). */
+  bonuses: Record<Bonus, number>
+  /** Completed matches by their number of hands. */
+  lengths: Record<number, number>
 }
 
 export interface SimOptions {
+  game?: Variant
   baseSeed: number
   format: Format
   /** Stop after at least this many hands (whole matches are always completed). */
@@ -45,6 +54,9 @@ export interface SimOptions {
 const ORDER = '23456789TJQKA'
 const value = (card: Card) => ORDER.indexOf(card[0])
 const points = (card: Card) => card === 'QS' ? 13 : card[1] === 'H' ? 1 : 0
+// HD-3, written out again here so a scoring bug in the engine cannot hide itself.
+const DELUXE: Record<string, number> = { '2H': -2, '3H': -3, '4H': -4, '5H': -5, '6H': -6, '7H': -7, '8H': -8, '9H': -9, TH: -10, JH: -20, QH: -30, KH: -40, AH: -50, QS: -100, JD: 100 }
+const DELUXE_END = { standard: -500, extended: -1000 } as Record<string, number>
 const DIRECTION_OFFSET = [1, 3, 2, 0] // left, right, across, none (HE-2)
 
 /** Independent legality of one card play against the state before it (HE-4 to HE-7). */
@@ -100,8 +112,25 @@ function check(state: MatchState, previous: MatchState, action: Action | null): 
   if (state.phase === 'playing' && round.trick && round.turn !== nextSeat(round.trick.plays[round.trick.plays.length - 1].seat)) return 'turn is not clockwise'
   const played = [...round.tricks.flatMap(trick => trick.plays), ...(round.trick?.plays ?? [])]
   if (round.heartsBroken !== played.some(play => play.card[1] === 'H')) return 'hearts-broken flag is wrong'
+  // HD-3, HD-4: Hearts Deluxe hand scores from the cards taken.
+  if (state.game === 'hearts-deluxe' && round.end && previous.round.end === null) {
+    const captured: Card[][] = [[], [], [], []]
+    for (const trick of round.tricks) captured[trick.winner].push(...trick.plays.map(play => play.card))
+    const raw = captured.map(cards => cards.reduce((sum, card) => sum + (DELUXE[card] ?? 0), 0))
+    if (raw.reduce((a, b) => a + b, 0) !== -194) return 'a Deluxe hand does not hold -194'
+    const shooter = captured.findIndex(cards => cards.filter(card => card[1] === 'H').length === 13)
+    const scored = raw.map((value, seat) => seat !== shooter ? value
+      : 194 + (captured[seat].includes('QS') ? 100 : 0) + (captured[seat].includes('JD') ? 100 : 0))
+    if (scored.join() !== round.end.points.join() || raw.join() !== round.end.taken.join()) return 'Deluxe hand scored wrongly'
+    if ((shooter >= 0 ? shooter : null) !== round.end.moon) return 'Deluxe bonus seat is wrong'
+    if (shooter >= 0) {
+      const kind = !captured[shooter].includes('QS') ? 'allHearts' : captured[shooter].includes('JD') ? 'grandSlam' : 'moon'
+      if (round.end.bonus !== kind) return 'Deluxe bonus label is wrong'
+    } else if (round.end.bonus !== undefined) return 'Deluxe bonus without all hearts'
+    if (round.tricks.length !== 13) return 'a hand did not have 13 tricks'
+  }
   // HE-9, HE-10: hand scores from the tricks taken.
-  if (round.end && previous.round.end === null) {
+  if (state.game === 'hearts' && round.end && previous.round.end === null) {
     const taken = [0, 0, 0, 0]
     for (const trick of round.tricks) taken[trick.winner] += trick.plays.reduce((sum, play) => sum + points(play.card), 0)
     if (taken.reduce((a, b) => a + b, 0) !== 26) return 'a hand does not hold 26 points'
@@ -114,25 +143,29 @@ function check(state: MatchState, previous: MatchState, action: Action | null): 
   if (totals.some((total, seat) => total !== state.scores[seat])) return 'scores differ from hand history'
   // HE-11 / EC-22 / EC-23: the match ends exactly when the format says.
   if (state.phase === 'handOver' || state.phase === 'matchOver') {
-    const fixed = { quick: 4, standard: 8, classic: 0 }[state.format]
-    const ends = fixed ? state.history.length === fixed : state.scores.some(score => score >= 100)
+    const fixed = ({ quick: 4, standard: 8, classic: 0 } as Record<string, number>)[state.format]
+    // HD-5: after the whole hand, bonuses included, any total at or below the threshold ends the match.
+    const ends = state.game === 'hearts-deluxe' ? state.scores.some(score => score <= DELUXE_END[state.format])
+      : fixed ? state.history.length === fixed : state.scores.some(score => score >= 100)
     if (ends !== (state.phase === 'matchOver')) return 'match end does not follow the format'
   }
   return null
 }
 
 export function simulate(options: SimOptions): { failures: Failure[]; stats: SimStats } {
-  const ai: Chooser = chooseAction
+  const game = options.game ?? 'hearts'
+  const ai: Chooser = game === 'hearts-deluxe' ? chooseDeluxeAction : chooseAction
   const players = options.players ?? [ai, ai, ai, ai]
+  const handCap = RULES[game].handCap
   const stats: SimStats = {
     matches: 0, rounds: 0, maxHands: 0, plays: 0, passChoices: 0,
     points: [0, 0, 0, 0], moons: [0, 0, 0, 0], queens: [0, 0, 0, 0], matchWins: [0, 0, 0, 0], placementSum: [0, 0, 0, 0],
-    finalScores: [0, 0, 0, 0],
+    finalScores: [0, 0, 0, 0], jacks: [0, 0, 0, 0], bonuses: { allHearts: 0, moon: 0, grandSlam: 0 }, lengths: {},
   }
 
   for (let index = 0; stats.rounds < options.rounds; index++) {
     const seed = deriveSeed(options.baseSeed, 1000 + index)
-    let state = newMatch({ format: options.format, seed }).state
+    let state = newMatch({ game, format: options.format, seed }).state
     const fail = (kind: Failure['kind'], message: string) => ({ failures: [{ seed, round: state.round.number, kind, message }], stats })
     try {
       while (state.phase !== 'matchOver') {
@@ -163,7 +196,9 @@ export function simulate(options: SimOptions): { failures: Failure[]; stats: Sim
           if (round.end!.moon !== null) stats.moons[round.end!.moon]++
           const queen = round.tricks.find(trick => trick.plays.some(play => play.card === 'QS'))!
           stats.queens[queen.winner]++
-          if (round.number >= HAND_CAP && state.phase !== 'matchOver') return fail('actionCap', `match reached ${HAND_CAP} hands`)
+          stats.jacks[round.tricks.find(trick => trick.plays.some(play => play.card === 'JD'))!.winner]++
+          if (round.end!.bonus) stats.bonuses[round.end!.bonus]++
+          if (round.number >= handCap && state.phase !== 'matchOver') return fail('actionCap', `match reached ${handCap} hands`)
         }
       }
     } catch (error) {
@@ -173,6 +208,7 @@ export function simulate(options: SimOptions): { failures: Failure[]; stats: Sim
     if (result) {
       stats.matches++
       stats.maxHands = Math.max(stats.maxHands, state.round.number)
+      stats.lengths[state.round.number] = (stats.lengths[state.round.number] ?? 0) + 1
       result.placements.forEach((placement, seat) => {
         stats.placementSum[seat] += placement
         if (placement === 1) stats.matchWins[seat]++
@@ -191,16 +227,39 @@ export function mergeStats(a: SimStats, b: SimStats): SimStats {
     plays: a.plays + b.plays, passChoices: a.passChoices + b.passChoices,
     points: sum(a.points, b.points), moons: sum(a.moons, b.moons), queens: sum(a.queens, b.queens),
     matchWins: sum(a.matchWins, b.matchWins), placementSum: sum(a.placementSum, b.placementSum), finalScores: sum(a.finalScores, b.finalScores),
+    jacks: sum(a.jacks, b.jacks),
+    bonuses: { allHearts: a.bonuses.allHearts + b.bonuses.allHearts, moon: a.bonuses.moon + b.bonuses.moon, grandSlam: a.bonuses.grandSlam + b.bonuses.grandSlam },
+    lengths: Object.fromEntries([...new Set([...Object.keys(a.lengths), ...Object.keys(b.lengths)])]
+      .map(key => [key, (a.lengths[Number(key)] ?? 0) + (b.lengths[Number(key)] ?? 0)])),
   }
 }
 
-export { chooseAction, chooseRandomAction }
+export { chooseAction, chooseDeluxeAction, chooseRandomAction }
+
+/** The number of hands at or below which the given share of matches ended. */
+export function lengthPercentile(stats: SimStats, share: number): number {
+  const sorted = Object.entries(stats.lengths).map(([hands, count]) => [Number(hands), count]).sort((a, b) => a[0] - b[0])
+  let seen = 0
+  for (const [hands, count] of sorted) { seen += count; if (seen >= share * stats.matches) return hands }
+  return stats.maxHands
+}
 
 /** Plain-text balance report for the console. */
-export function report(title: string, stats: SimStats): string {
+export function report(title: string, stats: SimStats, game: Variant = 'hearts'): string {
   const pct = (v: number, total: number) => `${(100 * v / Math.max(1, total)).toFixed(1)}%`
   const per = (v: number, total: number) => (v / Math.max(1, total)).toFixed(2)
   const moons = stats.moons.reduce((a, b) => a + b, 0)
+  if (game === 'hearts-deluxe') return [
+    `== ${title} ==`,
+    `matches ${stats.matches}, hands ${stats.rounds}, hands per match avg ${per(stats.rounds, stats.matches)}, median ${lengthPercentile(stats, 0.5)}, p90 ${lengthPercentile(stats, 0.9)}, p99 ${lengthPercentile(stats, 0.99)}, max ${stats.maxHands}`,
+    `average hand score by seat: ${stats.points.map(p => per(p, stats.rounds)).join(' / ')}`,
+    `QS taken by seat: ${stats.queens.map(q => pct(q, stats.rounds)).join(' / ')}`,
+    `JD taken by seat: ${stats.jacks.map(j => pct(j, stats.rounds)).join(' / ')}`,
+    `bonuses: All Hearts ${pct(stats.bonuses.allHearts, stats.rounds)} (${stats.bonuses.allHearts}), Shoot the Moon ${pct(stats.bonuses.moon, stats.rounds)} (${stats.bonuses.moon}), Grand Slam ${pct(stats.bonuses.grandSlam, stats.rounds)} (${stats.bonuses.grandSlam}); by seat ${stats.moons.join(' / ')}`,
+    `match wins by seat (incl. shared): ${stats.matchWins.map(w => pct(w, stats.matches)).join(' / ')}`,
+    `average placement by seat: ${stats.placementSum.map(p => per(p, stats.matches)).join(' / ')}`,
+    `average final score by seat: ${stats.finalScores.map(s => per(s, stats.matches)).join(' / ')}`,
+  ].join('\n')
   return [
     `== ${title} ==`,
     `matches ${stats.matches}, hands ${stats.rounds}, hands per match avg ${per(stats.rounds, stats.matches)}, max ${stats.maxHands}`,

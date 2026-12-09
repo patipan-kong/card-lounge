@@ -1,8 +1,9 @@
-// Hearts' match controller and session, the counterpart of president.ts: one AI step from the seat's own view, and
-// the saved match around the engine state.
+// Hearts' and Hearts Deluxe's match controller and session, the counterpart of president.ts: one AI step from the
+// seat's own view, and the saved match around the engine state.
 import { chooseAction } from '../games/hearts/ai'
+import { chooseDeluxeAction } from '../games/hearts/deluxe-ai'
 import { applyAction, newMatch, playerView, toAct } from '../games/hearts/rules'
-import type { Action, Format, GameEvent, MatchState, PlayerView } from '../games/hearts/types'
+import type { Action, Format, GameEvent, MatchState, PlayerView, Variant } from '../games/hearts/types'
 import { pickOpponents } from '../profile/characters'
 import type { HeartsMatch } from '../profile/save'
 import type { Seat } from './result'
@@ -16,19 +17,22 @@ export const aiToAct = (state: MatchState) => {
   return seat !== null && seat !== 0
 }
 
+/** Each game's own AI: Hearts Deluxe weighs cards by their Deluxe values (HD-8). */
+export const heartsAI: Chooser = (view, rng) => view.game === 'hearts-deluxe' ? chooseDeluxeAction(view, rng) : chooseAction(view, rng)
+
 /** The AI seat to act chooses from its own view only; its RNG stream advances inside the state. */
-export function stepAI(state: MatchState, choose: Chooser = chooseAction): { state: MatchState; events: GameEvent[]; action: Action } {
+export function stepAI(state: MatchState, choose: Chooser = heartsAI): { state: MatchState; events: GameEvent[]; action: Action } {
   const seat = toAct(state) as Seat
   const { action, rng } = choose(playerView(state, seat), state.aiRng)
   const result = applyAction({ ...state, aiRng: rng }, action)
   return { ...result, action }
 }
 
-export function newHeartsMatch(format: Format, seed: number): { match: HeartsMatch; events: GameEvent[] } {
-  const { state, events } = newMatch({ format, seed })
+export function newHeartsMatch(format: Format, seed: number, game: Variant = 'hearts'): { match: HeartsMatch; events: GameEvent[] } {
+  const { state, events } = newMatch({ game, format, seed })
   return {
     match: {
-      id: `he-${seed.toString(36)}`, format, opponents: pickOpponents(seed), state,
+      id: `${game === 'hearts' ? 'he' : 'hd'}-${seed.toString(36)}`, format, opponents: pickOpponents(seed), state,
       roundsRewarded: 0, matchRewarded: false, coinsDoubled: false, adBreaksUsed: 0,
     },
     events,

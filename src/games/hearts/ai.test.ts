@@ -12,7 +12,7 @@ function view(hand: Card[], partial: Partial<PlayerView> & { plays?: TrickPlay[]
   const broken = rest.heartsBroken ?? false
   const legal: Action[] = legalCards(hand, plays, tricks.length === 0, broken).map(card => ({ type: 'play', seat: 1, card }))
   return {
-    seat: 1, hand, handSizes: [10, hand.length, 10, 10], phase: 'playing', handNumber: 1, totalHands: 4, direction: 'left',
+    game: 'hearts', seat: 1, hand, handSizes: [10, hand.length, 10, 10], phase: 'playing', handNumber: 1, totalHands: 4, target: null, direction: 'left',
     myChoice: null, chosen: [false, false, false, false], passes: [], tricks, trick: plays.length ? { leader: plays[0].seat, plays } : null,
     heartsBroken: broken, taken: [0, 0, 0, 0], turn: 1, scores: [0, 0, 0, 0], history: [], legal, ...rest,
   }

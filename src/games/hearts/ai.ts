@@ -8,14 +8,14 @@ import type { Action, PlayerView, TrickPlay } from './types'
 
 type Choice = { action: Action; rng: number }
 
-const ofSuit = (cards: readonly Card[], suit: Suit) => cards.filter(card => suitOf(card) === suit)
-const highest = (cards: readonly Card[]) => cards.reduce((best, card) => rankValue(card) > rankValue(best) ? card : best)
-const lowest = (cards: readonly Card[]) => cards.reduce((best, card) => rankValue(card) < rankValue(best) ? card : best)
-const minBy = (cards: readonly Card[], cost: (card: Card) => number) =>
+export const ofSuit = (cards: readonly Card[], suit: Suit) => cards.filter(card => suitOf(card) === suit)
+export const highest = (cards: readonly Card[]) => cards.reduce((best, card) => rankValue(card) > rankValue(best) ? card : best)
+export const lowest = (cards: readonly Card[]) => cards.reduce((best, card) => rankValue(card) < rankValue(best) ? card : best)
+export const minBy = (cards: readonly Card[], cost: (card: Card) => number) =>
   cards.reduce((best, card) => cost(card) < cost(best) || (cost(card) === cost(best) && card < best) ? card : best)
 
 /** Cards other seats may still hold: not in this hand and not yet played. */
-function unseenCards(view: PlayerView): Card[] {
+export function unseenCards(view: PlayerView): Card[] {
   const known = new Set<Card>([...view.hand, ...view.tricks.flatMap(trick => trick.plays.map(play => play.card)),
     ...(view.trick?.plays.map(play => play.card) ?? [])])
   return fullDeck().filter(card => !known.has(card))
@@ -25,19 +25,27 @@ function unseenCards(view: PlayerView): Card[] {
  * A hand worth trying to Shoot the Moon with (HE-10): many hearts including the top ones, and enough high cards to
  * keep winning tricks. Rare by design.
  */
-function moonHand(hand: readonly Card[]): boolean {
+export function moonHand(hand: readonly Card[]): boolean {
   const hearts = ofSuit(hand, 'H')
   const top = hand.filter(card => rankValue(card) >= rankValue('KC')).length
   return hearts.length >= 6 && hearts.includes('AH') && hearts.includes('KH') && hearts.includes('QH') && top >= 5 &&
     (hand.includes('QS') || hand.includes('AS'))
 }
 
-/** HE-2: pass the three most dangerous cards, or the lowest ones when keeping a moon hand. */
+const byRank = (a: Card, b: Card) => rankValue(a) - rankValue(b) || (a < b ? -1 : 1)
+
+/**
+ * HE-2: pass the three most dangerous cards, or the lowest ones when keeping a moon hand. A moon hand may hold fewer
+ * than three spare cards (review P1-01: 2♥–7♥ Q♥ K♥ A♥ Q♠ A♠ K♣ K♦ has two); its lowest hearts fill the pass, then the
+ * spades it kept, so the pass is always three distinct cards from the hand.
+ */
 function choosePass(view: PlayerView): Card[] {
   const hand = view.hand
   if (moonHand(hand)) {
-    const spare = hand.filter(card => suitOf(card) !== 'H' && card !== 'QS' && card !== 'AS')
-    return [...spare].sort((a, b) => rankValue(a) - rankValue(b) || (a < b ? -1 : 1)).slice(0, 3)
+    const keep = (card: Card) => card === 'QS' || card === 'AS'
+    const spare = hand.filter(card => suitOf(card) !== 'H' && !keep(card)).sort(byRank)
+    const hearts = hand.filter(card => suitOf(card) === 'H').sort(byRank)
+    return [...spare, ...hearts, ...hand.filter(keep).sort(byRank)].slice(0, 3)
   }
   const spades = ofSuit(hand, 'S')
   // Low spades guard the queen: with four or more spades, QS is safer kept than passed.
@@ -82,7 +90,7 @@ function situation(view: PlayerView): Situation {
 }
 
 /** The card most likely to win its suit: nothing unseen ranks above it. */
-const isMaster = (card: Card, unseen: readonly Card[]) => !unseen.some(other => suitOf(other) === suitOf(card) && rankValue(other) > rankValue(card))
+export const isMaster = (card: Card, unseen: readonly Card[]) => !unseen.some(other => suitOf(other) === suitOf(card) && rankValue(other) > rankValue(card))
 
 function lead(s: Situation): Card {
   const { view, legal, unseen } = s
@@ -168,7 +176,7 @@ function choosePlay(view: PlayerView): Card {
   return s.legal.every(card => suitOf(card) === led) && view.hand.some(card => suitOf(card) === led) ? follow(s) : discard(s)
 }
 
-const matchLegal = (view: PlayerView, action: Action): Action => {
+export const matchLegal = (view: PlayerView, action: Action): Action => {
   const key = (a: Action) => a.type === 'play' ? `play:${a.card}` : a.type === 'passCards' ? `pass:${[...a.cards].sort().join()}` : a.type
   const found = view.legal.find(legal => key(legal) === key(action))
   if (!found) throw new Error(`AI chose an illegal action: ${JSON.stringify(action)}`)
