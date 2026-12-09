@@ -137,20 +137,19 @@ describe('President save and resume', () => {
     expect(parsed.save.matches.president).toBeUndefined()
   })
 
-  it('PR-18 resumes right after a special cut: the pile is clear, the cutter leads, and play continues identically', () => {
-    let cuts = 0
-    for (let seed = 0; cuts < 5 && seed < 200; seed++) {
+  /** Plays seeds until `count` AI or human steps produce the wanted event, then checks save → load → continue there. */
+  function resumeAt(wanted: (events: GameEvent[], before: PresidentMatch) => boolean, check: (match: PresidentMatch) => void) {
+    let found = 0
+    for (let seed = 0; found < 5 && seed < 300; seed++) {
       let match = newPresidentMatch('quick', seed).match
       while (match.state.phase !== 'matchOver') {
+        const before = match
         const state = match.state
         const next = state.phase === 'roundOver' || toAct(state) === 0 ? { match: step(match), events: [] as GameEvent[] } : presidentDriver.aiStep(match)
         match = next.match
-        const cut = next.events.find(event => event.type === 'play' && event.cut)
-        if (!cut || match.state.phase !== 'playing') continue
-        cuts++
-        expect(match.state.round.pile).toEqual([])
-        expect(match.state.round.passed).toEqual([false, false, false, false])
-        if (cut.type === 'play' && match.state.round.hands[cut.seat].length) expect(match.state.round.turn).toBe(cut.seat)
+        if (!wanted(next.events, before) || match.state.phase !== 'playing') continue
+        found++
+        check(match)
         const resumed = reload({ president: match })
         expect(resumed.notice).toBe('none')
         expect(resumed.save.matches.president).toEqual(match)
@@ -160,26 +159,53 @@ describe('President save and resume', () => {
         break
       }
     }
-    expect(cuts).toBe(5)
+    expect(found).toBe(5)
+  }
+
+  it('PR-18 resumes right after a special cut: the cut stays on the pile and play continues identically', () => {
+    resumeAt(events => events.some(event => event.type === 'play' && event.cut), match => {
+      const round = match.state.round
+      const cut = round.played.at(-1)!
+      if (round.pile.length) expect(round.pile.at(-1)).toEqual(cut)
+      expect(round.pile.length === 0 || round.pile.at(-1)!.cards.length >= 3).toBe(true)
+    })
   })
 
-  it('PR-18 rejects a saved pile that still holds a special cut, since a cut always clears it', () => {
+  it('PR-18 resumes right after a cut is answered by a higher triple or four', () => {
+    resumeAt((events, before) => {
+      const pile = before.state.round.pile
+      const top = pile.at(-1), under = pile.at(-2)
+      const cutOnTop = !!top && !!under && top.cards.length > under.cards.length
+      return cutOnTop && events.some(event => event.type === 'play' && !event.cut)
+    }, match => {
+      const pile = match.state.round.pile
+      if (pile.length) expect(pile.at(-1)!.cards.length).toBe(pile.at(-2)!.cards.length)
+    })
+  })
+
+  it('PR-18 accepts a saved pile holding a cut, but rejects a pile whose combination neither beats nor cuts', () => {
     let match = newPresidentMatch('quick', 21).match
     while (!(match.state.phase === 'playing' && match.state.round.pile.at(-1)?.cards.length === 1)) match = step(match)
-    const wrong = structuredClone(match)
-    const round = wrong.state.round
-    // Move three cards of one rank from a hand onto the pile as if they had cut the single without clearing it.
-    const seat = round.turn
-    const rank = '3456789TJQKA2'.split('').find(r => round.hands.flat().filter(card => card[0] === r).length >= 3 &&
-      round.hands[seat].some(card => card[0] === r))
-    expect(rank).toBeDefined()
-    const triple = round.hands.flat().filter(card => card[0] === rank).slice(0, 3)
-    round.hands = round.hands.map(hand => hand.filter(card => !triple.includes(card)))
-    round.pile.push({ seat, cards: triple })
-    round.played.push({ seat, cards: triple })
-    round.turn = ((seat + 1) % 4) as Seat
+    // Move three cards of one rank from the player to act onto the pile, as a cut of the single.
+    const build = (count: number) => {
+      const copy = structuredClone(match)
+      const round = copy.state.round
+      const seat = round.turn
+      const rank = '3456789TJQKA2'.split('').find(r => round.hands.flat().filter(card => card[0] === r).length >= count &&
+        round.hands[seat].some(card => card[0] === r))!
+      const cards = round.hands.flat().filter(card => card[0] === rank).slice(0, count).sort()
+      round.hands = round.hands.map(hand => hand.filter(card => !cards.includes(card)))
+      round.pile.push({ seat, cards })
+      round.played.push({ seat, cards })
+      round.turn = ((seat + 1) % 4) as Seat
+      while (!round.hands[round.turn].length || round.passed[round.turn]) round.turn = ((round.turn + 1) % 4) as Seat
+      return copy
+    }
     expect(reload({ president: match }).notice).toBe('none')
-    expect(reload({ president: wrong }).notice).toBe('matchDiscarded')
+    // A cut moved cards from other hands too, so only the pile shape is under test: compare a triple with a pair.
+    const triple = build(3), pair = build(2)
+    expect(isValidPresidentState(triple.state)).toBe(true)
+    expect(isValidPresidentState(pair.state)).toBe(false)
   })
 
   it('PR-6 rejects a pile where a play does not beat the one before', () => {

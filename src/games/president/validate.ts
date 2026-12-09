@@ -2,7 +2,7 @@
 import { isCard, isCompleteDeck, rankOf, type Card } from '../../core/cards'
 import { isSeed } from '../../core/rng'
 import { SEATS, type Seat } from '../../match/result'
-import { allCards, beats, currentPlay } from './rules'
+import { allCards, currentPlay, follows } from './rules'
 import { FORMATS, HAND_SIZE, ROUND_POINTS, ROUNDS, type MatchState, type Play } from './types'
 
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
@@ -68,10 +68,10 @@ export function isValidPresidentState(value: unknown): value is MatchState {
   }
   if (!exchangeDone) return false
 
-  // The pile is the tail of the round's plays, each beating the one before (PR-6).
+  // The pile is the tail of the round's plays, each beating or cutting the one before (PR-6, PR-18).
   const tail = r.played.slice(r.played.length - r.pile.length)
   if (r.pile.length > r.played.length || r.pile.some((play, i) => play.seat !== tail[i].seat || play.cards.join() !== tail[i].cards.join())) return false
-  if (r.pile.some((play, i) => !beats(play.cards, i ? r.pile[i - 1] : null))) return false
+  if (r.pile.some((play, i) => !follows(play.cards, i ? r.pile[i - 1] : null))) return false
   // Seats that are out have no cards, and only they.
   if (SEATS.some(s => (r.hands[s].length === 0) !== r.finished.includes(s))) return false
 

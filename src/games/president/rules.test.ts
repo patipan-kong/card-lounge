@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { isCompleteDeck, type Card } from '../../core/cards'
 import type { Seat } from '../../match/result'
 import {
-  allCards, applyAction, beats, highestCards, isLegal, legalActions, matchResult, newMatch, playerView, rankValue, toAct,
+  allCards, applyAction, beats, follows, highestCards, isLegal, legalActions, matchResult, newMatch, playerView, rankValue, toAct,
 } from './rules'
 import type { Action, MatchState, Play } from './types'
 import { isValidPresidentState } from './validate'
@@ -151,17 +151,56 @@ describe('President combinations and piles', () => {
   })
 })
 
-describe('President special cuts (PR-18, trial)', () => {
-  it('PR-18 three of a kind cuts any single, even a 2, clears the pile at once, and the cutter leads', () => {
-    const start = table([['4C', '9S'], ['5C', '5D', '5H', 'KC'], ['6C', '9C'], ['7C', 'TC']], { turn: 1, pile: [{ seat: 0, cards: ['2S'] }] })
-    const { state, events } = applyAction(start, play(1, '5C', '5D', '5H'))
-    expect(events).toEqual([
-      { type: 'play', seat: 1, cards: ['5C', '5D', '5H'], cut: true },
-      { type: 'clear', leader: 1 },
-    ])
+describe('President special cuts (PR-18, trial V0.2.2: counterable)', () => {
+  it('PR-18 / EC-29 a triple cuts a single 2 and becomes the pile; higher triples answer it; the last player leads', () => {
+    // The brief's example: A plays a single 2, B cuts with 5s, C answers with 9s, D with kings, everyone else passes.
+    let state = table(
+      [['2S', '4C', '4D'], ['5C', '5D', '5H', '3C'], ['9C', '9D', '9H', '3D'], ['KC', 'KD', 'KH', '3H']],
+      { turn: 0 },
+    )
+    state = apply(state, play(0, '2S'))
+    const cut = applyAction(state, play(1, '5C', '5D', '5H'))
+    expect(cut.events).toEqual([{ type: 'play', seat: 1, cards: ['5C', '5D', '5H'], cut: true }])
+    expect(cut.state.round.pile.at(-1)).toEqual({ seat: 1, cards: ['5C', '5D', '5H'] })
+    expect(cut.state.round.turn).toBe(2)
+    // The pile is now a triple: only a higher triple follows (PR-6); singles and fours do not.
+    expect(legalActions(cut.state, 2)).toEqual([play(2, '9C', '9D', '9H'), pass(2)])
+    const counter = applyAction(cut.state, play(2, '9C', '9D', '9H'))
+    expect(counter.events).toEqual([{ type: 'play', seat: 2, cards: ['9C', '9D', '9H'] }])
+    state = apply(counter.state, play(3, 'KC', 'KD', 'KH'), pass(0), pass(1))
+    expect(state.round.turn).toBe(2)
+    const { state: cleared, events } = applyAction(state, pass(2))
+    expect(events).toEqual([{ type: 'pass', seat: 2 }, { type: 'clear', leader: 3 }])
+    expect(cleared.round.pile).toEqual([])
+    expect(cleared.round.passed).toEqual([false, false, false, false])
+    expect(cleared.round.turn).toBe(3)
+  })
+
+  it('PR-18 / EC-29 four of a kind cuts a pair and is answered only by a higher four', () => {
+    let state = table(
+      [['2C', '2D', '3C'], ['4C', '4D', '4H', '4S', '3D'], ['8C', '8D', '8H', '8S', '3H'], ['JC', 'JD', 'JH', '3S']],
+      { turn: 0 },
+    )
+    state = apply(state, play(0, '2C', '2D'))
+    const cut = applyAction(state, play(1, '4C', '4D', '4H', '4S'))
+    expect(cut.events).toEqual([{ type: 'play', seat: 1, cards: ['4C', '4D', '4H', '4S'], cut: true }])
+    expect(cut.state.round.turn).toBe(2)
+    expect(isLegal(cut.state, play(2, '8C', '8D', '8H', '8S'))).toBe(true)
+    expect(isLegal(cut.state, play(2, '8C', '8D', '8H'))).toBe(false)
+    state = apply(cut.state, play(2, '8C', '8D', '8H', '8S'))
+    // Seat 3's three jacks are not a four: it can only pass.
+    expect(legalActions(state, 3)).toEqual([pass(3)])
+    state = apply(state, pass(3), pass(0), pass(1))
     expect(state.round.pile).toEqual([])
-    expect(state.round.turn).toBe(1)
-    expect(legalActions(state, 1).some(action => action.type === 'pass')).toBe(false)
+    expect(state.round.turn).toBe(2)
+  })
+
+  it('PR-18 / EC-30 an equal or lower combination cannot answer a cut', () => {
+    const low = table([['3S'], ['5C', '5D', '5H'], ['4C', '4D', '4H'], ['5S', 'KC']], { turn: 2, pile: [{ seat: 0, cards: ['2S'] }, { seat: 1, cards: ['5C', '5D', '5H'] }] })
+    expect(legalActions(low, 2)).toEqual([pass(2)])
+    const quads = table([['3S'], ['9C'], ['6C', '6D', '6H', '6S'], ['5S']], { turn: 2, pile: [{ seat: 0, cards: ['2S', '2H'] }, { seat: 1, cards: ['7C', '7D', '7H', '7S'] }] })
+    expect(isLegal(quads, play(2, '6C', '6D', '6H', '6S'))).toBe(false)
+    expect(legalActions(quads, 2)).toEqual([pass(2)])
   })
 
   it('PR-18 / EC-25 rank does not matter: a lower or equal-ranked triple cuts a single', () => {
@@ -188,37 +227,50 @@ describe('President special cuts (PR-18, trial)', () => {
     expect(isLegal(state, play(2, '7C', '7D', '7H'))).toBe(true)
   })
 
-  it('PR-18 / EC-26 players who passed play again after a cut, but cannot cut before the pile clears', () => {
-    let state = table([['4C', 'QD', 'QH'], ['5C', '8C', '8D', '8H'], ['6C', '9C'], ['7C', 'TC', 'TD', 'TH', 'JC']])
-    state = apply(state, play(0, '4C'), pass(1), play(2, '6C'))
-    // Seat 1 holds three 8s but passed: it is skipped until the pile clears.
+  it('PR-18 / EC-26 a player who passed stays out after a cut until the pile clears, then may play again', () => {
+    let state = table([['4C', '3C'], ['5C', '8C', '8D', '8H'], ['6C', 'TC', 'TD', 'TH'], ['7C', '9C']])
+    state = apply(state, play(0, '4C'), pass(1))
+    // Seat 1 holds three 8s but passed. Seat 2 cuts; seat 1 still may not answer it.
+    state = apply(state, play(2, 'TC', 'TD', 'TH'))
+    expect(state.round.passed).toEqual([false, true, false, false])
     expect(state.round.turn).toBe(3)
     expect(legalActions(state, 1)).toEqual([])
-    state = apply(state, play(3, '7C'), play(0, 'QD'))
-    expect(state.round.turn).toBe(2)
-    state = apply(state, pass(2), play(3, 'TC', 'TD', 'TH'))
+    state = apply(state, pass(3), pass(0))
+    // Everyone else has passed: the pile clears, the cutter leads and seat 1 is back in.
+    expect(state.round.pile).toEqual([])
     expect(state.round.passed).toEqual([false, false, false, false])
-    expect(state.round.turn).toBe(3)
-    // After seat 3 leads, the seats that passed earlier may play again, and seat 1 may now cut.
-    state = apply(state, play(3, 'JC'), pass(0))
-    expect(state.round.turn).toBe(1)
+    expect(state.round.turn).toBe(2)
+    state = apply(state, play(2, '6C'))
+    expect(isLegal(state, play(3, '7C'))).toBe(true)
+    state = apply(state, play(3, '7C'), pass(0))
     expect(isLegal(state, play(1, '8C', '8D', '8H'))).toBe(true)
   })
 
-  it('PR-18 / EC-27 a cut may be the final play; then the next player clockwise with cards leads', () => {
+  it('PR-18 / EC-27 a cut may be the final play; the pile stays open, and if nobody answers the next player with cards leads', () => {
     let state = table([['4C', '9S'], ['5C', '5D', '5H'], ['6C', '9C'], ['7C', 'TC']], { turn: 1, pile: [{ seat: 0, cards: ['KS'] }] })
     const { state: after, events } = applyAction(state, play(1, '5C', '5D', '5H'))
     expect(events).toEqual([
       { type: 'play', seat: 1, cards: ['5C', '5D', '5H'], cut: true },
       { type: 'finish', seat: 1, place: 1 },
-      { type: 'clear', leader: 2 },
     ])
+    expect(after.round.finished).toEqual([1])
     expect(after.round.turn).toBe(2)
+    expect(legalActions(after, 2)).toEqual([pass(2)])
+    const { state: cleared, events: clearEvents } = applyAction(apply(after, pass(2), pass(3)), pass(0))
+    // EC-12: the last player is out, so the next player clockwise with cards leads.
+    expect(clearEvents).toEqual([{ type: 'pass', seat: 0 }, { type: 'clear', leader: 2 }])
+    expect(cleared.round.turn).toBe(2)
     // A cut that empties the third hand ends the round.
     state = table([['4C', '9S'], ['5C', '5D', '5H'], [], []], { turn: 1, pile: [{ seat: 0, cards: ['KS'] }], finished: [2, 3] })
     const end = apply(state, play(1, '5C', '5D', '5H'))
     expect(end.phase).toBe('roundOver')
     expect(end.round.end!.order).toEqual([2, 3, 1, 0])
+  })
+
+  it('PR-18 follows(): a cut may follow a single or a pair on the pile; a triple may not follow a pair', () => {
+    expect(follows(['5C', '5D', '5H'], { seat: 0, cards: ['2S'] })).toBe(true)
+    expect(follows(['5C', '5D', '5H', '5S'], { seat: 0, cards: ['2S', '2H'] })).toBe(true)
+    expect(follows(['5C', '5D', '5H'], { seat: 0, cards: ['2S', '2H'] })).toBe(false)
   })
 })
 

@@ -67,6 +67,9 @@ export function isCut(cards: readonly Card[], target: Play | null): boolean {
   return sameRank(cards) && cutSize(target) > 0 && cards.length === cutSize(target)
 }
 
+/** PR-6, PR-18: a play may follow the one before by beating it or by cutting it. */
+export const follows = (cards: readonly Card[], target: Play | null) => beats(cards, target) || isCut(cards, target)
+
 function emptyRound(number: number, hands: Card[][], roles: Seat[] | null, turn: Seat): RoundState {
   return {
     number, hands, roles, transfers: [], pile: [], passed: [false, false, false, false], turn,
@@ -185,8 +188,8 @@ function nextWhere(from: Seat, ok: (seat: Seat) => boolean): Seat {
 }
 
 /**
- * PR-8, PR-18: the pile clears and every player may play again. The last player leads if they still have cards;
- * otherwise the next player clockwise who still has cards (EC-12).
+ * PR-8: the pile clears and every player may play again. The last player leads if they still have cards; otherwise
+ * the next player clockwise who still has cards (EC-12).
  */
 function clearPile(round: RoundState, last: Seat, events: GameEvent[]) {
   const leader = hasCards(round, last) ? last : nextWhere(last, seat => hasCards(round, seat))
@@ -271,9 +274,8 @@ export function applyAction(previous: MatchState, action: Action): { state: Matc
           break
         }
       }
-      // PR-18: a special cut clears the pile at once; the cutter leads, or the next player with cards if they are out.
-      if (cut) clearPile(round, action.seat, events)
-      else advance(round, action.seat, events)
+      // PR-18 (V0.2.2): a cut does not clear the pile. It becomes the combination to beat, and play goes on (PR-8).
+      advance(round, action.seat, events)
       break
     }
     case 'pass': {
