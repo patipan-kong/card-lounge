@@ -1,8 +1,8 @@
 // President AI: rule-based heuristics over the seat's PlayerView only (docs/rules/president.md, AI information
 // boundary). One strength: competent and believable, not optimal. Must not import MatchState.
-import { rankOf, type Card, type Rank } from '../../core/cards'
+import { fullDeck, rankOf, type Card, type Rank } from '../../core/cards'
 import { nextInt } from '../../core/rng'
-import { cutSize, groupByRank, RANK_ORDER, rankValue } from './rules'
+import { cardStrength, comboStrength, cutSize, groupByRank, RANK_ORDER, rankValue } from './rules'
 import type { Action, Play, PlayerView } from './types'
 
 type Choice = { action: Action; rng: number }
@@ -10,18 +10,38 @@ type Choice = { action: Action; rng: number }
 const POWER: readonly Rank[] = ['A', '2']
 const isPower = (group: Card[]) => POWER.includes(rankOf(group[0]))
 
-/** Cards of each rank that other players may still hold: not in this hand and not played this round. */
-function unseenByRank(view: PlayerView): Map<Rank, number> {
-  const counts = new Map<Rank, number>(RANK_ORDER.map(rank => [rank, 4]))
-  for (const card of [...view.hand, ...view.played.flatMap(play => play.cards)]) counts.set(rankOf(card), counts.get(rankOf(card))! - 1)
-  return counts
+/** Cards that other players may still hold: not in this hand and not played this round. Also counted by rank. */
+interface Unseen { cards: Card[]; byRank: Map<Rank, number> }
+function unseenCards(view: PlayerView): Unseen {
+  const known = new Set([...view.hand, ...view.played.flatMap(play => play.cards)])
+  const cards = fullDeck().filter(card => !known.has(card))
+  const byRank = new Map<Rank, number>(RANK_ORDER.map(rank => [rank, 0]))
+  for (const card of cards) byRank.set(rankOf(card), byRank.get(rankOf(card))! + 1)
+  return { cards, byRank }
 }
 
-/** Nobody else can hold a higher combination of this size, or a special cut against it (PR-18), so it wins the pile. */
-function unbeatable(cards: Card[], unseen: Map<Rank, number>): boolean {
-  if (!RANK_ORDER.slice(rankValue(cards[0]) + 1).every(rank => unseen.get(rank)! < cards.length)) return false
+/**
+ * Nobody else can hold a stronger combination of this size (a higher rank, or the same rank with a higher suit,
+ * V0.2.3), or a special cut against it (PR-18), so it wins the pile.
+ */
+function unbeatable(cards: Card[], unseen: Unseen): boolean {
+  if (!RANK_ORDER.slice(rankValue(cards[0]) + 1).every(rank => unseen.byRank.get(rank)! < cards.length)) return false
+  const sameRank = unseen.cards.filter(card => rankOf(card) === rankOf(cards[0]))
+  if (sameRank.length >= cards.length && sameRank.some(card => cardStrength(card) > comboStrength(cards))) return false
   const cut = cutSize({ cards })
-  return cut === 0 || RANK_ORDER.every(rank => unseen.get(rank)! < cut)
+  return cut === 0 || RANK_ORDER.every(rank => unseen.byRank.get(rank)! < cut)
+}
+
+/**
+ * The cheapest `n` cards of one rank group that beat the target (PR-6, V0.2.3 suits), or null. A higher rank uses
+ * its lowest suits; the target's own rank needs one card of a higher suit than the target's highest.
+ */
+function beatWith(group: Card[], n: number, target: Play): Card[] | null {
+  if (group.length < n) return null
+  const low = group.slice(0, n)
+  if (comboStrength(low) > comboStrength(target.cards)) return low
+  const top = group.find(card => cardStrength(card) > comboStrength(target.cards))
+  return top ? [...group.filter(card => card !== top).slice(0, n - 1), top] : null
 }
 
 /**
@@ -29,7 +49,7 @@ function unbeatable(cards: Card[], unseen: Map<Rank, number>): boolean {
  * who may still answer it (in the round, not passed) has enough cards. Since V0.2.2 a cut can be answered by a
  * higher triple or four, so a cut wins control only when this holds.
  */
-function takesPile(view: PlayerView, cards: Card[], unseen: Map<Rank, number>): boolean {
+function takesPile(view: PlayerView, cards: Card[], unseen: Unseen): boolean {
   return unbeatable(cards, unseen) ||
     view.handSizes.every((size, seat) => seat === view.seat || view.passed[seat] || size < cards.length)
 }
@@ -49,11 +69,11 @@ const matchLegal = (view: PlayerView, type: Action['type'], cards: Card[]): Acti
 function chooseGive(view: PlayerView, count: number): Card[] {
   const groups = groupByRank(view.hand)
   const size = new Map(groups.flatMap(group => group.map(card => [card, group.length] as const)))
-  const cost = (card: Card) => rankValue(card) + (size.get(card)! > 1 ? 3 : 0)
-  return [...view.hand].sort((a, b) => cost(a) - cost(b) || (a < b ? -1 : 1)).slice(0, count)
+  const cost = (card: Card) => cardStrength(card) / 4 + (size.get(card)! > 1 ? 3 : 0)
+  return [...view.hand].sort((a, b) => cost(a) - cost(b)).slice(0, count)
 }
 
-function lead(view: PlayerView, groups: Card[][], unseen: Map<Rank, number>): Card[] {
+function lead(view: PlayerView, groups: Card[][], unseen: Unseen): Card[] {
   if (groups.length === 1) return groups[0]
   // With two groups left, win a pile with one and go out with the other.
   if (groups.length === 2) {
@@ -65,15 +85,19 @@ function lead(view: PlayerView, groups: Card[][], unseen: Map<Rank, number>): Ca
   return plain.find(group => group.length < 3) ?? plain[0] ?? groups[0]
 }
 
-function follow(view: PlayerView, groups: Card[][], target: Play, unseen: Map<Rank, number>): Card[] | null {
+function follow(view: PlayerView, groups: Card[][], target: Play, unseen: Unseen): Card[] | null {
   const n = target.cards.length
-  const options = groups.filter(group => group.length >= n && rankValue(group[0]) > rankValue(target.cards[0]))
+  const options = groups.flatMap(group => {
+    const cards = beatWith(group, n, target)
+    return cards ? [{ group, cards }] : []
+  })
   const cut = cutSize(target)
   // Lowest rank first, exact sets before breaking a four into a triple.
   const cuts = cut ? groups.filter(group => group.length >= cut).sort((a, b) => a.length - b.length) : []
   if (options.length === 0 && cuts.length === 0) return null
   // Going out, or taking the pile and then going out with the only group left.
-  if (view.hand.length === n && options.some(group => group.length === n)) return options.find(group => group.length === n)!
+  const exact = options.find(option => option.group.length === n)
+  if (view.hand.length === n && exact) return exact.cards
   if (cut && view.hand.length === cut && cuts.length) return cuts[0]
   // Cut when the rest of the hand then goes out in one or two leads. Even if a higher triple or four answers the cut,
   // it has shed three or four cards; head-to-head simulations favoured cutting here over waiting for a safe cut.
@@ -83,8 +107,8 @@ function follow(view: PlayerView, groups: Card[][], target: Play, unseen: Map<Ra
     if (rest.length <= 1 || (rest.length === 2 && rest.some(other => unbeatable(other, unseen)))) return set
   }
   if (groups.length === 2) {
-    const winner = options.find(group => group.length === n && takesPile(view, group, unseen))
-    if (winner) return winner
+    const winner = options.find(option => option.group.length === n && takesPile(view, option.cards, unseen))
+    if (winner) return winner.cards
   }
   const opponentsClose = view.handSizes.some((size, seat) => seat !== view.seat && size > 0 && size <= 2)
   const urgent = opponentsClose || view.hand.length <= 5
@@ -97,15 +121,16 @@ function follow(view: PlayerView, groups: Card[][], target: Play, unseen: Map<Ra
 }
 
 /** The cheapest normal follow (PR-6), or null to pass. Aces, 2s and broken groups are spent only when it matters. */
-function cheapestFollow(options: Card[][], target: Play, urgent: boolean): Card[] | null {
+function cheapestFollow(options: { group: Card[]; cards: Card[] }[], target: Play, urgent: boolean): Card[] | null {
   const n = target.cards.length
   let best: { cards: Card[]; cost: number } | null = null
-  for (const group of options) {
+  for (const { group, cards } of options) {
     const breaks = group.length > n
     if (isPower(group) && !urgent && rankValue(target.cards[0]) < RANK_ORDER.indexOf('Q')) continue
     if (breaks && !urgent && (group.length >= 3 || rankValue(group[0]) > RANK_ORDER.indexOf('8'))) continue
-    const cost = rankValue(group[0]) + (breaks ? 5 : 0) + (isPower(group) ? 6 : 0)
-    if (!best || cost < best.cost) best = { cards: group.slice(0, n), cost }
+    // Card strength / 4 is the rank plus a fraction for the suit, so a lower suit of the same rank costs less.
+    const cost = comboStrength(cards) / 4 + (breaks ? 5 : 0) + (isPower(group) ? 6 : 0)
+    if (!best || cost < best.cost) best = { cards, cost }
   }
   return best?.cards ?? null
 }
@@ -118,7 +143,7 @@ export function chooseAction(view: PlayerView, rng: number): Choice {
     return { action: matchLegal(view, 'give', chooseGive(view, count)), rng }
   }
   const groups = groupByRank(view.hand)
-  const unseen = unseenByRank(view)
+  const unseen = unseenCards(view)
   const target = view.pile.length ? view.pile[view.pile.length - 1] : null
   const cards = target ? follow(view, groups, target, unseen) : lead(view, groups, unseen)
   if (!cards) return { action: { type: 'pass', seat: view.seat }, rng }

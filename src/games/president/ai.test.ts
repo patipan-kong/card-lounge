@@ -126,6 +126,29 @@ describe('President AI heuristics', () => {
     expect(cardsOf(chooseAction(view(hand, low, { handSizes: [1, 6, 10, 10] }), 0).action)).toEqual(['2C'])
   })
 
+  it('V0.2.3 follows a same-rank single with the lowest higher suit when that is its cheapest beat', () => {
+    const hand: Card[] = ['8C', '8D', '8S', '4C', '5D', 'QS']
+    // 8D and 8C cannot beat 8H; 8S can, but breaking the 8s is avoided early, so the Q is used.
+    expect(cardsOf(chooseAction(view(hand, [{ seat: 0, cards: ['8H'] }]), 0).action)).toEqual(['QS'])
+    expect(cardsOf(chooseAction(view(['7S', '4C', '5D', 'QS'], [{ seat: 0, cards: ['7H'] }]), 0).action)).toEqual(['7S'])
+    expect(cardsOf(chooseAction(view(['7C', '7D', '4C', '5D'], [{ seat: 0, cards: ['7H'] }]), 0).action)).toBe('pass')
+  })
+
+  it('V0.2.3 beats a same-rank pair with the pair holding a higher suit', () => {
+    const pile: Play[] = [{ seat: 0, cards: ['9D', '9H'] }]
+    expect(cardsOf(chooseAction(view(['9C', '9S', '4C', '6D'], pile), 0).action)).toEqual(['9C', '9S'])
+    expect(chooseAction(view(['9C', '9D', '4C', '6D'], [{ seat: 0, cards: ['9H', '9S'] }]), 0).action.type).toBe('pass')
+  })
+
+  it('V0.2.3 counts a same-rank higher suit as a threat: 2H 2D is not safe while 2S and 2C are unseen', () => {
+    // One card of every rank 4 to A is gone, so no four of a kind can cut a pair. With two groups left, the AI leads
+    // its pair of 2s first only when no pair of 2s holding a higher suit can be out there.
+    const gone: Play[] = ['4S', '5S', '6S', '7S', '8S', '9S', 'TS', 'JS', 'QS', 'KS', 'AS'].map(card => ({ seat: 0 as const, cards: [card as Card] }))
+    const hand: Card[] = ['3C', '2H', '2D']
+    expect(cardsOf(chooseAction(view(hand, [], { played: gone }), 0).action)).toEqual(['3C'])
+    expect(cardsOf(chooseAction(view(hand, [], { played: [...gone, { seat: 2, cards: ['2S'] }] }), 0).action)).toEqual(['2D', '2H'])
+  })
+
   it('returns its lowest unpaired cards in the exchange', () => {
     const hand: Card[] = ['3C', '3D', '4H', '6S', 'KD', '2C', '2H', 'AS', 'QC', 'JC', '9D', '8D', '7C', 'TS', '5S']
     const legal: Action[] = [{ type: 'give', seat: 1, cards: ['4H', '5S'] }, { type: 'give', seat: 1, cards: ['3C', '3D'] }]
