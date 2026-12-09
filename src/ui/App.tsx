@@ -1,28 +1,41 @@
 import { useEffect, useReducer, useState } from 'react'
 import { randomSeed } from '../core/rng'
-import { FORMATS, ROUNDS, type Format } from '../games/crazy-eights/types'
-import { ROUNDS as PRESIDENT_ROUNDS } from '../games/president/types'
+import { ROUNDS } from '../games/crazy-eights/types'
+import { HANDS, type Format as HeartsFormat } from '../games/hearts/types'
+import { ROUNDS as PRESIDENT_ROUNDS, type Format } from '../games/president/types'
 import type { MessageId } from '../i18n/en'
 import { LanguageContext, setLanguage, t, type Language } from '../i18n/i18n'
+import { newHeartsMatch } from '../match/hearts'
 import { newPresidentMatch } from '../match/president'
 import { newSavedMatch } from '../match/session'
 import { reportGameReady, usePageHidden, usePlatformState } from '../platform/bridge'
 import { useStorageFailure } from '../platform/storage'
 import {
-  flushSave, GAME_IDS, getSave, updateSave,
-  type AnyMatch, type GameId, type LoadNotice, type PresidentMatch, type SavedMatch, type SaveData, type Speed,
+  flushSave, GAME_FORMATS, GAME_IDS, getSave, updateSave,
+  type AnyFormat, type AnyMatch, type GameId, type HeartsMatch, type LoadNotice, type PresidentMatch, type SavedMatch, type SaveData, type Speed,
 } from '../profile/save'
 import { CardFace } from './CardView'
 import { Confirm, GAME_NAME, HowToPlay, Modal, Segmented } from './Overlays'
+import { HeartsTable } from './HeartsTable'
 import { PresidentTable } from './PresidentTable'
 import { Table } from './Table'
 
 type Screen = 'title' | 'format' | 'table'
 declare const __APP_VERSION__: string
 
-const TOTAL_ROUNDS: Record<GameId, Record<Format, number>> = { 'crazy-eights': ROUNDS, president: PRESIDENT_ROUNDS }
-const TAGLINE: Record<GameId, MessageId> = { 'crazy-eights': 'game.crazyEights.tagline', president: 'game.president.tagline' }
-const ABANDON_BODY: Record<GameId, MessageId> = { 'crazy-eights': 'confirm.abandon.body', president: 'confirm.abandon.bodyPresident' }
+/** Rounds (Hearts: hands) per format; null for Hearts Classic, which plays to 100 points. */
+const totalRounds = (game: GameId, format: AnyFormat): number | null =>
+  game === 'hearts' ? HANDS[format as HeartsFormat] : (game === 'president' ? PRESIDENT_ROUNDS : ROUNDS)[format as Format]
+const TAGLINE: Record<GameId, MessageId> = { 'crazy-eights': 'game.crazyEights.tagline', president: 'game.president.tagline', hearts: 'game.hearts.tagline' }
+const ABANDON_BODY: Record<GameId, MessageId> = { 'crazy-eights': 'confirm.abandon.body', president: 'confirm.abandon.bodyPresident', hearts: 'confirm.abandon.bodyHearts' }
+
+function resumeDetail(game: GameId, match: AnyMatch): string {
+  const format = t(`format.${match.format}`)
+  const total = totalRounds(game, match.format)
+  const number = match.state.round.number
+  if (game !== 'hearts') return t('title.resumeDetail', { format, round: number, total: total! })
+  return total === null ? t('title.resumeDetailClassic', { format, hand: number }) : t('title.resumeDetailHand', { format, hand: number, total })
+}
 
 const withMatch = (save: SaveData, game: GameId, match: AnyMatch | undefined): SaveData => {
   const matches: Record<string, AnyMatch | undefined> = { ...save.matches }
@@ -42,7 +55,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   const [tableKey, setTableKey] = useState(0)
   const [notice, setNotice] = useState<LoadNotice>(initialNotice)
   const [howTo, setHowTo] = useState<GameId | null>(null)
-  const [confirmFormat, setConfirmFormat] = useState<Format | null>(null)
+  const [confirmFormat, setConfirmFormat] = useState<AnyFormat | null>(null)
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const platform = usePlatformState()
   const hidden = usePageHidden()
@@ -68,9 +81,10 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   const changeLanguage = (next: Language) => { setLanguageState(next); changeSettings({ language: next }) }
   const changeSpeed = (speed: Speed) => changeSettings({ speed })
 
-  const startMatch = (format: Format) => {
+  const startMatch = (format: AnyFormat) => {
     const seed = randomSeed()
-    const match: AnyMatch = game === 'president' ? newPresidentMatch(format, seed).match : newSavedMatch(format, seed).match
+    const match: AnyMatch = game === 'hearts' ? newHeartsMatch(format as HeartsFormat, seed).match
+      : game === 'president' ? newPresidentMatch(format as Format, seed).match : newSavedMatch(format as Format, seed).match
     // Confirming a new match over one in progress abandons it (A-29); Records arrive on Day 8.
     updateSave(s => withMatch({ ...s, profile: { ...s.profile, lastFormat: { ...s.profile.lastFormat, [game]: format } } }, game, match), true)
     setConfirmFormat(null)
@@ -79,7 +93,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
     setScreen('table')
   }
 
-  const requestStart = (format: Format) => {
+  const requestStart = (format: AnyFormat) => {
     if (inProgress(getSave().matches[game])) setConfirmFormat(format)
     else startMatch(format)
   }
@@ -104,7 +118,10 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
 
   let content
   if (screen === 'table' && tableMatch) {
-    content = tableMatch.state.game === 'president'
+    content = tableMatch.state.game === 'hearts'
+      ? <HeartsTable key={tableKey} initial={tableMatch as HeartsMatch} {...tableProps}
+        onChange={(match, meaningful) => updateSave(s => withMatch(s, 'hearts', match), meaningful)} />
+      : tableMatch.state.game === 'president'
       ? <PresidentTable key={tableKey} initial={tableMatch as PresidentMatch} {...tableProps}
         onChange={(match, meaningful) => updateSave(s => withMatch(s, 'president', match), meaningful)} />
       : <Table key={tableKey} initial={tableMatch as SavedMatch} {...tableProps}
@@ -131,7 +148,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
                   {saved && (
                     <button type="button" className="primary resume" onClick={() => resume(id)}>
                       {t('title.resume')}
-                      <small>{t('title.resumeDetail', { format: t(`format.${saved.format}`), round: saved.state.round.number, total: TOTAL_ROUNDS[id][saved.format] })}</small>
+                      <small>{resumeDetail(id, saved)}</small>
                     </button>
                   )}
                   <button type="button" className={saved ? '' : 'primary'} onClick={() => chooseGame(id)}>{t('title.newMatch')}</button>
@@ -174,19 +191,20 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
 }
 
 function FormatSelect({ game, initial, onStart, onBack, onHowTo }: {
-  game: GameId; initial: Format; onStart: (format: Format) => void; onBack: () => void; onHowTo: () => void
+  game: GameId; initial: AnyFormat; onStart: (format: AnyFormat) => void; onBack: () => void; onHowTo: () => void
 }) {
-  const [format, setFormat] = useState<Format>(initial)
+  const formats = GAME_FORMATS[game]
+  const [format, setFormat] = useState<AnyFormat>(formats.includes(initial) ? initial : 'quick')
   return (
     <div className="screen format-screen">
       <h1>{t(GAME_NAME[game])}</h1>
       <h2>{t('format.title')}</h2>
       <div className="formats" role="radiogroup" aria-label={t('format.title')}>
-        {FORMATS.map(option => (
+        {formats.map(option => (
           <button key={option} type="button" role="radio" aria-checked={option === format} data-format={option}
             className={`format ${option === format ? 'selected' : ''}`} onClick={() => setFormat(option)}>
             <span className="format-name">{t(`format.${option}`)}</span>
-            <span className="format-rounds">{t('format.rounds', { count: TOTAL_ROUNDS[game][option] })}</span>
+            <span className="format-rounds">{formatLength(game, option)}</span>
           </button>
         ))}
       </div>
@@ -197,4 +215,10 @@ function FormatSelect({ game, initial, onStart, onBack, onHowTo }: {
       </div>
     </div>
   )
+}
+
+function formatLength(game: GameId, format: AnyFormat): string {
+  const count = totalRounds(game, format)
+  if (count === null) return t('format.toHundred')
+  return t(game === 'hearts' ? 'format.hands' : 'format.rounds', { count })
 }

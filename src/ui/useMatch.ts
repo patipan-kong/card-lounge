@@ -45,7 +45,7 @@ export function useMatch<M, A, E>(initial: M, driver: Driver<M, A, E>, options: 
     if (!aiTurn || options.paused) return
     const timer = setTimeout(() => {
       if (!isPaused()) apply(driver.aiStep(match))
-    }, hurry ? HURRY_MS : AI_DELAY_MS[options.speed])
+    }, hurry ? HURRY_MS : AI_DELAY_MS[options.speed] * (1 + (driver.extraDelay?.(match) ?? 0)))
     return () => clearTimeout(timer)
   }, [match, aiTurn, options.paused, options.speed, hurry, apply, isPaused, driver])
 

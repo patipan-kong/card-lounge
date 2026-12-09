@@ -89,6 +89,12 @@ h1, h2, p { margin: 0; }
   .title-screen { gap: 10px; }
   .game-tile p { margin: 2px 0 8px; font-size: 13px; }
 }
+/* Portrait phones: a resumable game shows its match instead of its description, so resumable tiles take less height. */
+@media (orientation: portrait) and (max-height: 960px) {
+  .game-tile:has(.resume) p { display: none; }
+  .game-tile:has(.resume) h2 { margin-bottom: 6px; }
+  .title-screen:has(.resume) .title-cards { display: none; }
+}
 .tile-actions small { display: block; font-weight: 400; font-size: 13px; opacity: 0.85; }
 .settings { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
 .setting { display: flex; align-items: center; gap: 8px; }
@@ -294,9 +300,40 @@ h1, h2, p { margin: 0; }
   .game-tile { padding: 8px 12px; }
   .title-screen h1 { font-size: clamp(24px, 7vh, 40px); }
 }
+/* Short landscape: three game tiles side by side, so the settings below them stay on screen. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .game-tiles { flex-wrap: nowrap; width: min(1100px, 100%); }
+  .game-tile { flex: 1 1 0; min-width: 0; max-width: none; padding: 6px 10px; }
+  .game-tile p { font-size: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .tile-actions { gap: 4px 8px; }
+}
+/* With every game resumable the picker can outgrow a short window: scroll inside the screen rather than hide the settings. */
+.title-screen { overflow-y: auto; justify-content: safe center; }
 @media (orientation: portrait) {
   .seat-1 .backs, .seat-3 .backs { --seat-card: clamp(16px, calc(var(--card-w) * 0.36), 34px); }
 }
+/* Hearts: the current trick, each card in front of the seat that played it. */
+.hearts-center { flex-direction: column; gap: 4px; min-height: 0; }
+.trick-area { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 0; }
+.trick { --tw: calc(var(--card-w) * 0.8); position: relative; width: calc(var(--tw) * 3.3); height: calc(var(--tw) * 2.45); flex: none; }
+.trick .card { --card-w: var(--tw); }
+.trick .slot { position: absolute; }
+.trick .slot-0 { bottom: 0; left: 50%; transform: translateX(-50%); }
+.trick .slot-2 { top: 0; left: 50%; transform: translateX(-50%); }
+.trick .slot-1 { left: 0; top: 50%; transform: translateY(-50%); }
+.trick .slot-3 { right: 0; top: 50%; transform: translateY(-50%); }
+.trick .slot.winner { z-index: 1; }
+.trick .slot.winner .card { box-shadow: 0 0 0 3px var(--accent), 0 0 14px rgba(242, 193, 78, 0.7); }
+.trick-caption { font-size: 13px; font-weight: 650; background: rgba(0, 0, 0, 0.35); border-radius: 999px; padding: 1px 10px; white-space: nowrap; }
+.trick-caption strong { color: #fca5a5; }
+.hearts-chip { font-size: 12px; font-weight: 650; padding: 1px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.25); color: var(--muted); white-space: nowrap; }
+.hearts-chip.broken { border-color: #f87171; color: #fecaca; background: rgba(220, 38, 38, 0.25); }
+.pass-info p { margin: 0; text-align: center; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .trick { --tw: calc(var(--card-w) * 0.66); }
+  .hearts-center { gap: 2px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stock.can-draw .card { animation: none; }
   .pile-play.cut .card { animation: none; }

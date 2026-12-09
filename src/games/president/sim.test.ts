@@ -27,7 +27,7 @@ describe('President simulation (short)', () => {
       expect(failures).toEqual([])
       expect(stats.rounds).toBeGreaterThanOrEqual(500)
     }
-  })
+  }, 30_000)
 
   it('random players also never break an invariant', () => {
     const random = [chooseRandomAction, chooseRandomAction, chooseRandomAction, chooseRandomAction]

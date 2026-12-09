@@ -6,23 +6,28 @@
 // During play, pending changes are also written at most once every 15 seconds, so a crash loses little.
 import { FORMATS, type Format, type MatchState } from '../games/crazy-eights/types'
 import { isValidMatchState } from '../games/crazy-eights/validate'
+import { FORMATS as HEARTS_FORMATS, type MatchState as HeartsState } from '../games/hearts/types'
+import { isValidHeartsState } from '../games/hearts/validate'
 import type { MatchState as PresidentState } from '../games/president/types'
 import { isValidPresidentState } from '../games/president/validate'
 import { readKey, writeKey } from '../platform/storage'
 import { isCharacterId, type CharacterId } from './characters'
 
 export const SAVE_VERSION = 1
-export type GameId = 'crazy-eights' | 'president'
-export const GAME_IDS: readonly GameId[] = ['crazy-eights', 'president']
+export type GameId = 'crazy-eights' | 'president' | 'hearts'
+export const GAME_IDS: readonly GameId[] = ['crazy-eights', 'president', 'hearts']
+/** Crazy Eights and President: Quick, Standard, Extended. Hearts: Quick, Standard, Classic (HE-11). */
+export type AnyFormat = Format | HeartsState['format']
+export const GAME_FORMATS: Record<GameId, readonly AnyFormat[]> = { 'crazy-eights': FORMATS, president: FORMATS, hearts: HEARTS_FORMATS }
 export type Language = 'en' | 'th'
 export type Speed = 'normal' | 'fast'
 
 export interface Settings { language: Language | null; music: boolean; sfx: boolean; speed: Speed }
 
-/** A match in progress. Both games share the formats Quick, Standard and Extended. */
-export interface SavedMatch<S extends { format: Format } = MatchState> {
+/** A match in progress. Each game's state carries its own format. */
+export interface SavedMatch<S extends { format: AnyFormat } = MatchState> {
   id: string
-  format: Format
+  format: S['format']
   opponents: [CharacterId, CharacterId, CharacterId]
   state: S
   /** Completed rounds whose round XP is already granted (Day 8). */
@@ -42,15 +47,16 @@ export interface SaveData {
     owned: string[]
     equipped: { cardBack: string; table: string; avatar: string }
     settings: Settings
-    lastFormat: Partial<Record<GameId, Format>>
+    lastFormat: Partial<Record<GameId, AnyFormat>>
   }
   /** Per game and format (Day 8). */
   records: Record<string, unknown>
-  matches: { 'crazy-eights'?: SavedMatch; president?: PresidentMatch }
+  matches: { 'crazy-eights'?: SavedMatch; president?: PresidentMatch; hearts?: HeartsMatch }
 }
 
 export type PresidentMatch = SavedMatch<PresidentState>
-export type AnyMatch = SavedMatch | PresidentMatch
+export type HeartsMatch = SavedMatch<HeartsState>
+export type AnyMatch = SavedMatch | PresidentMatch | HeartsMatch
 
 export const defaultSave = (): SaveData => ({
   version: SAVE_VERSION,
@@ -70,10 +76,11 @@ const natural = (value: unknown): value is number => Number.isSafeInteger(value)
 const STATE_VALIDATORS: Record<GameId, (value: unknown) => boolean> = {
   'crazy-eights': isValidMatchState,
   president: isValidPresidentState,
+  hearts: isValidHeartsState,
 }
 
 export function isValidSavedMatch(value: unknown, game: GameId = 'crazy-eights'): value is AnyMatch {
-  if (!object(value) || typeof value.id !== 'string' || !FORMATS.includes(value.format as Format)) return false
+  if (!object(value) || typeof value.id !== 'string' || !GAME_FORMATS[game].includes(value.format as AnyFormat)) return false
   const opponents = value.opponents
   if (!Array.isArray(opponents) || opponents.length !== 3 || !opponents.every(isCharacterId) || new Set(opponents).size !== 3) return false
   if (!natural(value.roundsRewarded) || typeof value.matchRewarded !== 'boolean' || typeof value.coinsDoubled !== 'boolean' || !natural(value.adBreaksUsed)) return false
@@ -87,7 +94,9 @@ function readProfile(value: unknown): SaveData['profile'] | null {
   if (!object(equipped) || ['cardBack', 'table', 'avatar'].some(key => typeof equipped[key] !== 'string')) return null
   if (!object(settings) || ![null, 'en', 'th'].includes(settings.language as never) || typeof settings.music !== 'boolean' ||
     typeof settings.sfx !== 'boolean' || !['normal', 'fast'].includes(settings.speed as string)) return null
-  if (!object(lastFormat) || Object.values(lastFormat).some(format => !FORMATS.includes(format as Format))) return null
+  // A remembered format must belong to its game; unknown game keys are ignored, as before.
+  if (!object(lastFormat) || Object.entries(lastFormat).some(([game, format]) =>
+    GAME_IDS.includes(game as GameId) ? !GAME_FORMATS[game as GameId].includes(format as AnyFormat) : typeof format !== 'string')) return null
   return value as SaveData['profile']
 }
 

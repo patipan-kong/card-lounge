@@ -17,6 +17,8 @@ export interface Driver<M, A, E> {
   humanAction: (match: M, action: A) => Step<M, E>
   aiStep: (match: M) => Step<M, E>
   aiToAct: (match: M) => boolean
+  /** Extra AI delays, in multiples of the normal one, before the next AI step (Hearts: after a trick is taken). */
+  extraDelay?: (match: M) => number
 }
 
 export function newSavedMatch(format: Format, seed: number): { match: SavedMatch; events: GameEvent[] } {
