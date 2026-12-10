@@ -4,8 +4,10 @@ Versions follow decision A-46. Nothing here has been uploaded to Playgama.
 
 ## 0.4.0 (10 December 2026): six games integrated
 
-Branch `integration/six-games-v0.4.0`: `main` (`d789d4f`) with `feature/old-maid` (`519dfeb`) merged once. Awaiting
-owner smoke testing and the Codex integration review; not merged into `main`, not uploaded.
+Branch `integration/six-games-v0.4.0`: `main` (`d789d4f`) with `feature/old-maid` (`519dfeb`) merged once, then
+fast-forwarded into `main` and tagged `v0.4.0`. Codex integration review: technical GO. Owner smoke test: 10/10.
+**Gameplay Freeze** of all six games approved on 10 December 2026 (A-53); this is not Playgama release approval,
+and nothing has been uploaded.
 
 - **Six games in one picker:** Crazy Eights, President, Hearts, Hearts Deluxe, Sum Ten (ผสมสิบ) and Old Maid
   (อีแก่กินน้ำ). Sum Ten and Old Maid are 3–6 player games with Standard (5 rounds) and Extended (8 rounds); the

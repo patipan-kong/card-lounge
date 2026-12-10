@@ -5,8 +5,11 @@ without changing their gameplay. Not in scope: progression, economy, ads, conver
 
 ## Status
 
-Integrated by Claude on 10 December 2026 on `integration/six-games-v0.4.0`. **Awaiting owner smoke testing and the
-Codex independent integration review. Not merged into `main`; not uploaded.**
+**COMPLETE (10 December 2026).** Integrated by Claude on `integration/six-games-v0.4.0` (`08e398c`). The Codex
+independent integration review gave a technical GO; its one P3 finding (the catalog count below) is corrected. The
+owner smoke test passed 10/10. The owner approved merging V0.4.0 into `main` and the Gameplay Freeze of all six
+games (A-53). Merged into `main` by fast-forward and tagged `v0.4.0`. Not uploaded: Gameplay Freeze is not Playgama
+production-release approval.
 
 All six games passed owner human gameplay testing before integration: Crazy Eights (Phase 1), President (Phase 2),
 Hearts and Hearts Deluxe (A-50), Sum Ten and Old Maid (A-51).
@@ -30,7 +33,7 @@ not merged separately.
 
 ## Merge conflicts and resolutions
 
-Git reported conflicts in exactly the three expected files. Both i18n catalogs merged cleanly (272 keys each, no
+Git reported conflicts in exactly the three expected files. Both i18n catalogs merged cleanly (289 keys each, no
 duplicates, no key missing from either language). Every other file came from one side only.
 
 | File | Conflict | Resolution |

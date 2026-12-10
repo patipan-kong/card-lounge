@@ -17,8 +17,9 @@ V0.2.2 made cuts counterable and V0.2.3 added suit ranking. The owner approved t
 **Phase 3B (Hearts Deluxe)**: V0.3.1 passed owner gameplay testing; final review findings fixed and owner decisions closed ([Phase 3B status](docs/tasks/phase-3b-hearts-deluxe.md)).
 **Phase 4 (Sum Ten)** and **Phase 5 (Old Maid)**: passed owner gameplay testing and independent review; final fixes
 on `feature/old-maid` ([Phase 4](docs/tasks/phase-4-sum-ten.md), [Phase 5](docs/tasks/phase-5-old-maid.md)).
-**Phase 5.5 (six-game integration)**: V0.4.0 on `integration/six-games-v0.4.0`, awaiting owner smoke testing and the
-Codex integration review before merging into `main` ([Phase 5.5 status](docs/tasks/phase-5-5-integration.md)).
+**Phase 5.5 (six-game integration)**: complete. V0.4.0 passed the Codex integration review and the owner smoke test,
+is merged into `main` and tagged `v0.4.0`. **Gameplay Freeze** of all six games since 10 December 2026 (A-53); not
+yet a Playgama release ([Phase 5.5 status](docs/tasks/phase-5-5-integration.md)).
 
 ## Documentation
 

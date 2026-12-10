@@ -8,16 +8,19 @@ phases. The Phase 3B brief (A-49) adds Hearts Deluxe as a sixth game without ren
 | Phase | Work | Status | Version |
 | --- | --- | --- | --- |
 | 0 | Specification | Done (8 December 2026) | — |
-| 1 | Crazy Eights | Approved | 0.1.x |
-| 2 | President | Frozen | 0.2.x |
-| 3 | Hearts | Owner gameplay test passed (V0.3.0) | 0.3.0 |
-| 3B | Hearts Deluxe (A-49) | Owner gameplay test passed; final review fixes done (A-50) | 0.3.1 |
-| 4 | Sum Ten (ผสมสิบ) (A-51) | Owner gameplay test passed; final review fixes done | feature branch |
-| 5 | Old Maid (อีแก่กินน้ำ) (A-51) | Owner gameplay test passed; final review fixes done | feature branch |
-| 5.5 | Six-game integration (A-52) | Integrated and verified; awaiting owner smoke test and Codex review | 0.4.0 |
+| 1 | Crazy Eights | Approved; gameplay frozen (A-53) | 0.1.x |
+| 2 | President | Approved; gameplay frozen (A-53) | 0.2.x |
+| 3 | Hearts | Approved; gameplay frozen (A-50, A-53) | 0.3.0 |
+| 3B | Hearts Deluxe (A-49) | Approved; gameplay frozen (A-50, A-53) | 0.3.1 |
+| 4 | Sum Ten (ผสมสิบ) (A-51) | Approved; gameplay frozen (A-53) | 0.4.0 |
+| 5 | Old Maid (อีแก่กินน้ำ) (A-51) | Approved; gameplay frozen (A-53) | 0.4.0 |
+| 5.5 | Six-game integration (A-52) | **COMPLETE** (10 December 2026): Codex GO, owner smoke test 10/10, merged into `main`, tag `v0.4.0` | 0.4.0 |
 | 6 | Shared Progression & Economy | Not started (D-01, D-02, D-07) | — |
 | 7 | Visual & Polish | Not started | — |
 | 8 | Playgama Sandbox RC | Not started; upload only with owner approval | 1.0.0-rc.1 |
+
+**Gameplay Freeze (A-53, 10 December 2026):** the core gameplay of all six games changes only through a separate
+approved task. This is not Playgama production-release approval (Phase 8). A planned development break follows V0.4.0.
 
 Version numbers after 0.3.0 are assigned when each phase starts. 0.4.0 is the integrated six-game build, not the
 progression milestone of the original plan below.
@@ -76,8 +79,16 @@ Leabtui was removed on 9 December 2026 (A-48).
 | Candidate | Note |
 | --- | --- |
 | Dummy | Rummy-style game. |
+| Start Play conversion optimisation | Lobby and first-match flow (Phase 7). |
+| Ads view and monetisation design | D-04, D-07. |
+| Shared Progression and Economy | Phase 6 (D-01, D-02, D-07). |
+| Shared-placement reward handling | Sum Ten and Old Maid ties (1, 1, 3, 4); with Phase 6. |
+| Reward balancing | Across games, formats, player counts and durations; with Phase 6. |
 | Old Maid Auto Drop | Optional automatic opening-pair discard (owner: future work, A-51). |
-| Shared-placement rewards and reward balancing | Across games, formats, player counts and durations; with Phase 6 (D-07). |
+| Visual and UI polish | Phase 7. |
+| Physical-device verification | Phones and tablets, portrait and landscape. |
+| Live Playgama SDK and QA Tool verification | Before the Sandbox RC (Phase 8). |
+| Playgama Sandbox submission | Phase 8; upload only with explicit owner approval. |
 
 ## Risks
 
