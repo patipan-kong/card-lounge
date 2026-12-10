@@ -90,6 +90,17 @@ function deal(rng: number, number: number): { rng: number; round: RoundState; ph
   return { rng: next, round, phase: 'passing', events }
 }
 
+/**
+ * The hands dealt for hand `number` of a match, and the deal RNG state after that deal. Every deal is reproducible
+ * from the match seed, so the save validator can check pass records and the RNG against it.
+ */
+export function dealFor(seed: number, number: number): { hands: Card[][]; rng: number } {
+  let rng = deriveSeed(seed, STREAM.deal)
+  let hands: Card[][] = []
+  for (let n = 1; n <= number; n++) ({ rng, round: { hands } } = deal(rng, n))
+  return { hands, rng }
+}
+
 const holderOf = (round: RoundState, card: Card) => SEATS.find(seat => round.hands[seat].includes(card))!
 
 export function newMatch(config: { game?: Variant; format: Format; seed: number }): { state: MatchState; events: GameEvent[] } {

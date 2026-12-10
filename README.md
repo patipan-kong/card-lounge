@@ -15,7 +15,7 @@ on 9 December 2026; the real-device phone playtest is open ([docs/tasks/phase-1-
 **Phase 2 (President)**: version 0.2.0 reviewed by Codex; V0.2.1 added the special-cut trial rules (PR-18),
 V0.2.2 made cuts counterable and V0.2.3 added suit ranking. The owner approved the V0.2.3 gameplay playtest. V0.2.4 addresses the final review findings; President is frozen ([Phase 2 status](docs/tasks/phase-2-president.md)).
 **Phase 3 (Hearts)**: V0.3.0 passed owner gameplay testing ([Phase 3 status](docs/tasks/phase-3-hearts.md)).
-**Phase 3B (Hearts Deluxe)**: V0.3.1 implemented, ready for owner playtest and Codex review ([Phase 3B status](docs/tasks/phase-3b-hearts-deluxe.md)).
+**Phase 3B (Hearts Deluxe)**: V0.3.1 passed owner gameplay testing; final review findings fixed and owner decisions closed ([Phase 3B status](docs/tasks/phase-3b-hearts-deluxe.md)).
 
 ## Documentation
 

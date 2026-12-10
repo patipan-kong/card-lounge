@@ -24,7 +24,21 @@ export function Modal({ title, children, onClose, className = '' }: {
   title: string; children: ReactNode; onClose?: () => void; className?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => { ref.current?.focus() }, [])
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    const opener = dialog.ownerDocument.activeElement as HTMLElement | null
+    dialog.focus()
+    return () => {
+      // A dialog opened over another (Scoring from a Deluxe hand summary, review P2-03): give focus back to the
+      // button that opened it, or else to the dialog still open, so Tab stays there instead of reaching the table.
+      const open = [...dialog.ownerDocument.querySelectorAll<HTMLElement>('[role="dialog"]')].filter(other => other !== dialog)
+      const below = opener?.closest<HTMLElement>('[role="dialog"]') ?? open[open.length - 1]
+      if (!below?.isConnected) return
+      const back = opener && opener.isConnected && below.contains(opener) && !(opener as HTMLButtonElement).disabled ? opener : below
+      back.focus()
+    }
+  }, [])
   return (
     <div className="overlay" role="presentation">
       <div className={`modal ${className}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref} onKeyDown={keepModalFocus}>

@@ -20,6 +20,7 @@ Common conventions are in [common.md](common.md).
   non-penalty alternative (EC-18).
 - **HE-7 Leading hearts.** Hearts cannot be led until broken, unless the leader holds only hearts (EC-19). Hearts
   are broken when a heart has been played to a trick. `QS` does not break hearts (EC-20). `QS` may be led any time.
+  A leader holding only hearts plus `QS` while hearts are unbroken must lead `QS` (owner, O-8).
 - **HE-8 Trick.** The highest card of the led suit wins. The winner leads the next trick.
 
 ## Scoring
@@ -32,7 +33,8 @@ Common conventions are in [common.md](common.md).
 
 - **HE-11 Formats.** Quick 4 hands (one complete passing cycle, EC-23). Standard 8 hands. Classic: until the end of
   a hand in which any player has 100 or more points (EC-22).
-- **HE-12 Placement.** Lowest cumulative score first. Tie: fewer points taken in the final hand. Still tied: shared.
+- **HE-12 Placement.** Lowest cumulative score first. Tie: the lower score in the final hand, after Shooting the Moon
+  (HE-10: the shooter 0, every other player 26), not the raw points taken. Still tied: shared (owner, O-7).
 
 ## Edge cases (approved)
 
@@ -40,7 +42,7 @@ Common conventions are in [common.md](common.md).
 | --- | --- | --- |
 | EC-17 | First trick | The holder of `2C` (after passing) leads it. |
 | EC-18 | Penalty cards on the first trick | Hearts and `QS` not allowed unless the player has no legal non-penalty alternative. |
-| EC-19 | Leading hearts | Not until broken, unless the player holds only hearts. |
+| EC-19 | Leading hearts | Not until broken, unless the player holds only hearts. Only hearts plus `QS`: `QS` must be led (O-8). |
 | EC-20 | `QS` played | Does not break hearts. |
 | EC-21 | Shooting the Moon | Always +26 to each other player, 0 to the shooter, even if the shooter then loses. No choice. |
 | EC-22 | Classic end | After the hand in which any player reaches at least 100. |

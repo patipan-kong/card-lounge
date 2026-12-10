@@ -23,8 +23,9 @@ Derived (not separately asked): all hearts + J♦ without Q♠ is +294 and label
 
 ## Status
 
-Implemented by Claude on 9 December 2026. **Ready for owner playtest and independent Codex review** (also the re-review of the Standard Hearts fixes). Real-device
-testing has not been done.
+Implemented by Claude on 9 December 2026. **The owner approved Hearts Deluxe in human gameplay testing** (A-50). The
+Codex review of 0.3.1 gave CONDITIONAL GO with no P0 or P1; its P2 findings are fixed (table in `phase-3-hearts.md` →
+"Final review pass"). Real-device testing has not been done.
 
 ### Implementation
 
@@ -53,7 +54,7 @@ testing has not been done.
 - **Picker and save:** a fourth tile and a `hearts-deluxe` save slot with formats Standard/Extended, Standard
   preselected for new players. On phones the picker is now a 2 × 2 grid without the tile description and How to play
   link (How to play stays on the format screen and in the menu), so four tiles and the settings fit.
-- **i18n:** English and Thai for everything; the game title is "Hearts Deluxe" in both (brief); Thai bonus names O-9.
+- **i18n:** English and Thai for everything; the game title is "Hearts Deluxe" in both (brief); the bonus names All Hearts, Shoot the Moon and Grand Slam in both (O-9).
 
 ### Simulation (`npm run sim`, base seed 20261217)
 
@@ -111,7 +112,8 @@ when a weak player is at the table: random players feed bonuses). Extended is lo
 ### Codex review of Standard Hearts 0.3.0
 
 The review's findings (P1-01 to P2-03) are fixed in this version for both Hearts games; the finding-resolution table
-is in `phase-3-hearts.md` → "Codex review of 0.3.0". Owner decisions O-6, O-7 and O-8 remain pending.
+is in `phase-3-hearts.md` → "Codex review of 0.3.0". The owner closed O-6 to O-10 on 10 December 2026: Standard −500
+(default) and Extended −1000 stay as they are; Extended's length is a playtest observation, not a blocker (O-10).
 
 ### Shared files (for the Sum Ten merge)
 

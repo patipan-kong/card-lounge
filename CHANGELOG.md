@@ -2,6 +2,19 @@
 
 Versions follow decision A-46. Nothing here has been uploaded to Playgama.
 
+## Unreleased (10 December 2026): final Hearts review fixes and owner decisions
+
+Version stays 0.3.1; 0.4.0 is reserved for the integrated six-game build.
+
+- **Save validation, both Hearts games (Codex review of 0.3.1):** each hand's deal is recomputed from the match seed,
+  so a pass record of a card the passer was never dealt (P2-01) or a changed deal RNG (P2-02) discards that match
+  alone. 0.3.0 and 0.3.1 saves load unchanged.
+- **Keyboard:** closing the Scoring reference opened from a Hearts Deluxe hand summary returns focus to its button,
+  and Tab stays in the summary (P2-03).
+- **Owner decisions (A-50):** game titles President and Hearts in English and Thai (O-3, O-6); Hearts Deluxe bonus
+  names All Hearts, Shoot the Moon and Grand Slam in both languages (O-9). The HE-12 tie-break (O-7), the Q♠ lead
+  (O-8) and the Deluxe thresholds (O-10) are confirmed as implemented. No gameplay or balance change.
+
 ## 0.3.1 (9 December 2026): Hearts Deluxe
 
 - **New game (owner, A-49):** Hearts Deluxe, the sixth V1.0 game and a separate picker entry. Hearts play with signed,

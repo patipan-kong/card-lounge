@@ -177,3 +177,32 @@ describe('Hearts Deluxe save and resume (HD-9)', () => {
     expect(parsed.save.matches).toEqual({ president, hearts })
   })
 })
+
+describe('Final review P2-01 / P2-02 in a full save', () => {
+  /** A match of each Hearts variant just after the first pass. */
+  const afterPass = (game: 'hearts' | 'hearts-deluxe') => {
+    let match = newHeartsMatch(game === 'hearts' ? 'quick' : 'standard', 0, game).match
+    while (match.state.round.passes.length !== 4) match = step(match)
+    return match
+  }
+
+  it('a forged pass record or deal RNG discards only that slot; the other matches and the profile are kept', () => {
+    const president = newPresidentMatch('quick', 11).match
+    const profile = { ...defaultSave().profile, lastFormat: { hearts: 'classic' as const, 'hearts-deluxe': 'extended' as const } }
+    for (const game of ['hearts', 'hearts-deluxe'] as const) {
+      const other = game === 'hearts' ? 'hearts-deluxe' : 'hearts'
+      const kept = afterPass(other)
+      expect(reload({ president, [game]: afterPass(game), [other]: kept }, profile).notice).toBe('none')
+      const forgedPass = structuredClone(afterPass(game))
+      forgedPass.state.round.passes[0].cards[0] = '5C'
+      const forgedRng = structuredClone(afterPass(game))
+      forgedRng.state.rng = (forgedRng.state.rng ^ 1) >>> 0
+      for (const lost of [forgedPass, forgedRng]) {
+        const parsed = reload({ president, [game]: lost, [other]: kept }, profile)
+        expect(parsed.notice).toBe('matchDiscarded')
+        expect(parsed.save.matches).toEqual({ president, [other]: kept })
+        expect(parsed.save.profile).toEqual(profile)
+      }
+    }
+  })
+})

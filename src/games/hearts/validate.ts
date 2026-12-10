@@ -2,7 +2,7 @@
 import { isCard, isCompleteDeck, suitOf, type Card } from '../../core/cards'
 import { isSeed } from '../../core/rng'
 import { nextSeat, SEATS, type Seat } from '../../match/result'
-import { allCards, legalCards, matchEnds, passDirection, passTarget, trickWinner } from './rules'
+import { allCards, dealFor, legalCards, matchEnds, passDirection, passTarget, trickWinner } from './rules'
 import { RULES } from './scoring'
 import { HAND_SIZE, PASS_SIZE, type MatchState, type TrickPlay, type Variant } from './types'
 
@@ -15,6 +15,7 @@ const numbers4 = (value: unknown): value is number[] => Array.isArray(value) && 
 const integers4 = (value: unknown): value is number[] => Array.isArray(value) && value.length === 4 && value.every(integer)
 const cards = (value: unknown): value is Card[] => Array.isArray(value) && value.every(isCard)
 const isPlay = (value: unknown): value is TrickPlay => object(value) && seat(value.seat) && isCard(value.card)
+const sameCards = (a: readonly Card[], b: readonly Card[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join()
 
 /** Plays in clockwise order from the leader, each by a different seat. */
 const clockwise = (leader: Seat, plays: TrickPlay[]) => plays.every((play, i) => play.seat === (leader + i) % 4)
@@ -53,6 +54,10 @@ export function isValidHeartsState(value: unknown, game: Variant = 'hearts'): va
   }
   const over = state.phase === 'handOver' || state.phase === 'matchOver'
   if (state.history.length !== (over ? r.number : r.number - 1)) return false
+  // Every deal is reproducible from the seed (review P2-01, P2-02). The deal RNG must be the state after this hand's
+  // deal, or the next hand would deal differently. Safe to loop: the hand number is bounded by the history above.
+  const dealt = dealFor(state.seed, r.number)
+  if (state.rng !== dealt.rng) return false
 
   const direction = passDirection(r.number)
   if (state.phase === 'passing') {
@@ -60,6 +65,8 @@ export function isValidHeartsState(value: unknown, game: Variant = 'hearts'): va
     if (r.hands.some(hand => hand.length !== HAND_SIZE)) return false
     // Seats choose in order 0 → 3; the seat to act is the first without a choice.
     if (SEATS.some(s => !!r.choices[s] !== s < r.turn)) return false
+    // Nothing has moved yet: each seat still holds exactly what it was dealt.
+    if (SEATS.some(s => !sameCards(r.hands[s], dealt.hands[s]))) return false
     return r.choices.every((choice, s) => choice === null ||
       (choice.length === PASS_SIZE && new Set(choice).size === PASS_SIZE && choice.every(card => r.hands[s].includes(card))))
   }
@@ -90,9 +97,15 @@ export function isValidHeartsState(value: unknown, game: Variant = 'hearts'): va
 
   // Each seat's hand right after passing: what it holds now plus what it has played this hand.
   const afterPass = SEATS.map(s => [...r.hands[s], ...played.filter(play => play.seat === s).map(play => play.card)])
-  // Passes (review P2-01): twelve distinct cards, each now held or played by the seat it was passed to.
+  // Passes (review P2-01): twelve distinct cards, each dealt to the seat that passed it. Each seat's hand after
+  // passing is then exactly its deal, less what it passed, plus what it received.
   if (r.passes.length && (new Set(r.passes.flatMap(move => move.cards)).size !== 4 * PASS_SIZE ||
-    r.passes.some(move => move.cards.some(card => !afterPass[move.to].includes(card))))) return false
+    r.passes.some(move => move.cards.some(card => !dealt.hands[move.from].includes(card))))) return false
+  const expected = SEATS.map(s => [
+    ...dealt.hands[s].filter(card => !r.passes.some(move => move.from === s && move.cards.includes(card))),
+    ...r.passes.filter(move => move.to === s).flatMap(move => move.cards),
+  ])
+  if (SEATS.some(s => !sameCards(afterPass[s], expected[s]))) return false
   // Replay the hand in order with the engine's own rule (review P1-02): every play was legal when it was made
   // (HE-4 to HE-7: the 2C lead, following suit, the first trick, leading hearts).
   const holding = afterPass.map(hand => [...hand])

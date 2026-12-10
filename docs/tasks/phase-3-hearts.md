@@ -52,8 +52,10 @@ and foreign matches rejected while other data is kept; existing saves load uncha
 
 Implemented by Claude on 9 December 2026. **The owner's human gameplay test of V0.3.0 passed** (Phase 3B brief).
 Real-device testing has not been done. Hearts Deluxe (V0.3.1) is tracked in `phase-3b-hearts-deluxe.md`.
-The Codex review of 0.3.0 found defects (see "Codex review of 0.3.0" below); they are fixed in 0.3.1. **Awaiting owner
-playtest and independent re-review before gameplay freeze.**
+The Codex review of 0.3.0 found defects (see "Codex review of 0.3.0" below); they are fixed in 0.3.1. The Codex
+re-review of 0.3.1 (`c62fcb6`) found no P0 or P1 and gave CONDITIONAL GO; its three P2 findings are fixed in the
+final review pass (10 December 2026, below). **The owner approved Standard Hearts and Hearts Deluxe gameplay and closed
+O-3 and O-6 to O-10 (A-50).**
 
 | Task | Implementer | Reviewer | Status | Notes |
 | --- | --- | --- | --- | --- |
@@ -97,7 +99,7 @@ playtest and independent re-review before gameplay freeze.**
   President do not set it, so their timing is unchanged.
 - **Save:** `hearts` key beside `crazy-eights` and `president`; formats validated per game (`GAME_FORMATS`); save
   version unchanged, so 0.2.x saves load as they are.
-- **i18n:** every Hearts string in English and Thai (game name "ฮาร์ทส์", O-6); How to Play for Hearts.
+- **i18n:** every Hearts string in English and Thai (game name "Hearts" in both locales since O-6 was closed); How to Play for Hearts.
 
 ### Simulation (`npm run sim`, 100,004 AI hands, base seed 20261216)
 
@@ -171,15 +173,32 @@ both Hearts games because they share the engine, the validator and the table.
 | P2-02 | Selected hand cards were raised above their neighbours (`z-index: 2`), hiding J♣ at 360×640 (seed 2350989577, 2♣ 5♣ 8♣ selected). | `styles.css`: the rule is removed; selected cards keep their lift and outline in normal overlap order. | Fixed | Fixed (shared hand) | Chromium at 360×640, 640×360 and 1366×768 in both games: J♣'s index corner 100% visible and a real tap selects it. With the old rule put back the same script fails at 360×640 (0%) and 640×360 (30%). |
 | P2-03 | Unconfirmed pass selections reset on reload. | Accepted limitation (review): no save-schema change. | Unchanged | Unchanged | — |
 
-Owner decisions O-6, O-7 and O-8 stay pending. Discrepancy for the owner: the review describes O-6 as "English
-title 'Hearts' in both locales", but the build and the decision log use the Thai title "ฮาร์ทส์" in Thai (Hearts
-Deluxe is "Hearts Deluxe" in both, per the Phase 3B brief).
+Owner decisions O-6, O-7 and O-8 were closed on 10 December 2026 (see below).
+
+### Final review pass: Codex re-review of 0.3.1 (`c62fcb6`), CONDITIONAL GO
+
+Fixed by Claude on 10 December 2026 in both Hearts games, without changing rules, AI or simulation results. The deal
+is reproducible from the match seed, so the validator re-deals the current hand (`dealFor` in `rules.ts`, reusing
+the engine's `deal`). No save-schema change; every V0.3.0 and V0.3.1 save remains valid.
+
+| ID | Finding | Resolution | Status | Regression check |
+| --- | --- | --- | --- | --- |
+| P2-01 | False pass ownership: seed 0, `passes[0].cards[0]` K♣ replaced by 5♣ (dealt to and kept by seat 1) was accepted as passed by seat 0. | `validate.ts`: each passed card must have been dealt to the passer, and each seat's post-pass hand must equal its deal less what it passed plus what it received. While passing, each hand must equal its deal. | Fixed, both games | `review-fixes.test.ts` "Final review P2-01": the exact reproduction and a swapped card while passing; both fail on the old validator. `hearts-save.test.ts`: the forged save drops only that slot. |
+| P2-02 | Corrupted deal RNG: flipping the low bit of `state.rng` after the first pass was accepted, and the next deal then differed. | `validate.ts`: `rng` must equal the deal stream after this hand's deal, recomputed from the seed (checked only after the hand number is bounded by the history). | Fixed, both games | `review-fixes.test.ts` "Final review P2-02": the exact reproduction (fails on the old validator) and every state of whole matches still validating; full-save slot isolation. |
+| P2-03 | Closing Scoring opened from the Deluxe hand summary left focus on the page; Tab reached the table header. | `Overlays.tsx` `Modal`: when a dialog closes over another, focus returns to the button that opened it (or the dialog still open). Single dialogs behave as before. | Fixed | Headless Chrome at 1280×800, 360×640 and 640×360, English and Thai: after closing by keyboard or pointer, focus is on the summary's Scoring button and Tab stays in the summary. The same script against the 0.3.1 build fails (focus on `body`, then the header's Scoring button). |
+| Earlier P2-03 | Unconfirmed pass selections and first-tap card selections may reset after reload. | Accepted limitation (owner, A-50). Confirmed actions always persist; the save schema is not extended. | Accepted | — |
+
+Verification: 279 tests, type check and build pass. `npm run sim`: Hearts 100,004 hands, Hearts Deluxe 100,014 hands,
+Crazy Eights and President 100,000 rounds each, all 0 correctness failures, reports identical to 0.3.1. Every state of
+40 matches per format generated by the V0.3.0 engine (50,077 states) and the V0.3.1 engine (100,332 states, both
+games) validates. Browser: full matches in both games, Deluxe reload in four phases identical, no console errors.
 
 ### Decisions and open questions
 
-- O-6: Thai game name "ฮาร์ทส์" (transliteration).
-- O-7: HE-12 tie-break uses points scored in the final hand (after a moon), not raw points taken.
-- O-8: HE-7 read literally: with hearts unbroken, a leader holding only hearts and Q♠ must lead Q♠.
+Closed by the owner on 10 December 2026 (decision log → Resolved issues):
+- O-6: the game title is "Hearts" in English and Thai.
+- O-7: HE-12 tie-break uses the final-hand score after Shooting the Moon; lower ranks higher; then shared.
+- O-8: with hearts unbroken, a leader holding only hearts and Q♠ must lead Q♠ (both Hearts games).
 - Two-tap play on the Hearts table (select, then tap again or Play) is a UI choice, not a rule; Crazy Eights and
   President are unchanged.
 

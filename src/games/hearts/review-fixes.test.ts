@@ -221,3 +221,52 @@ describe('P2-01 pass records', () => {
     })
   }
 })
+
+/** Seed 0, the first state after all four passes are applied (the review's reproduction point). */
+const afterFirstPass = (game: Variant) => clone(playThrough(game, 0).find(state => state.round.passes.length === 4)!)
+
+describe('Final review P2-01 pass ownership', () => {
+  for (const game of GAMES) {
+    it(`${game}: seed 0, replacing the first passed card with 5♣ kept by seat 1 is rejected`, () => {
+      const state = afterFirstPass(game)
+      expect(isValidHeartsState(state, game)).toBe(true)
+      const move = state.round.passes[0]
+      expect(move.from).toBe(0)
+      expect(move.cards[0]).toBe('KC')
+      // 5♣ was dealt to seat 1, which still holds it after passing.
+      expect(state.round.hands[1]).toContain('5C')
+      expect(state.round.passes.flatMap(pass => pass.cards)).not.toContain('5C')
+      move.cards[0] = '5C'
+      expect(isValidHeartsState(state, game)).toBe(false)
+    })
+
+    it(`${game}: while passing, a hand that differs from the deal is rejected`, () => {
+      const state = clone(playThrough(game, 0)[0])
+      expect(state.phase).toBe('passing')
+      expect(isValidHeartsState(state, game)).toBe(true)
+      const [mine, theirs] = [state.round.hands[0][0], state.round.hands[1][0]]
+      state.round.hands[0][0] = theirs
+      state.round.hands[1][0] = mine
+      expect(isValidHeartsState(state, game)).toBe(false)
+    })
+  }
+})
+
+describe('Final review P2-02 deal RNG', () => {
+  for (const game of GAMES) {
+    it(`${game}: seed 0, flipping the low bit of the deal RNG after the first pass is rejected`, () => {
+      const state = afterFirstPass(game)
+      expect(isValidHeartsState(state, game)).toBe(true)
+      state.rng = (state.rng ^ 1) >>> 0
+      expect(isValidHeartsState(state, game)).toBe(false)
+    })
+
+    it(`${game}: every state of whole matches still validates, including later hands`, () => {
+      for (let seed = 0; seed < 5; seed++) {
+        const states = playThrough(game, seed)
+        expect(states[states.length - 1].round.number).toBeGreaterThan(1)
+        for (const state of states) expect(isValidHeartsState(clone(state), game)).toBe(true)
+      }
+    })
+  }
+})

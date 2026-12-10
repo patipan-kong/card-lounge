@@ -112,7 +112,8 @@ the V0.2.3 gameplay playtest. V0.2.4 addresses the two P2 findings from the fina
 - Small cards (seat backs, exchange cards) now compute their height from their own width; previously they inherited
   the full card height. Visible in both games as correctly proportioned mini cards.
 - Thai game name "เพรสซิเดนต์" (transliteration, like "เครซีเอตส์"), so it does not read as the role
-  "ประธานาธิบดี". Listed for owner confirmation (O-3).
+  "ประธานาธิบดี". Listed for owner confirmation (O-3). Closed 10 December 2026: the owner chose the title
+  "President" in English and Thai; the in-game role names stay localised.
 - Not verified: real phones, Safari and Firefox.
 
 ### Landscape exchange regression

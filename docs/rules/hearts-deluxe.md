@@ -12,7 +12,7 @@ Approved by the owner on 9 December 2026 (Phase 3B brief and answers to its open
 - **HD-2 Play.** Exactly Standard Hearts HE-1 to HE-8: the pass cycle left, right, across, no pass (HE-2, HE-3,
   manual three-card passing with optional Suggest Cards), the 2♣ leads (HE-4), follow suit (HE-5), no hearts or Q♠ on
   the first trick unless there is no other legal card (HE-6), hearts are not led until broken unless the leader holds
-  only hearts, Q♠ does not break hearts and may be led any time (HE-7, including O-8), the highest card of the led
+  only hearts, Q♠ does not break hearts and may be led any time (HE-7; with only hearts plus Q♠, Q♠ must be led, O-8), the highest card of the led
   suit wins (HE-8).
 - **HD-7 J♦ on the first trick.** J♦ is a positive card, not a penalty card: a player void in clubs may play it on
   the first trick. Only hearts and Q♠ are restricted there (HE-6 unchanged).
@@ -44,10 +44,13 @@ Approved by the owner on 9 December 2026 (Phase 3B brief and answers to its open
 
   Without all 13 hearts there is no bonus: Q♠ with J♦ is 0; A♥ with J♦ is +50.
 
+  The labels **All Hearts**, **Shoot the Moon** and **Grand Slam** are used as written in English and Thai; their
+  descriptions and explanations are localised (owner, O-9).
+
 ## Formats and placement
 
 - **HD-5 Formats.** Standard (the default): the match ends after a hand in which any cumulative score is at or below
-  **−500**. Extended: at or below **−1000**. The end is checked only after the whole hand is scored, bonuses
+  **−500**. Extended: at or below **−1000**. Both thresholds are owner-approved (O-10). The end is checked only after the whole hand is scored, bonuses
   included. Scores may be positive and are never clamped. There is no fixed hand limit.
 - **HD-6 Placement.** Highest cumulative score first. Tie: the higher score in the final hand. Still tied: shared.
 
