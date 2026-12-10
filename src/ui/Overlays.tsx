@@ -57,6 +57,8 @@ const HOW_TO: Record<GameId, readonly MessageId[]> = {
   president: ['howto.pr.1', 'howto.pr.2', 'howto.pr.3', 'howto.pr.cut', 'howto.pr.4', 'howto.pr.5', 'howto.pr.6'],
   hearts: ['howto.he.1', 'howto.he.2', 'howto.he.3', 'howto.he.4', 'howto.he.5', 'howto.he.6'],
   'hearts-deluxe': ['howto.hd.1', 'howto.hd.2', 'howto.hd.3', 'howto.hd.4', 'howto.hd.5'],
+  'sum-ten': ['howto.st.1', 'howto.st.2', 'howto.st.3', 'howto.st.4'],
+  'old-maid': ['howto.om.1', 'howto.om.2', 'howto.om.3', 'howto.om.4'],
 }
 
 export function HowToPlay({ game, onClose }: { game: GameId; onClose: () => void }) {
@@ -107,6 +109,7 @@ export function SuitPicker({ suggested, onPick, onCancel }: { suggested: Suit; o
 
 export const GAME_NAME: Record<GameId, MessageId> = {
   'crazy-eights': 'game.crazyEights', president: 'game.president', hearts: 'game.hearts', 'hearts-deluxe': 'game.heartsDeluxe',
+  'sum-ten': 'game.sumTen', 'old-maid': 'game.oldMaid',
 }
 
 /** HD-3, HD-4: the Hearts Deluxe card values and bonuses, for How to Play and the table's scoring reference. */

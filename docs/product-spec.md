@@ -11,10 +11,12 @@ Items marked **(deferred)** are decided later, at the day shown; see `docs/decis
 - **Six games** (scope revision, owner, Phase 3 brief, 9 December 2026, A-48; Hearts Deluxe added in the Phase 3B
   brief, A-49), all available from the start: Crazy Eights, President, Hearts, Hearts Deluxe, Sum Ten (ผสมสิบ) and Old
   Maid (อีแก่กินน้ำ). Rules in `docs/rules/`.
-  Sum Ten and Old Maid each need a separate owner-approved specification (rules, formats, AI) before any
-  implementation; until then their entries below are not defined.
-- Single player: the human at the bottom seat against three named AI characters with avatars. One AI profile per game.
-- Three match formats per game (§3).
+  Sum Ten and Old Maid follow their owner-approved specifications (A-51). All six games are integrated in V0.4.0
+  (A-52).
+- Single player: the human at the bottom seat against named AI characters with avatars: three in Crazy Eights,
+  President, Hearts and Hearts Deluxe; two to five in Sum Ten and Old Maid (3–6 players, chosen at setup). One AI
+  profile per game.
+- Two or three match formats per game (§3).
 - Shared progression: XP, levels, Coins (§4).
 - Cosmetic collection: card backs, table themes, avatars (§5).
 - Records by game and format (§6).
@@ -37,13 +39,15 @@ Items marked **(deferred)** are decided later, at the day shown; see `docs/decis
 
 ## 2. Game selection
 
-- Title screen → **game picker** with one tile per game, all unlocked. Currently four tiles (Crazy Eights,
-  President, Hearts, Hearts Deluxe); Sum Ten and Old Maid are added in Phases 4 and 5. On phones the tiles form a
-  compact 2 × 2 grid without the one-line description or the tile's How to play link (How to play stays on the
-  format screen and in the table menu).
+- Title screen → **game picker** with one tile per game, all unlocked: Crazy Eights, President, Hearts, Hearts
+  Deluxe, Sum Ten, Old Maid. Three columns by two rows on wide screens; two columns by three rows on portrait phones
+  and three by two on short landscape screens, without the one-line description or the tile's How to play link (How
+  to play stays on the format screen and in the table menu). When the tiles outgrow the window (every game
+  resumable on a small phone), the title screen scrolls inside itself; the page never scrolls.
 - A tile shows the game name, a one-line description and **Resume** when that game has a match in progress.
-- Choosing a game opens **format selection**. **Quick** is the default for new players; afterwards the **last
-  selected format for that game** is preselected.
+- Choosing a game opens **format selection**. **Quick** is the default for new players (Hearts Deluxe, Sum Ten and
+  Old Maid: Standard); afterwards the **last selected format for that game** is preselected. Sum Ten and Old Maid
+  also choose 3–6 players (default 4); the last player count per game is remembered.
 - Starting a new match while one is in progress for that game asks for confirmation; confirming **abandons** the
   old match (§6).
 - A short **How to play** panel per game, reachable from format selection and the in-game menu.
@@ -58,11 +62,12 @@ Items marked **(deferred)** are decided later, at the day shown; see `docs/decis
 | President | 3 rounds | 5 rounds | **Extended**: 8 rounds |
 | Hearts | 4 hands (one passing cycle) | 8 hands | **Classic**: until someone reaches 100 at the end of a hand |
 | Hearts Deluxe | — (no Quick) | **Standard (default)**: until a hand ends with someone at −500 or below | **Extended**: −1000 |
-| Sum Ten | to be specified | to be specified | to be specified |
-| Old Maid | to be specified | to be specified | to be specified |
+| Sum Ten | — (no Quick) | **Standard (default)**: 5 rounds | **Extended**: 8 rounds |
+| Old Maid | — (no Quick) | **Standard (default)**: 5 rounds | **Extended**: 8 rounds |
 
 Winners: Crazy Eights lowest cumulative penalty; President highest cumulative score; Hearts lowest cumulative score;
-Hearts Deluxe highest cumulative score (signed; HD-6).
+Hearts Deluxe highest cumulative score (signed; HD-6); Sum Ten most round wins (ST-09); Old Maid lowest penalty total
+(one point per round ending with the Queen). Sum Ten and Old Maid ties are shared placements (1, 1, 3, 4) with no further tie-break.
 Ties: better final-round result, then shared placement (`docs/rules/common.md`).
 
 ## 4. Progression and economy
@@ -129,7 +134,7 @@ Overall: total completed matches, total wins, total abandoned, level, total XP.
 
 - Every human or AI action updates the in-memory save. The game writes it at round and match checkpoints and
   periodically while dirty. Page-hide and page-close writes are best effort (A-08, O-1).
-- **One match in progress per game** (up to three). Leaving to the menu keeps it; the picker offers Resume.
+- **One match in progress per game** (up to six). Leaving to the menu keeps it; the picker offers Resume.
 - A resumed match continues from the exact state, including the AI's next decision (deterministic RNG) and the
   same AI characters.
 - Resume covers every phase: mid-turn, after a draw, the suit picker, President exchange, Hearts passing, round
@@ -138,7 +143,8 @@ Overall: total completed matches, total wins, total abandoned, level, total XP.
   match records which rewards it has already granted, so reload can neither duplicate nor lose them.
 - An invalid match save is discarded with a notice; a valid profile is kept. A save from a newer version is never
   overwritten.
-- Settings (language, music, sound effects, AI speed) and the last selected format per game are saved.
+- Settings (language, music, sound effects, AI speed), the last selected format per game and the last player count
+  for Sum Ten and Old Maid are saved. An invalid remembered player count is dropped on its own (A-51, ST-1).
 
 ## 8. UX requirements
 

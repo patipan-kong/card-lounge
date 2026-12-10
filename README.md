@@ -1,10 +1,9 @@
 # The Card Lounge
 
-**Classic Card Games**: Crazy Eights, President, Hearts and Hearts Deluxe against three AI opponents, for the web and
-Playgama. V1.0 is planned with six games; Sum Ten (ผสมสิบ) and Old Maid (อีแก่กินน้ำ) follow once their specifications
-are approved.
+**Classic Card Games**: six games for the web and Playgama: Crazy Eights, President, Hearts and Hearts Deluxe against
+three AI opponents, and Sum Ten (ผสมสิบ) and Old Maid (อีแก่กินน้ำ) for three to six players.
 
-- Version: V0.3.1 (in development); changes in [CHANGELOG.md](CHANGELOG.md)
+- Version: V0.4.0, the integrated six-game build (in development); changes in [CHANGELOG.md](CHANGELOG.md)
 - Target: Playgama Sandbox Release Candidate, 28 December 2026
 - Stack: React, TypeScript (strict), Vite, Vitest, DOM card rendering, Playgama Bridge
 
@@ -16,6 +15,10 @@ on 9 December 2026; the real-device phone playtest is open ([docs/tasks/phase-1-
 V0.2.2 made cuts counterable and V0.2.3 added suit ranking. The owner approved the V0.2.3 gameplay playtest. V0.2.4 addresses the final review findings; President is frozen ([Phase 2 status](docs/tasks/phase-2-president.md)).
 **Phase 3 (Hearts)**: V0.3.0 passed owner gameplay testing ([Phase 3 status](docs/tasks/phase-3-hearts.md)).
 **Phase 3B (Hearts Deluxe)**: V0.3.1 passed owner gameplay testing; final review findings fixed and owner decisions closed ([Phase 3B status](docs/tasks/phase-3b-hearts-deluxe.md)).
+**Phase 4 (Sum Ten)** and **Phase 5 (Old Maid)**: passed owner gameplay testing and independent review; final fixes
+on `feature/old-maid` ([Phase 4](docs/tasks/phase-4-sum-ten.md), [Phase 5](docs/tasks/phase-5-old-maid.md)).
+**Phase 5.5 (six-game integration)**: V0.4.0 on `integration/six-games-v0.4.0`, awaiting owner smoke testing and the
+Codex integration review before merging into `main` ([Phase 5.5 status](docs/tasks/phase-5-5-integration.md)).
 
 ## Documentation
 
@@ -44,6 +47,6 @@ Developed with Node 22. Run `npm install` first.
 | --- | --- |
 | `npm run dev` | Local dev server (add `-- --host` to open it from a phone on the same network) |
 | `npm test` | Correctness tests and short seeded simulations |
-| `npm run sim` | 100,000-round simulations for each game (Crazy Eights, President, Hearts, Hearts Deluxe) |
+| `npm run sim` | 100,000-round simulations for each game; Sum Ten and Old Maid at each of 3–6 players |
 | `npm run build` | Type-check and production build into `dist/` (`npx vite preview` serves it) |
 | `npm run package` | Build and pack `release/card-lounge-playgama-<version>.zip` for Playgama (not uploaded) |

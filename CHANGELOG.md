@@ -2,9 +2,30 @@
 
 Versions follow decision A-46. Nothing here has been uploaded to Playgama.
 
-## Unreleased (10 December 2026): final Hearts review fixes and owner decisions
+## 0.4.0 (10 December 2026): six games integrated
 
-Version stays 0.3.1; 0.4.0 is reserved for the integrated six-game build.
+Branch `integration/six-games-v0.4.0`: `main` (`d789d4f`) with `feature/old-maid` (`519dfeb`) merged once. Awaiting
+owner smoke testing and the Codex integration review; not merged into `main`, not uploaded.
+
+- **Six games in one picker:** Crazy Eights, President, Hearts, Hearts Deluxe, Sum Ten (ผสมสิบ) and Old Maid
+  (อีแก่กินน้ำ). Sum Ten and Old Maid are 3–6 player games with Standard (5 rounds) and Extended (8 rounds); the
+  setup screen remembers the player count. No gameplay, AI or balance change in any game: every simulation report is
+  identical to its pre-integration baseline.
+- **Sum Ten and Old Maid final review fixes (from the feature branch):** an invalid remembered player count no longer
+  resets the save (ST-1); Old Maid reshuffles each changed AI hand with a seeded stream so the Queen cannot be
+  tracked (OM-1); stronger multi-round regression (OM-2).
+- **Save:** six independent slots with their own validators; formats stay per game (Hearts Classic, Hearts Deluxe and
+  the 3–6 player games keep their own lists); a corrupted slot is discarded alone. 0.3.0, 0.3.1 and feature-branch
+  saves load unchanged; the save version is unchanged.
+- **Title screen:** three columns by two rows on wide screens, two by three on portrait phones, three by two on short
+  landscape screens; when every game is resumable on a small screen the title scrolls inside itself. The picker
+  layout moved from Sum Ten's stylesheet to the shared one.
+- **Docs:** decision log A-51 (Sum Ten, Old Maid) and A-52 (integration), product spec, architecture, roadmap,
+  Phase 4, 5 and 5.5 reports.
+
+## Final Hearts review fixes and owner decisions (10 December 2026, `d789d4f`, released in 0.4.0)
+
+Version stayed 0.3.1 at the time; 0.4.0 was reserved for the integrated six-game build.
 
 - **Save validation, both Hearts games (Codex review of 0.3.1):** each hand's deal is recomputed from the match seed,
   so a pass record of a card the passer was never dealt (P2-01) or a changed deal RNG (P2-02) discards that match

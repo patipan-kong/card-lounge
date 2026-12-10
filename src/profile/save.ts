@@ -10,32 +10,44 @@ import { DELUXE_FORMATS, FORMATS as HEARTS_FORMATS, type MatchState as HeartsSta
 import { isValidHeartsState } from '../games/hearts/validate'
 import type { MatchState as PresidentState } from '../games/president/types'
 import { isValidPresidentState } from '../games/president/validate'
+import type { MatchState as SumTenState } from '../games/sum-ten/types'
+import type { MatchState as OldMaidState } from '../games/old-maid/types'
+import { isValidOldMaidState } from '../games/old-maid/validate'
+import { DEFAULT_CONFIG, FORMATS as DYNAMIC_FORMATS, PLAYER_COUNTS, type Format as DynamicFormat, type PlayerCount } from '../match/dynamic-config'
+import { isValidSumTenState } from '../games/sum-ten/validate'
 import { readKey, writeKey } from '../platform/storage'
 import { isCharacterId, type CharacterId } from './characters'
 
 export const SAVE_VERSION = 1
-export type GameId = 'crazy-eights' | 'president' | 'hearts' | 'hearts-deluxe'
-export const GAME_IDS: readonly GameId[] = ['crazy-eights', 'president', 'hearts', 'hearts-deluxe']
+export type GameId = 'crazy-eights' | 'president' | 'hearts' | 'hearts-deluxe' | 'sum-ten' | 'old-maid'
+export const GAME_IDS: readonly GameId[] = ['crazy-eights', 'president', 'hearts', 'hearts-deluxe', 'sum-ten', 'old-maid']
 /**
  * Crazy Eights and President: Quick, Standard, Extended. Hearts: Quick, Standard, Classic (HE-11). Hearts Deluxe:
- * Standard (-500) and Extended (-1000) (HD-5); a format id means what its game says.
+ * Standard (-500) and Extended (-1000) (HD-5). Sum Ten and Old Maid: Standard (5 rounds) and Extended (8 rounds).
+ * A format id means what its game says.
  */
-export type AnyFormat = Format | HeartsState['format']
+export type AnyFormat = Format | HeartsState['format'] | DynamicFormat
 export const GAME_FORMATS: Record<GameId, readonly AnyFormat[]> = {
   'crazy-eights': FORMATS, president: FORMATS, hearts: HEARTS_FORMATS, 'hearts-deluxe': DELUXE_FORMATS,
+  'sum-ten': DYNAMIC_FORMATS, 'old-maid': DYNAMIC_FORMATS,
 }
-/** The format preselected for a new player (A-06; Hearts Deluxe: Standard, HD-5). */
-export const DEFAULT_FORMAT: Record<GameId, AnyFormat> = { 'crazy-eights': 'quick', president: 'quick', hearts: 'quick', 'hearts-deluxe': 'standard' }
+/** The format preselected for a new player (A-06; Hearts Deluxe: Standard, HD-5; Sum Ten and Old Maid: Standard). */
+export const DEFAULT_FORMAT: Record<GameId, AnyFormat> = {
+  'crazy-eights': 'quick', president: 'quick', hearts: 'quick', 'hearts-deluxe': 'standard',
+  'sum-ten': DEFAULT_CONFIG.format, 'old-maid': DEFAULT_CONFIG.format,
+}
+/** The games played by three to six players; the others always have four. */
+export const isDynamicGame = (game: GameId): game is 'sum-ten' | 'old-maid' => game === 'sum-ten' || game === 'old-maid'
 export type Language = 'en' | 'th'
 export type Speed = 'normal' | 'fast'
 
 export interface Settings { language: Language | null; music: boolean; sfx: boolean; speed: Speed }
 
-/** A match in progress. Each game's state carries its own format. */
-export interface SavedMatch<S extends { format: AnyFormat } = MatchState> {
+/** A match in progress with its game's state and opponent roster. Each game's state carries its own format. */
+export interface SavedMatch<S extends { format: AnyFormat } = MatchState, O extends CharacterId[] = [CharacterId, CharacterId, CharacterId]> {
   id: string
   format: S['format']
-  opponents: [CharacterId, CharacterId, CharacterId]
+  opponents: O
   state: S
   /** Completed rounds whose round XP is already granted (Day 8). */
   roundsRewarded: number
@@ -55,15 +67,22 @@ export interface SaveData {
     equipped: { cardBack: string; table: string; avatar: string }
     settings: Settings
     lastFormat: Partial<Record<GameId, AnyFormat>>
+    sumTenPlayers?: PlayerCount
+    oldMaidPlayers?: PlayerCount
   }
   /** Per game and format (Day 8). */
   records: Record<string, unknown>
-  matches: { 'crazy-eights'?: SavedMatch; president?: PresidentMatch; hearts?: HeartsMatch; 'hearts-deluxe'?: HeartsMatch }
+  matches: {
+    'crazy-eights'?: SavedMatch; president?: PresidentMatch; hearts?: HeartsMatch; 'hearts-deluxe'?: HeartsMatch
+    'sum-ten'?: SumTenMatch; 'old-maid'?: OldMaidMatch
+  }
 }
 
 export type PresidentMatch = SavedMatch<PresidentState>
 export type HeartsMatch = SavedMatch<HeartsState>
-export type AnyMatch = SavedMatch | PresidentMatch | HeartsMatch
+export type SumTenMatch = SavedMatch<SumTenState, CharacterId[]>
+export type OldMaidMatch = SavedMatch<OldMaidState, CharacterId[]>
+export type AnyMatch = SavedMatch | PresidentMatch | HeartsMatch | SumTenMatch | OldMaidMatch
 
 export const defaultSave = (): SaveData => ({
   version: SAVE_VERSION,
@@ -85,14 +104,20 @@ const STATE_VALIDATORS: Record<GameId, (value: unknown) => boolean> = {
   president: isValidPresidentState,
   hearts: value => isValidHeartsState(value, 'hearts'),
   'hearts-deluxe': value => isValidHeartsState(value, 'hearts-deluxe'),
+  'sum-ten': isValidSumTenState,
+  'old-maid': isValidOldMaidState,
 }
 
 export function isValidSavedMatch(value: unknown, game: GameId = 'crazy-eights'): value is AnyMatch {
   if (!object(value) || typeof value.id !== 'string' || !GAME_FORMATS[game].includes(value.format as AnyFormat)) return false
   const opponents = value.opponents
-  if (!Array.isArray(opponents) || opponents.length !== 3 || !opponents.every(isCharacterId) || new Set(opponents).size !== 3) return false
+  if (!Array.isArray(opponents) || !opponents.every(isCharacterId) || new Set(opponents).size !== opponents.length) return false
+  if (!STATE_VALIDATORS[game](value.state)) return false
+  const expectedOpponents = game === 'sum-ten' || game === 'old-maid'
+    ? (value.state as SumTenState | OldMaidState).playerCount - 1 : 3
+  if (opponents.length !== expectedOpponents) return false
   if (!natural(value.roundsRewarded) || typeof value.matchRewarded !== 'boolean' || typeof value.coinsDoubled !== 'boolean' || !natural(value.adBreaksUsed)) return false
-  return STATE_VALIDATORS[game](value.state) && (value.state as { format: unknown }).format === value.format
+  return (value.state as { format: unknown }).format === value.format
 }
 
 function readProfile(value: unknown): SaveData['profile'] | null {
@@ -105,7 +130,13 @@ function readProfile(value: unknown): SaveData['profile'] | null {
   // A remembered format must belong to its game; unknown game keys are ignored, as before.
   if (!object(lastFormat) || Object.entries(lastFormat).some(([game, format]) =>
     GAME_IDS.includes(game as GameId) ? !GAME_FORMATS[game as GameId].includes(format as AnyFormat) : typeof format !== 'string')) return null
-  return value as SaveData['profile']
+  const { sumTenPlayers, oldMaidPlayers, ...profile } = value
+  // Drop only an invalid remembered player count, so unrelated profile data and matches still load (review ST-1).
+  return {
+    ...profile,
+    ...(PLAYER_COUNTS.includes(sumTenPlayers as PlayerCount) ? { sumTenPlayers } : {}),
+    ...(PLAYER_COUNTS.includes(oldMaidPlayers as PlayerCount) ? { oldMaidPlayers } : {}),
+  } as SaveData['profile']
 }
 
 export type LoadNotice = 'none' | 'matchDiscarded' | 'saveReset' | 'newerVersion'

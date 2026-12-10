@@ -147,6 +147,10 @@ game has its own AI (`ai.ts`, `deluxe-ai.ts`); `match/hearts.ts` picks by `view.
 (`ui/HeartsTable.tsx`) is shared; Deluxe adds signed scores, card-value badges, a scoring reference and an explained
 hand summary. Standard Hearts states have no `bonus` field and load unchanged.
 
+**Six-game integration (V0.4.0, A-52).** `isDynamicGame` in `profile/save.ts` marks the 3–6 player games; `App.tsx`
+routes them to `DynamicGameSetup` and their own tables, and the other four to the format screen. The title-screen
+grid lives only in `ui/styles.css`; game stylesheets (`sum-ten.css`, `old-maid.css`) style their own tables.
+
 **Shared files changed for Hearts Deluxe** (for merging Sum Ten, which forks from 0.2.4): `profile/save.ts`
 (`GameId`, `GAME_IDS`, `GAME_FORMATS`, new `DEFAULT_FORMAT`, `matches`, the validator map), `ui/App.tsx`
 (`isHearts`, the per-game `TAGLINE` and `ABANDON_BODY` records, `DEFAULT_FORMAT` in the format screen,
@@ -212,12 +216,16 @@ Other rules:
 - `version` is bumped on any incompatible change, with a migration in `save.ts`. Unknown newer versions are never
   overwritten.
 - Formats belong to their game (`GAME_FORMATS` in `save.ts`): Crazy Eights and President `quick | standard |
-  extended`, Hearts `quick | standard | classic`, Hearts Deluxe `standard | extended`. A saved match or remembered format outside its game's list is
-  discarded as foreign data. Adding Hearts did not change the save version: older saves load unchanged.
+  extended`, Hearts `quick | standard | classic`, Hearts Deluxe, Sum Ten and Old Maid `standard | extended`. A
+  saved match or remembered format outside its game's list is discarded as foreign data. Adding Hearts, Hearts Deluxe,
+  Sum Ten and Old Maid did not change the save version: older saves load unchanged.
+- Sum Ten and Old Maid save `opponents` with `playerCount - 1` characters; the profile remembers
+  `sumTenPlayers` and `oldMaidPlayers` (3–6), and an invalid value is dropped without touching anything else.
+  Old Maid's `handRng` (AI hand reshuffling, OM-1) is optional: matches saved before it load in their recorded order.
 - Each game's `MatchState` has its own validator (structure, card conservation: all 52 cards present exactly once).
 - Persist the dirty snapshot at meaningful checkpoints and every 15 seconds during play (A-08, O-1). Page-hide and
   page-close writes are best effort.
-- Size estimate: under 20 KB with three matches in progress.
+- Size estimate: under 20 KB with six matches in progress (about 7 KB measured in the V0.4.0 fixture).
 - Progression and Records fields arrive on Day 8; Phase 1 writes `version`, `settings`, `lastFormat` and `matches`
   and defaults the rest, so no migration is needed later.
 

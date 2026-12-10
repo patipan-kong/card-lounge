@@ -11,14 +11,16 @@ phases. The Phase 3B brief (A-49) adds Hearts Deluxe as a sixth game without ren
 | 1 | Crazy Eights | Approved | 0.1.x |
 | 2 | President | Frozen | 0.2.x |
 | 3 | Hearts | Owner gameplay test passed (V0.3.0) | 0.3.0 |
-| 3B | Hearts Deluxe (A-49) | Ready for owner playtest and Codex review | 0.3.1 |
-| 4 | Sum Ten (ผสมสิบ) | Needs an owner-approved specification first | — |
-| 5 | Old Maid (อีแก่กินน้ำ) | Needs an owner-approved specification first | — |
+| 3B | Hearts Deluxe (A-49) | Owner gameplay test passed; final review fixes done (A-50) | 0.3.1 |
+| 4 | Sum Ten (ผสมสิบ) (A-51) | Owner gameplay test passed; final review fixes done | feature branch |
+| 5 | Old Maid (อีแก่กินน้ำ) (A-51) | Owner gameplay test passed; final review fixes done | feature branch |
+| 5.5 | Six-game integration (A-52) | Integrated and verified; awaiting owner smoke test and Codex review | 0.4.0 |
 | 6 | Shared Progression & Economy | Not started (D-01, D-02, D-07) | — |
 | 7 | Visual & Polish | Not started | — |
 | 8 | Playgama Sandbox RC | Not started; upload only with owner approval | 1.0.0-rc.1 |
 
-Version numbers after 0.3.0 are assigned when each phase starts.
+Version numbers after 0.3.0 are assigned when each phase starts. 0.4.0 is the integrated six-game build, not the
+progression milestone of the original plan below.
 
 Original AI-assisted development target: **11 development days**, 4 flexible buffer days, 3 post-RC testing days.
 This was a target, not a rigid deadline.
@@ -74,6 +76,8 @@ Leabtui was removed on 9 December 2026 (A-48).
 | Candidate | Note |
 | --- | --- |
 | Dummy | Rummy-style game. |
+| Old Maid Auto Drop | Optional automatic opening-pair discard (owner: future work, A-51). |
+| Shared-placement rewards and reward balancing | Across games, formats, player counts and durations; with Phase 6 (D-07). |
 
 ## Risks
 

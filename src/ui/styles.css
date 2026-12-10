@@ -67,15 +67,20 @@ h1, h2, p { margin: 0; }
 .title-cards .card:nth-child(2) { transform: rotate(-5deg); }
 .title-cards .card:nth-child(3) { transform: rotate(5deg); }
 .title-cards .card:nth-child(4) { transform: rotate(14deg) translateY(10%); }
-/* The game picker: one tile per game, stacked in portrait and side by side when there is room. */
-.game-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, 1.6vh, 16px); width: min(900px, 100%); }
+/*
+ * The game picker: six tiles, three columns by two rows when there is room, two columns by three rows otherwise
+ * (phones below; V0.4.0 integration). The grid keeps tiles of a row at one height.
+ */
+.game-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 1.6vh, 16px); width: min(960px, 100%); }
+@media (max-width: 760px) {
+  .game-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .game-tile {
   background: rgba(0, 0, 0, 0.28);
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 16px;
   padding: clamp(10px, 2vh, 20px) 16px;
-  flex: 1 1 300px;
-  max-width: 440px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
@@ -300,20 +305,21 @@ h1, h2, p { margin: 0; }
   .title-screen h1 { font-size: clamp(24px, 7vh, 40px); }
 }
 /*
- * Phones: compact game tiles in a 2 × 2 grid, so every game and the settings fit on one screen. The one-line description
+ * Phones: compact tiles, two columns by three rows in portrait and three by two in landscape. The one-line description
  * and the tile's How to play link give way; How to play stays on the format screen and in the table menu (spec §2).
+ * When every game is resumable the screen scrolls inside itself (below).
  */
 @media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
-  .game-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(760px, 100%); }
-  .game-tile { max-width: none; min-width: 0; padding: 8px 10px; }
+  .game-tile { padding: 8px 10px; }
   .game-tile h2 { font-size: clamp(17px, 2.8vh, 22px); margin-bottom: 6px; }
   .game-tile p, .tile-actions .link { display: none; }
   .tile-actions { gap: 6px; }
   .tile-actions button { padding-left: 0.8em; padding-right: 0.8em; }
+  .tile-actions small { font-size: 12px; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  .tile-actions { flex-wrap: nowrap; }
-  .tile-actions .resume { flex: 1 1 auto; }
+  .game-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .subtitle { display: none; }
 }
 /* With every game resumable the picker can outgrow a short window: scroll inside the screen rather than hide the settings. */
 .title-screen { overflow-y: auto; justify-content: safe center; }
