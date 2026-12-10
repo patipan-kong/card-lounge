@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { rankOf } from '../../core/cards'
+import { shuffle } from '../../core/rng'
 import { PLAYER_COUNTS } from '../../match/dynamic-config'
 import { newOldMaidMatch, oldMaidDriver, stepAI } from '../../match/old-maid'
 import {
@@ -83,10 +84,61 @@ describe('Old Maid', () => {
     expect(applyAction(state, { ...action, index: -1 }).state).toBe(state)
     expect(applyAction(state, { ...action, index: hands[target!].length }).state).toBe(state)
     const next = applyAction(state, action).state
-    expect(next.round.hands[target!]).toEqual(hands[target!].slice(1))
-    expect(next.round.hands[turn]).toEqual([...hands[turn], hands[target!][0]])
+    expect([...next.round.hands[target!]].sort()).toEqual(hands[target!].slice(1).sort())
+    expect([...next.round.hands[turn]].sort()).toEqual([...hands[turn], hands[target!][0]].sort())
     expect(next.round.hands.flat().concat(next.round.pairs.flat()).sort()).toEqual(oldMaidDeck().sort())
     if (next.round.phase === 'pair') expect(applyAction(next, action).state).toBe(next)
+  })
+
+  it('OM-1 reshuffles both AI hands after a hidden transfer using seeded order', () => {
+    const state = { ...findState(s => s.round.phase === 'draw' && s.round.turn !== 0 &&
+      s.round.target !== 0 && s.round.hands[s.round.target!].length >= 3), handRng: 123 }
+    const { hands, turn, target } = state.round
+    const draw = { type: 'draw', seat: turn, target: target!, index: 0 } as const
+    const received = [...hands[turn], hands[target!][0]]
+    const remaining = hands[target!].slice(1)
+    const [receiverHand, rng] = shuffle(received, state.handRng)
+    const [sourceHand, nextRng] = shuffle(remaining, rng)
+    const next = applyAction(state, draw).state
+    expect(next.round.hands[turn]).toEqual(receiverHand)
+    expect(next.round.hands[target!]).toEqual(sourceHand)
+    expect([receiverHand, sourceHand]).not.toEqual([received, remaining])
+    expect(next.handRng).toBe(nextRng)
+    expect(next.rng).toBe(state.rng)
+    expect(next.aiRng).toBe(state.aiRng)
+    expect(applyAction(structuredClone(state), draw).state).toEqual(next)
+    hands.forEach((hand, seat) => {
+      if (seat !== turn && seat !== target) expect(next.round.hands[seat]).toBe(hand)
+    })
+    checkStep(state, draw, next)
+  })
+
+  it.each(['initial', 'pair'] as const)('OM-1 reshuffles remaining AI cards after a %s discard', phase => {
+    const state = { ...findState(s => s.round.phase === phase && s.round.turn !== 0 &&
+      s.round.hands[s.round.turn].length >= 4), handRng: 123 }
+    const { hands, turn } = state.round
+    const cards = findPair(hands[turn])!
+    const remaining = hands[turn].filter(card => !cards.includes(card))
+    const [expected, rng] = shuffle(remaining, state.handRng)
+    const discard = { type: 'discard', seat: turn, cards } as const
+    const next = applyAction(state, discard).state
+    expect(next.round.hands[turn]).toEqual(expected)
+    expect(next.handRng).toBe(rng)
+    expect(next.round.hands[0]).toBe(hands[0])
+    checkStep(state, discard, next)
+  })
+
+  it('OM-1 preserves human positions on either side of a draw', () => {
+    for (const humanDraws of [true, false]) {
+      const state = findState(s => s.round.phase === 'draw' && (humanDraws ? s.round.turn === 0 : s.round.target === 0))
+      const { hands, turn, target } = state.round
+      const draw = { type: 'draw', seat: turn, target: target!, index: 1 } as const
+      const safeDraw = { ...draw, index: Math.min(draw.index, hands[target!].length - 1) }
+      const next = applyAction(state, safeDraw).state
+      expect(next.round.hands[0]).toEqual(humanDraws ? [...hands[0], hands[target!][safeDraw.index]]
+        : hands[0].filter((_, i) => i !== safeDraw.index))
+      checkStep(state, safeDraw, next)
+    }
   })
 
   it('skips the emptied draw source and retains the card when there is no pair', () => {

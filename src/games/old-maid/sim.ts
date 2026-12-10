@@ -46,11 +46,15 @@ export function checkStep(before: MatchState, action: Action, after: MatchState)
   // Each move changes only the named cards. With an intact initial deck this conserves all 51 cards.
   for (let id = 0; id < a.hands.length; id++) {
     const was = a.hands[id], now = b.hands[id]
-    if (id === seat) {
-      if (!sameCards(now, [...was.filter(card => !removed.includes(card)), ...added])) throw new Error('Invalid acting hand')
-    } else if (id === source && action.type === 'draw') {
-      if (!sameCards(now, was.filter((_, index) => index !== action.index))) throw new Error('Invalid source hand')
-    } else if (now !== was && !sameCards(was, now)) throw new Error('Unrelated hand changed')
+    const expected = id === seat ? [...was.filter(card => !removed.includes(card)), ...added]
+      : id === source && action.type === 'draw' ? was.filter((_, index) => index !== action.index) : null
+    if (!expected) {
+      if (now !== was && !sameCards(was, now)) throw new Error('Unrelated hand changed')
+      continue
+    }
+    const same = id === 0 ? sameCards(now, expected)
+      : now.length === expected.length && new Set(now).size === now.length && now.every(card => expected.includes(card))
+    if (!same) throw new Error('Invalid transfer or discard')
   }
   if (a.pairs.some((pair, index) => pair !== b.pairs[index] && !sameCards(pair, b.pairs[index]))) throw new Error('Discard history changed')
   const count = b.hands.reduce((n, hand) => n + hand.length, 0)

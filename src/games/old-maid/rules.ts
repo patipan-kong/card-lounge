@@ -4,6 +4,7 @@ import { placementsFrom } from '../../match/result'
 import { ROUNDS } from '../../match/dynamic-config'
 import type { Action, Config, GameEvent, MatchState, Pair, PlayerView, RoundState } from './types'
 
+const HAND_ORDER_STREAM = 4
 const DECK = fullDeck().filter(card => card !== 'QC')
 export const oldMaidDeck = () => [...DECK]
 export const isPair = (a: Card, b: Card) => a !== b && rankOf(a) === rankOf(b)
@@ -97,6 +98,16 @@ function updateRound(state: MatchState, round: RoundState): Step {
   return { state: { ...state, phase, round: { ...round, turn: loser, target: null }, history, scores }, events: [{ type: 'roundEnd' }] }
 }
 
+function shuffleAiHands(state: MatchState, hands: Card[][], affected: readonly number[]): MatchState {
+  // Keep the deal stream unchanged so existing saves retain their future seeded deals.
+  let handRng = state.handRng ?? deriveSeed(state.seed, HAND_ORDER_STREAM)
+  for (const seat of affected) {
+    if (seat === 0 || hands[seat].length < 2) continue
+    ;[hands[seat], handRng] = shuffle(hands[seat], handRng)
+  }
+  return handRng === state.handRng ? state : { ...state, handRng }
+}
+
 function afterDraw(round: RoundState, seat: number): RoundState {
   if (round.pairs.length === 25) return { ...round, phase: 'done' }
   return beginDraw(round, nextActive(round.hands, seat)!)
@@ -118,8 +129,9 @@ export function applyAction(state: MatchState, action: Action): Step {
     const source = hands[target]
     hands[seat] = [...hand, source[index]]
     hands[target] = source.filter((_, position) => position !== index)
+    const shuffled = shuffleAiHands(state, hands, [seat, target])
     const drawn = { ...round, hands, target: null, turns: round.turns + 1 }
-    return updateRound(state, findPair(hands[seat]) ? { ...drawn, phase: 'pair' } : afterDraw(drawn, seat))
+    return updateRound(shuffled, findPair(hands[seat]) ? { ...drawn, phase: 'pair' } : afterDraw(drawn, seat))
   }
   const [a, b] = action.cards
   const i = hand.indexOf(a), j = hand.indexOf(b)
@@ -134,12 +146,13 @@ export function applyAction(state: MatchState, action: Action): Step {
   }
   if ((round.phase !== 'initial' && round.phase !== 'pair') || !isPair(a, b)) return unchanged
   hands[seat] = hand.filter(card => card !== a && card !== b)
+  const shuffled = shuffleAiHands(state, hands, [seat])
   const discarded = { ...round, hands, pairs: [...round.pairs, action.cards] }
   if (round.phase === 'initial') {
     const offset = (seat - round.start + hands.length) % hands.length
-    return updateRound(state, advanceInitial(discarded, offset))
+    return updateRound(shuffled, advanceInitial(discarded, offset))
   }
-  return updateRound(state, afterDraw(discarded, seat))
+  return updateRound(shuffled, afterDraw(discarded, seat))
 }
 
 export const matchResult = (state: MatchState) => placementsFrom(state.scores.map(score => [score]))

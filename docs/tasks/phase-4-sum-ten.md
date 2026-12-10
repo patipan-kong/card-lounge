@@ -6,7 +6,7 @@ Owner-approved core gameplay is in [the Sum Ten rules](../rules/sum-ten.md). Imp
 ## Status
 
 The branch includes the engine, AI, game-specific save validation, simulator, dynamic seats, English and Thai
-table and picker, and automated tests. Owner playtesting and independent review are open.
+table and picker, and automated tests. Opus independently reviewed `b72249d`. The owner approved the core gameplay after human playtesting.
 
 - Shared registration touches `src/profile/save.ts`, `src/ui/App.tsx`, `src/ui/Overlays.tsx` and the two
   localization catalogs. Hearts integration should reconcile the game IDs, save validators and picker routes.
@@ -14,6 +14,16 @@ table and picker, and automated tests. Owner playtesting and independent review 
   when a second game needs them. Sum Ten styles and rules live in separate files.
 - The diagnostic cap reports a deliberately repeated pickup-and-return cycle. Live games allow that action.
   The AI favors stock if a pickup offers no improvement and prefers an equally good discard over an immediate return.
+
+## Final review decisions
+
+| Finding | Disposition |
+| --- | --- |
+| ST-1 — Invalid remembered player count | Owner approved dropping only the invalid preference. Numeric counts from 3 through 6 remain valid. The two reported values, `7` and `"4"`, fall back to the default in the picker while profile data, settings and saved matches load. |
+| ST-2 — Repeated discard pickup | Reviewed and accepted by the owner. Returning a picked-up discard remains legal. The independent review's directed stalling-human rounds completed against AI opponents, and it found no stock-related deadlock. |
+| ST-3 — Shared title-screen CSS | Deferred to six-game integration. |
+
+The final review rerun matched the original seeded gate results for all four player counts. All 400,000 all-AI rounds and 20,000 mixed rounds completed with zero correctness failures or cap hits. The remembered-count regression passed for both corrupt values and all four valid counts. A separate corrupt-match test checked that the other matches and settings still load.
 
 ## Owner playtest
 
@@ -35,9 +45,8 @@ and desktop. Hearts regression remains an integration check.
 | 6 | 10.79 / 82 | 1.95% / 2,035 | 16.73, 16.51, 16.63, 16.85, 16.50, 16.78 | 89.34% | 2.35 / 3.75 min |
 
 Duration estimates use 0.85 s per AI action, 2.5 s per human action and 5 s per round summary. No all-AI
-game immediately returned a just-picked discard. The mixed runs did, and a test with all players deliberately returning
-the same card reached the diagnostic cap. A human match can therefore stall by choice. No live restriction
-was added. Stock recycling occurs when an empty-stock draw needs to be resolved.
+game immediately returned a just-picked discard. Some mixed runs did. A synthetic test with every player deliberately
+returning the same card reached the diagnostic cap. Stock recycling occurs when an empty-stock draw needs to be resolved.
 
 
 - Crazy Eights and President each passed their separate 100,000-round regression gate. Hearts remains

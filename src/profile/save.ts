@@ -103,10 +103,13 @@ function readProfile(value: unknown): SaveData['profile'] | null {
   if (!object(settings) || ![null, 'en', 'th'].includes(settings.language as never) || typeof settings.music !== 'boolean' ||
     typeof settings.sfx !== 'boolean' || !['normal', 'fast'].includes(settings.speed as string)) return null
   if (!object(lastFormat) || Object.values(lastFormat).some(format => !FORMATS.includes(format as Format))) return null
-  if (value.sumTenPlayers !== undefined && !PLAYER_COUNTS.includes(value.sumTenPlayers as PlayerCount)) return null
-  const { oldMaidPlayers, ...profile } = value
-  // A malformed remembered count must not reset other games or their saves.
-  return (PLAYER_COUNTS.includes(oldMaidPlayers as PlayerCount) ? value : profile) as SaveData['profile']
+  const { sumTenPlayers, oldMaidPlayers, ...profile } = value
+  // Drop only the invalid preference so unrelated profile data and matches still load.
+  return {
+    ...profile,
+    ...(PLAYER_COUNTS.includes(sumTenPlayers as PlayerCount) ? { sumTenPlayers } : {}),
+    ...(PLAYER_COUNTS.includes(oldMaidPlayers as PlayerCount) ? { oldMaidPlayers } : {}),
+  } as SaveData['profile']
 }
 
 export type LoadNotice = 'none' | 'matchDiscarded' | 'saveReset' | 'newerVersion'

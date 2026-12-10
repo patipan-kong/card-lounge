@@ -14,7 +14,7 @@ export function isValidOldMaidState(value: unknown): value is MatchState {
   if (!object(value)) return false
   const s = value as unknown as MatchState
   if (s.game !== 'old-maid' || !PLAYER_COUNTS.includes(s.playerCount) || !FORMATS.includes(s.format) ||
-    !isSeed(s.seed) || !isSeed(s.rng) || !isSeed(s.aiRng)) return false
+    !isSeed(s.seed) || !isSeed(s.rng) || !isSeed(s.aiRng) || (s.handRng !== undefined && !isSeed(s.handRng))) return false
   const seat = (id: unknown): id is number => natural(id) && id < s.playerCount
   const round = s.round
   if (!object(round) || !seat(round.start) || !seat(round.turn) || !natural(round.turns) ||

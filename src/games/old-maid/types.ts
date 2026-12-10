@@ -21,6 +21,8 @@ export interface MatchState extends Config {
   seed: number
   rng: number
   aiRng: number
+  /** Absent in saves from before AI hand reshuffling. */
+  handRng?: number
   phase: 'playing' | 'roundOver' | 'matchOver'
   scores: number[]
   history: RoundResult[]
