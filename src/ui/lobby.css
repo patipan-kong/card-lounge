@@ -38,8 +38,6 @@
 .tile-time { grid-area: time; display: inline-flex; align-items: center; gap: 4px; font-size: clamp(13px, 1.75vh, 19px); font-weight: 600; background: rgba(255, 255, 255, 0.86); border-radius: 999px; padding: 1px 10px 1px 6px; white-space: nowrap; }
 .app .game-tile button.resume { margin: 0 8px 8px; min-height: 40px; padding: 2px 10px; border: 2px solid #fff; background: var(--gd); color: #fff; font-weight: 600; font-size: 14px; line-height: 1.2; }
 .resume small { display: block; font-weight: 400; font-size: 12px; }
-.app button.settings-button { position: absolute; z-index: 4; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 14px 0 10px; font-size: 18px; }
-.settings-button span { font-size: 14px; font-weight: 600; }
 .modal.settings .setting { justify-content: space-between; padding: 6px 0; }
 .version { font-size: 12px; background: rgba(255, 248, 234, 0.75); border-radius: 999px; padding: 0 10px; }
 
@@ -86,8 +84,6 @@
   .tile-tagline, .choose { display: none; }
   .tile-icon { height: clamp(58px, 10.5vh, 120px); }
   .tile-name { font-size: clamp(15px, 2.5vh, 24px); }
-  .settings-button span { display: none; }
-  .app button.settings-button { padding: 0; }
 }
 /* Tall phones have the height for picture tiles. */
 @media (orientation: portrait) and (max-width: 760px) and (min-height: 740px) {
@@ -112,9 +108,7 @@
   .hero-label { font-size: 21px; }
   .lobby-oliver { display: none; }
   .app .hero small { font-size: 12px; }
-  .version { position: absolute; left: 10px; top: 8px; }
-  .settings-button span { display: none; }
-  .app button.settings-button { padding: 0; }
+  .version { position: absolute; left: 10px; bottom: 6px; }
 }
 
 /* Game detail and setup: one bounded panel in the game's colour over the cafe, with the friends looking over its edge. */

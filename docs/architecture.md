@@ -39,9 +39,10 @@ src/
     controller.ts         Drives a match: human input, AI turns, save after each action (pure + small hook)
     result.ts             MatchResult (placements) shared by all games
   profile/
-    progression.ts        XP, levels, Coins (Day 8)
-    records.ts            Records (Day 8)
-    cosmetics.ts          Catalogue and ownership (Day 8)
+    economy.ts            Every number of the economy, and the level curve (A-64)
+    settlement.ts         settle(): the only place that grants XP and match Coins
+    collection.ts         Card backs and avatars: source, ownership, buying, equipping
+    records.ts            Records per game and format
     characters.ts         Six AI characters (id, avatar, name message id); seeded pick of three
     save.ts               SaveData, versioning, validation, migration
   platform/
@@ -123,7 +124,7 @@ completed trick on the table before it is cleared.
 
 ### Presentation (`ui/`)
 
-- DOM cards: one element per card, with text and suit glyph faces (a card-face set is still D-03). The card back is an SVG.
+- DOM cards: one element per card, with text and suit glyph faces (a card-face set is still D-03). The card backs are SVGs; the equipped one is the CSS variable `--card-back` on `.app`.
 - **Artwork (V0.5.1, A-58)** lives in `src/assets` and goes through Vite, so file names are hashed. `ui/art.ts` names each
   picture by meaning; `docs/asset-manifest.md` lists sources and sizes. The layers stay separate: `.lounge` (the place),
   `.felt` (the table, CSS), `Portrait` (characters), cards, then plates and controls. No text a player reads is baked
@@ -183,14 +184,14 @@ interface SaveData {
     settings: { language: 'en' | 'th' | null; music: boolean; sfx: boolean; speed: 'normal' | 'fast' }
     lastFormat: { [game in GameId]?: FormatId }        // Quick when absent; must be one of that game's formats
   }
-  records: { [game in GameId]: { [format in FormatId]: FormatRecords } }
+  records: { [game in GameId]: { [format in FormatId]?: FormatRecord } }
   matches: { [game in GameId]?: SavedMatch }          // at most one per game
 }
 
-interface FormatRecords {
-  played: number; wins: number; placementSum: number   // completed matches only
-  currentStreak: number; bestStreak: number
-  bestScore: number | null
+interface FormatRecord {
+  places: number[]              // completed matches by the human's place, six numbers; first place is a win
+  streak: number; bestStreak: number
+  best: number | null           // best match score; null before the first match and in Old Maid
   abandoned: number
 }
 
@@ -212,8 +213,14 @@ interface SavedMatch {
 - `profile.guides`: learned tips per game, with `'skipped'` when dismissed; an empty list means started;
 - `SavedMatch.track`: `{ source, first, acted }`, analytics bookkeeping; absent in matches from before 0.5.0.
 
+**V0.6.0 additions** (A-64), also optional, version still 1: `profile.collectionSeen` (the level when the Collection was last opened),
+`SavedMatch.avatar` (the human's avatar for the whole match; absent: the cat) and `SavedMatch.earned` (what the match has paid: the results
+show it, and Double Coins will add `earned.coins` once). `profile.level` follows from `xp`; code reads `levelOf(xp)`. An equipped item that is
+unknown or not owned counts as the default. A broken record reads as empty. Legacy credit, the table's stale copy and the Double Coins
+contract: [V0.6.0 task](tasks/v0-6-0-progression-economy.md).
+
 **Reward idempotency.** A grant and the flag that records it are written together:
-- When a round completes, the controller grants round XP for rounds `roundsRewarded + 1 …` up to the completed
+- When a round completes, `settle` grants round XP for rounds `roundsRewarded + 1 …` up to the completed
   count and updates `roundsRewarded` in the same write. Leaving the match keeps that XP.
 - When the match completes, match XP, Coins and Records are applied and `matchRewarded` is set in one write. The
   saved match stays until the player leaves the results screen, so the results (and the double-Coins offer) survive
@@ -239,8 +246,7 @@ Other rules:
 - Persist the dirty snapshot at meaningful checkpoints and every 15 seconds during play (A-08, O-1). Page-hide and
   page-close writes are best effort.
 - Size estimate: under 20 KB with six matches in progress (about 7 KB measured in the V0.4.0 fixture).
-- Progression and Records fields arrive on Day 8; Phase 1 writes `version`, `settings`, `lastFormat` and `matches`
-  and defaults the rest, so no migration is needed later.
+- Phase 1 already wrote the progression fields with default values, so V0.6.0 needed no migration.
 
 ## Conversion, guidance and analytics (V0.5.0)
 

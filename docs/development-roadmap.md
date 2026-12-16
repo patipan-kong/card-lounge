@@ -29,7 +29,7 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | 0.5.1-A | Casual Anime redesign: production artwork and shared visual system (A-58) | Done |
 | 0.5.1-B | Vertical slice: lobby, setup, Crazy Eights table and results | Done; lobby and table direction approved (A-61) |
 | 0.5.1-C | The other five tables, setup polish, animation, sound effects, results | Complete (16 December 2026, A-63): review GO, playtest 11/11, merged, tag `v0.5.1` ([report](tasks/v0-5-1-casual-anime-redesign.md)) |
-| 0.6.0 | Basic Progression & Economy (D-01, D-02, D-07) | Not started |
+| 0.6.0 | Basic Progression & Economy (A-64) | Implemented on `feat/v0.6.0-progression-economy`; waiting for the human playtest ([report](tasks/v0-6-0-progression-economy.md)) |
 | 0.7.0 | Minimum Monetization (D-04, O-12) | Not started |
 | 0.8.0 | Final Polish, background music & Sandbox RC; upload only with owner approval | Not started |
 | 0.9.x | Data-driven Optimization against the actual qualification metrics | Not started |

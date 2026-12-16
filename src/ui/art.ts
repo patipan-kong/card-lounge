@@ -1,5 +1,6 @@
 // The artwork, by meaning. Sources, sizes and licences: docs/asset-manifest.md.
 import { CHARACTER_IDS, CHARACTER_NAMES, type CharacterId } from '../profile/characters'
+import type { AvatarId, CardBackId } from '../profile/collection'
 import type { GameId } from '../profile/save'
 
 const files = import.meta.glob<string>('../assets/{branding,characters,games}/**/*.webp', { eager: true, query: '?url', import: 'default' })
@@ -7,8 +8,12 @@ const art = (path: string) => files[`../assets/${path}.webp`]
 
 export type Mood = 'normal' | 'happy' | 'surprised'
 export const MOODS: readonly Mood[] = ['normal', 'happy', 'surprised']
-/** The human is the lounge cat, so no character can sit at a table twice. */
+/** 'you' is the human's seat: the lounge cat, or at a table the avatar the match was started with. */
 export type PortraitId = CharacterId | 'you'
+export const toPortrait = (id: AvatarId): PortraitId => id === 'cat' ? 'you' : id
+
+const backs = import.meta.glob<string>('../assets/cards/back-*.svg', { eager: true, query: '?url', import: 'default' })
+export const cardBack = (id: CardBackId) => backs[`../assets/cards/back-${id}.svg`]
 
 export const LOGO = art('branding/logo')
 export const FRIENDS = art('branding/friends')

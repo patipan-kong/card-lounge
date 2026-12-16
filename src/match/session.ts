@@ -3,6 +3,7 @@
 import { applyAction, newMatch } from '../games/crazy-eights/rules'
 import type { Action, Format, GameEvent } from '../games/crazy-eights/types'
 import { pickOpponents } from '../profile/characters'
+import type { AvatarId } from '../profile/collection'
 import type { SavedMatch } from '../profile/save'
 import { aiToAct, stepAI } from './controller'
 
@@ -21,11 +22,11 @@ export interface Driver<M, A, E> {
   extraDelay?: (match: M) => number
 }
 
-export function newSavedMatch(format: Format, seed: number): { match: SavedMatch; events: GameEvent[] } {
+export function newSavedMatch(format: Format, seed: number, avatar: AvatarId = 'cat'): { match: SavedMatch; events: GameEvent[] } {
   const { state, events } = newMatch({ format, seed })
   return {
     match: {
-      id: `ce-${seed.toString(36)}`, format, opponents: pickOpponents(seed), state,
+      id: `ce-${seed.toString(36)}`, format, opponents: pickOpponents(seed, avatar), avatar, state,
       roundsRewarded: 0, matchRewarded: false, coinsDoubled: false, adBreaksUsed: 0,
     },
     events,

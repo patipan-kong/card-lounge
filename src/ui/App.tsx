@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from 'react'
+import { useEffect, useReducer, useState, type CSSProperties } from 'react'
 import { randomSeed } from '../core/rng'
 import { ROUNDS } from '../games/crazy-eights/types'
 import { RULES } from '../games/hearts/scoring'
@@ -13,6 +13,8 @@ import { newOldMaidMatch } from '../match/old-maid'
 import { newSumTenMatch } from '../match/sum-ten'
 import { newSavedMatch } from '../match/session'
 import { aboutMinutes, LOBBY_MINUTES } from '../profile/duration'
+import { buyItem, equipItem, equippedAvatar, equippedBack, markCollectionSeen, newItems, sourceOf, type ItemId } from '../profile/collection'
+import { levelOf } from '../profile/economy'
 import type { HumanAction } from '../profile/guidance'
 import { configOf, dismissResult, homeAction, inProgress, isNewPlayer, matchData, recordStep, startMatch as startInSave, touched } from '../profile/journey'
 import { reportGameReady, usePageHidden, usePlatformState } from '../platform/bridge'
@@ -23,8 +25,10 @@ import {
   type SavedMatch, type SaveData, type Speed, type StartSource, type SumTenMatch,
 } from '../profile/save'
 import { commit, forgetStart, markReady, track } from './analytics'
-import { FRIENDS, gameIcon, LOGO, portrait } from './art'
+import { cardBack, FRIENDS, gameIcon, LOGO, portrait, toPortrait } from './art'
+import { HumanPortrait } from './CardView'
 import { Confirm, GAME_NAME, HowToPlay, Modal, Segmented } from './Overlays'
+import { Collection, ProfilePlate, Records, TableGame } from './Progress'
 import { HeartsTable } from './HeartsTable'
 import { PresidentTable } from './PresidentTable'
 import { Table } from './Table'
@@ -81,6 +85,9 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   const [notice, setNotice] = useState<LoadNotice>(initialNotice)
   const [howTo, setHowTo] = useState<GameId | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  /** The items to mark as new while the Collection is open; null when it is closed. */
+  const [collection, setCollection] = useState<readonly ItemId[] | null>(null)
+  const [recordsOpen, setRecordsOpen] = useState(false)
   const [confirmStart, setConfirmStart] = useState<MatchConfig | null>(null)
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const platform = usePlatformState()
@@ -113,6 +120,21 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
     sfx('tap')
   }
 
+  const openCollection = () => {
+    const { profile } = getSave()
+    const fresh = newItems(profile)
+    track(['collection_opened', { level: levelOf(profile.xp), coins: profile.coins, new_items: fresh.length }])
+    setCollection(fresh)
+    if (fresh.length) updateSave(markCollectionSeen, true)
+  }
+  const buy = (id: ItemId) => {
+    const before = getSave(), after = buyItem(before, id), source = sourceOf(id)
+    if (after === before || source.type !== 'coins') return
+    commit(() => ({ save: after, events: [['item_purchased', { item: id, price: source.price, level: levelOf(after.profile.xp) }]] }), true)
+    refresh()
+  }
+  const equip = (id: ItemId) => { updateSave(s => equipItem(s, id), true); refresh() }
+
   const recordMatch = (id: GameId, match: AnyMatch, meaningful: boolean, action: HumanAction | null) =>
     commit(s => recordStep(s, id, match, action), meaningful)
 
@@ -124,11 +146,11 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   }
 
   const startMatch = ({ game: id, format, playerCount = DEFAULT_CONFIG.playerCount }: MatchConfig, source: StartSource) => {
-    const seed = randomSeed()
-    const match: AnyMatch = isHearts(id) ? newHeartsMatch(format as HeartsFormat, seed, id).match
-      : id === 'old-maid' ? newOldMaidMatch({ format: dynamicFormat(format), playerCount }, seed)
-      : id === 'sum-ten' ? newSumTenMatch({ format: dynamicFormat(format), playerCount }, seed)
-      : id === 'president' ? newPresidentMatch(format as Format, seed).match : newSavedMatch(format as Format, seed).match
+    const seed = randomSeed(), avatar = equippedAvatar(getSave().profile)
+    const match: AnyMatch = isHearts(id) ? newHeartsMatch(format as HeartsFormat, seed, id, avatar).match
+      : id === 'old-maid' ? newOldMaidMatch({ format: dynamicFormat(format), playerCount }, seed, avatar)
+      : id === 'sum-ten' ? newSumTenMatch({ format: dynamicFormat(format), playerCount }, seed, avatar)
+      : id === 'president' ? newPresidentMatch(format as Format, seed, avatar).match : newSavedMatch(format as Format, seed, avatar).match
     // Confirming a new match over one in progress abandons it (A-29).
     commit(s => startInSave(s, match, source), true)
     setConfirmStart(null)
@@ -186,7 +208,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   let content
   if (screen === 'table' && tableMatch) {
     const tableGame = tableMatch.state.game
-    content = tableGame === 'hearts' || tableGame === 'hearts-deluxe'
+    const table = tableGame === 'hearts' || tableGame === 'hearts-deluxe'
       ? <HeartsTable key={tableKey} initial={tableMatch as HeartsMatch} {...tableProps}
         onChange={(match, meaningful, action) => recordMatch(tableGame, match, meaningful, action)} />
       : tableGame === 'old-maid'
@@ -202,6 +224,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
         onChange={(match, meaningful, action) => recordMatch('president', match, meaningful, action)} />
       : <Table key={tableKey} initial={tableMatch as SavedMatch} {...tableProps}
         onChange={(match, meaningful, action) => recordMatch('crazy-eights', match, meaningful, action)} />
+    content = <TableGame.Provider value={tableGame}><HumanPortrait.Provider value={toPortrait(tableMatch.avatar ?? 'cat')}>{table}</HumanPortrait.Provider></TableGame.Provider>
   } else if (screen === 'format') {
     const last = save.profile.lastFormat[game]
     const initialPlayers = !isDynamicGame(game) ? undefined
@@ -245,7 +268,11 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
             )
           })}
         </div>
-        <button type="button" className="round-button settings-button" aria-label={t('settings.title')} onClick={() => setSettingsOpen(true)}><Icon name="gear" /><span>{t('settings.title')}</span></button>
+        <ProfilePlate save={save} onOpen={openCollection} />
+        <div className="lobby-buttons">
+          <button type="button" className="round-button records-button" aria-label={t('records.title')} onClick={() => setRecordsOpen(true)}><Icon name="trophy" /><span>{t('records.title')}</span></button>
+          <button type="button" className="round-button settings-button" aria-label={t('settings.title')} onClick={() => setSettingsOpen(true)}><Icon name="gear" /><span>{t('settings.title')}</span></button>
+        </div>
         <p className="version">{t('app.version', { version: __APP_VERSION__ })}</p>
       </div>
     )
@@ -253,7 +280,8 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
 
   return (
     <LanguageContext.Provider value={language}>
-      <div className="app" data-screen={screen} data-game={screen === 'title' ? undefined : game}>
+      <div className="app" data-screen={screen} data-game={screen === 'title' ? undefined : game}
+        style={{ '--card-back': `url("${cardBack(equippedBack(save.profile))}")` } as CSSProperties}>
         <div className="lounge" aria-hidden="true" />
         {content}
         {settingsOpen && (
@@ -265,6 +293,8 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
             <SoundSetting on={settings.sfx} onChange={changeSfx} />
           </Modal>
         )}
+        {collection && <Collection save={save} fresh={collection} onBuy={buy} onEquip={equip} onClose={() => setCollection(null)} />}
+        {recordsOpen && <Records save={save} order={LOBBY_ORDER} onClose={() => setRecordsOpen(false)} />}
         {storageFailed && <div className="banner" role="status">{t('notice.storage')}</div>}
         {howTo && <HowToPlay game={howTo} onClose={() => setHowTo(null)} />}
         {confirmStart && (

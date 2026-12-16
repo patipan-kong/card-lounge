@@ -1,26 +1,18 @@
 // The player's path between matches (V0.5.0): what the title screen offers first, and which analytics events a change
 // in a match stands for. Pure functions over the save, so reloads cannot repeat an event: an event belongs to a
 // transition, and a loaded match has already made its past transitions.
-import { matchResult as crazyEightsResult } from '../games/crazy-eights/rules'
-import { matchResult as heartsResult } from '../games/hearts/rules'
-import { matchResult as oldMaidResult } from '../games/old-maid/rules'
-import { matchResult as presidentResult } from '../games/president/rules'
-import { matchResult as sumTenResult } from '../games/sum-ten/rules'
 import { guideDone, learnedTip, withGuide, type HumanAction } from './guidance'
-import {
-  GAME_IDS, isDynamicGame, type AnyMatch, type GameId, type HeartsMatch, type MatchConfig, type OldMaidMatch,
-  type PresidentMatch, type SavedMatch, type SaveData, type StartSource, type SumTenMatch,
-} from './save'
+import { levelOf } from './economy'
+import { recordAbandoned } from './records'
+import { GAME_IDS, type AnyMatch, type GameId, type MatchConfig, type SaveData, type StartSource } from './save'
+import { configOf, placements, roundOver, settle } from './settlement'
+
+export { configOf }
 
 export type EventData = Record<string, string | number | boolean>
 export type JourneyEvent = [name: string, data: EventData]
 
 export const inProgress = (match: AnyMatch | undefined): match is AnyMatch => !!match && match.state.phase !== 'matchOver'
-
-export function configOf(match: AnyMatch): MatchConfig {
-  const game = match.state.game as GameId
-  return { game, format: match.format, ...(isDynamicGame(game) ? { playerCount: (match as SumTenMatch).state.playerCount } : {}) }
-}
 
 export type HomeAction =
   | { mode: 'continue'; config: MatchConfig; match: AnyMatch }
@@ -65,13 +57,17 @@ export function matchData(save: SaveData, config: MatchConfig): EventData {
   return { game: config.game, format: config.format, players: config.playerCount ?? 4, speed: save.profile.settings.speed }
 }
 
-/** A new match replaces whatever is in its slot; a match still in progress there is abandoned (A-29). */
+/** A new match replaces whatever is in its slot; a match still in progress there is abandoned (A-29), which keeps its
+ * round XP and ends the streak of its format. */
 export function startMatch(save: SaveData, match: AnyMatch, source: StartSource): { save: SaveData; events: JourneyEvent[] } {
   const config = configOf(match)
   const { game, playerCount } = config
   const events: JourneyEvent[] = []
   const old = save.matches[game]
-  if (inProgress(old)) events.push(['match_abandoned', { ...matchData(save, configOf(old)), round: old.state.round.number }])
+  if (inProgress(old)) {
+    events.push(['match_abandoned', { ...matchData(save, configOf(old)), round: old.state.round.number }])
+    save = recordAbandoned(save, game, old.format)
+  }
   const first = isNewPlayer(save)
   events.push(['match_started', { ...matchData(save, config), source, first_match: first }])
   const next = touched(withMatch(save, game, { ...match, track: { source, first, acted: false } }), game)
@@ -82,20 +78,24 @@ export function startMatch(save: SaveData, match: AnyMatch, source: StartSource)
   }
 }
 
-function placements(game: GameId, match: AnyMatch): number[] {
-  switch (game) {
-    case 'crazy-eights': return crazyEightsResult((match as SavedMatch).state)!.placements
-    case 'president': return presidentResult((match as PresidentMatch).state)!.placements
-    case 'hearts':
-    case 'hearts-deluxe': return heartsResult((match as HeartsMatch).state)!.placements
-    case 'sum-ten': return sumTenResult((match as SumTenMatch).state)!.placements
-    case 'old-maid': return oldMaidResult((match as OldMaidMatch).state)
-  }
-}
-
-const roundOver = (match: AnyMatch) => ['roundOver', 'handOver', 'matchOver'].includes(match.state.phase)
 /** Confirming a summary and rearranging an Old Maid hand are not play. */
 const NOT_PLAY = ['nextRound', 'nextHand', 'swap']
+
+/** `level_up` when a payment raised the level, once for however many levels. */
+const levelUp = (before: SaveData, after: SaveData, game: GameId): JourneyEvent[] =>
+  levelOf(after.profile.xp) > levelOf(before.profile.xp) ? [['level_up', { level: levelOf(after.profile.xp), game }]] : []
+
+/** Pays what one slot, or every slot, still owes the player. Every slot when the save is loaded: matches from before 0.6.0
+ * have never been paid. */
+export function payMatches(save: SaveData, games: readonly GameId[] = GAME_IDS): { save: SaveData; events: JourneyEvent[] } {
+  const events: JourneyEvent[] = []
+  for (const game of games) {
+    const paid = settle(save, game)
+    events.push(...levelUp(save, paid, game))
+    save = paid
+  }
+  return { save, events }
+}
 
 /** Applies one step of a match to the save. `action` is what the human did, or null for an AI or automatic step. */
 export function recordStep(save: SaveData, game: GameId, match: AnyMatch, action: HumanAction | null): { save: SaveData; events: JourneyEvent[] } {
@@ -128,5 +128,8 @@ export function recordStep(save: SaveData, game: GameId, match: AnyMatch, action
       next = { ...next, profile: { ...next.profile, lastCompleted: configOf(match) } }
     }
   }
-  return { save: withMatch(next, game, track ? { ...match, track } : match), events }
+  // The table's copy knows nothing of payments either: the saved match alone says what has been paid.
+  const paid = before && { roundsRewarded: before.roundsRewarded, matchRewarded: before.matchRewarded, coinsDoubled: before.coinsDoubled, ...(before.earned ? { earned: before.earned } : {}) }
+  const settled = payMatches(withMatch(next, game, { ...match, ...paid, ...(track ? { track } : {}) } as AnyMatch), before ? [game] : [])
+  return { save: settled.save, events: [...events, ...settled.events] }
 }

@@ -103,7 +103,7 @@ h1, h2, p { margin: 0; }
 .card[data-card^='T'] .rank { letter-spacing: -0.09em; margin-left: -0.09em; }
 .card .corner.bottom { bottom: 5%; right: 7%; transform: rotate(180deg); }
 .card .pip { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--card-w) * 0.48); }
-.card.back { background: #6a35b5 url('../assets/cards/back-lounge.svg') center / 100% 100% no-repeat; }
+.card.back { background: #6a35b5 var(--card-back, url('../assets/cards/back-royal-lounge.svg')) center / 100% 100% no-repeat; }
 .avatar { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; overflow: hidden; box-shadow: 0 0 0 2px #fff6e0; }
 .portrait { display: block; object-fit: contain; object-position: bottom; pointer-events: none; }
 .avatar .portrait { width: 100%; height: 100%; }

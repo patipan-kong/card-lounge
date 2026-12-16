@@ -2,6 +2,20 @@
 
 Versions follow decision A-46. Nothing here has been uploaded to Playgama.
 
+## 0.6.0 (in review): Basic Progression & Economy
+
+Branch `feat/v0.6.0-progression-economy`, from `v0.5.1` (A-64). Waiting for the owner's playtest; not merged, tagged or uploaded.
+No gameplay change: `src/games` and `src/core` are identical to V0.5.1.
+
+- **XP and levels:** every round pays XP and every completed match pays more. The first completed match always reaches level 2.
+- **Coins:** completed matches pay by reference duration and place, the same at Normal and Fast speed.
+- **Collection:** six card backs and seven avatars; two card backs come with levels 2 and 5, the rest with Coins. A friend the player
+  plays as does not sit at the same table.
+- **Records:** matches, wins, average place, win streak, best score and abandoned matches per game and format.
+- **Screens:** a profile plate and a Records button in the lobby; rewards and level-ups in the round summaries and results.
+- **Saves:** rewards are paid exactly once across reloads and resumes. V0.5.1 saves load unchanged, and the matches they hold are paid once.
+- **Layout:** at 640×360, Old Maid's revealed queen no longer covers a score, and the version label moved to the bottom.
+
 ## 0.5.1 (16 December 2026): Casual Anime redesign
 
 Approved by the owner (A-63): human playtest 11/11, independent re-review GO. Tag `v0.5.1`. Not uploaded to Playgama.

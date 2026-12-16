@@ -2,11 +2,14 @@
 import './styles.css'
 import './lobby.css'
 import './table.css'
+import './progress.css'
 import { createRoot } from 'react-dom/client'
 import { initialLanguage } from '../i18n/i18n'
 import { initBridge, reportLoadingProgress, touchInput } from '../platform/bridge'
 import { checkBrowserStorage, initStorage } from '../platform/storage'
+import { payMatches } from '../profile/journey'
 import { getSave, loadSave } from '../profile/save'
+import { commit } from './analytics'
 import { App } from './App'
 import { preloadLobby, preloadPortraits } from './art'
 import { initSound } from './sound'
@@ -18,6 +21,7 @@ async function boot() {
   await initStorage(bridge)
   checkBrowserStorage()
   const notice = loadSave()
+  if (payMatches(getSave()).save !== getSave()) commit(payMatches, true)
   const language = initialLanguage(getSave().profile.settings.language, bridge?.platform.language, ...(navigator.languages ?? []), navigator.language)
   document.documentElement.dataset.input = touchInput() ? 'touch' : 'pointer'
   await preloadLobby()

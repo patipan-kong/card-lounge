@@ -29,7 +29,11 @@ Common data on match events: `game`, `format`, `players` (3–6), `speed` (`norm
 | `onboarding_started` | The first tip of a game is shown, once per game | only `game` |
 | `onboarding_completed` | Every tip of a game has been learned | only `game` |
 | `onboarding_skipped` | Skip tips | `game`, `learned` (tips learned before) |
+| `level_up` | A payment raises the level; one event however many levels | `level` (reached), `game` |
+| `collection_opened` | The Collection is opened from the lobby | `level`, `coins`, `new_items` (unseen level items) |
+| `item_purchased` | An item is bought | `item`, `price`, `level` |
 
+- The last three, since V0.6.0, carry only the data listed. Rewards for matches kept from V0.5.1 are paid when the game loads and can send `level_up` then.
 - **Not a first action:** starting a match, AI turns, rejected actions, President's automatic pass, confirming a summary,
   and rearranging an Old Maid hand.
 - `first_match` means the player had never started a match in any game, including in older versions.

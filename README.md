@@ -3,7 +3,7 @@
 **Classic Card Games**: six games for the web and Playgama: Crazy Eights, President, Hearts and Hearts Deluxe against
 three AI opponents, and Sum Ten (ผสมสิบ) and Old Maid (อีแก่กินน้ำ) for three to six players.
 
-- Version: V0.5.1 released to `main` (tag `v0.5.1`), not uploaded to Playgama; changes in [CHANGELOG.md](CHANGELOG.md)
+- Version: V0.5.1 released to `main` (tag `v0.5.1`); V0.6.0 on its feature branch, waiting for the human playtest; nothing uploaded to Playgama; changes in [CHANGELOG.md](CHANGELOG.md)
 - Target: Playgama Sandbox Release Candidate, 28 December 2026
 - Stack: React, TypeScript (strict), Vite, Vitest, DOM card rendering, Playgama Bridge
 
@@ -26,6 +26,9 @@ yet a Playgama release ([Phase 5.5 status](docs/tasks/phase-5-5-integration.md))
 **V0.5.1 (Casual Anime visual redesign)**: finalized on 16 December 2026, independent review GO, owner playtest 11/11, merged into `main`
 and tagged `v0.5.1`. Gameplay, Visual Design and Basic SFX are frozen (A-63)
 ([report](docs/tasks/v0-5-1-casual-anime-redesign.md), [artwork](docs/asset-manifest.md), [sounds](docs/audio-manifest.md)).
+
+**V0.6.0 (Basic Progression & Economy)**: implemented on `feat/v0.6.0-progression-economy`, waiting for the human playtest
+([report](docs/tasks/v0-6-0-progression-economy.md)).
 
 ## Documentation
 

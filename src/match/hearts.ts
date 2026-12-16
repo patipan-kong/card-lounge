@@ -5,6 +5,7 @@ import { chooseDeluxeAction } from '../games/hearts/deluxe-ai'
 import { applyAction, newMatch, playerView, toAct } from '../games/hearts/rules'
 import type { Action, Format, GameEvent, MatchState, PlayerView, Variant } from '../games/hearts/types'
 import { pickOpponents } from '../profile/characters'
+import type { AvatarId } from '../profile/collection'
 import type { HeartsMatch } from '../profile/save'
 import type { Seat } from './result'
 import type { Driver, Step } from './session'
@@ -28,11 +29,11 @@ export function stepAI(state: MatchState, choose: Chooser = heartsAI): { state: 
   return { ...result, action }
 }
 
-export function newHeartsMatch(format: Format, seed: number, game: Variant = 'hearts'): { match: HeartsMatch; events: GameEvent[] } {
+export function newHeartsMatch(format: Format, seed: number, game: Variant = 'hearts', avatar: AvatarId = 'cat'): { match: HeartsMatch; events: GameEvent[] } {
   const { state, events } = newMatch({ game, format, seed })
   return {
     match: {
-      id: `${game === 'hearts' ? 'he' : 'hd'}-${seed.toString(36)}`, format, opponents: pickOpponents(seed), state,
+      id: `${game === 'hearts' ? 'he' : 'hd'}-${seed.toString(36)}`, format, opponents: pickOpponents(seed, avatar), avatar, state,
       roundsRewarded: 0, matchRewarded: false, coinsDoubled: false, adBreaksUsed: 0,
     },
     events,

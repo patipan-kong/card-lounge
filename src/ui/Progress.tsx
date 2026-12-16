@@ -1,0 +1,187 @@
+// Progression on screen (V0.6.0): the player's plate in the lobby, what a round or match paid, the Collection and the
+// Records. Everything is read from the save; payments themselves are made in profile/settlement.ts.
+import { createContext, useContext, useState, type CSSProperties } from 'react'
+import { number, signed, t } from '../i18n/i18n'
+import type { MessageId } from '../i18n/en'
+import { CHARACTER_NAMES } from '../profile/characters'
+import { AVATARS, CARD_BACKS, equippedAvatar, isEquipped, newItems, owns, sourceOf, unlockedBetween, type CardBackId, type ItemId } from '../profile/collection'
+import { levelOf, levelStart } from '../profile/economy'
+import { averagePlace, BEST_SCORE, overall, playedIn, recordOf } from '../profile/records'
+import { GAME_FORMATS, getSave, type GameId, type SaveData } from '../profile/save'
+import { cardBack, gameIcon, toPortrait } from './art'
+import { Avatar } from './CardView'
+import { Icon } from './Icon'
+import { GAME_NAME, Modal } from './Overlays'
+
+/** The game at the table, for the parts shared by all tables. */
+export const TableGame = createContext<GameId | null>(null)
+
+const BACK_NAME: Record<CardBackId, MessageId> = {
+  'royal-lounge': 'item.royalLounge', 'cat-paw': 'item.catPaw', 'cafe-latte': 'item.cafeLatte', 'cherry-blossom': 'item.cherryBlossom',
+  'ocean-wave': 'item.oceanWave', starlight: 'item.starlight',
+}
+const isBack = (id: ItemId): id is CardBackId => id in BACK_NAME
+const itemName = (id: ItemId) => isBack(id) ? t(BACK_NAME[id]) : id === 'cat' ? t('item.cat') : CHARACTER_NAMES[id]
+
+const Coin = () => (
+  <svg className="icon coin" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="10.500" fill="#ffc933" stroke="#a85c08" strokeWidth="2" /><circle cx="12" cy="12" r="7" fill="none" stroke="#fff0a8" strokeWidth="1.500" />
+    <path d="M12 16.500c-3.400-2.700-4.700-4.300-4.700-6a2.400 2.400 0 0 1 4.700-.800 2.400 2.400 0 0 1 4.700.800c0 1.700-1.300 3.300-4.700 6Z" fill="#a85c08" />
+  </svg>
+)
+const Coins = ({ amount, plus }: { amount: number; plus?: boolean }) => (
+  <span className="coins" role="img" aria-label={t(plus ? 'reward.coins' : 'profile.coins', { count: number(amount) })}><Coin />{plus ? signed(amount) : number(amount)}</span>
+)
+
+/** The lobby's way into the Collection: the player's avatar, level, progress to the next level and Coins. */
+export function ProfilePlate({ save, onOpen }: { save: SaveData; onOpen: () => void }) {
+  const { xp, coins } = save.profile
+  const level = levelOf(xp)
+  const from = levelStart(level), to = levelStart(level + 1)
+  const fresh = newItems(save.profile).length > 0
+  const label = [t('collection.title'), t('profile.level', { level: number(level) }), t('profile.xp', { xp: number(xp - from), next: number(to - from) }),
+    t('profile.coins', { count: number(coins) }), ...(fresh ? [t('collection.new')] : [])].join(', ')
+  return (
+    <button type="button" className="profile-plate" onClick={onOpen} aria-label={label}>
+      <Avatar id={toPortrait(equippedAvatar(save.profile))} mood="happy" />
+      <span className="plate-text">
+        <span className="plate-top"><b>{t('profile.level', { level: number(level) })}</b><span className="coins"><Coin />{number(coins)}</span></span>
+        <span className="xp-bar"><i style={{ width: `${(xp - from) / (to - from) * 100}%` }} /></span>
+        <span className="plate-link"><Icon name="cards" />{t('collection.title')}</span>
+      </span>
+      {fresh && <span className="new-dot" />}
+    </button>
+  )
+}
+
+const LevelUp = ({ level, levels }: { level: number; levels: number }) => (
+  <p className="level-up">
+    <b>{t('reward.levelUp', { level: number(level) })}</b>
+    {unlockedBetween(level - levels, level).map(id => <span key={id}>{t('reward.unlocked', { item: itemName(id) })}</span>)}
+  </p>
+)
+
+function useTableMatch() {
+  const game = useContext(TableGame)
+  return game ? getSave().matches[game] : undefined
+}
+
+/** Under a round's headline: the XP it paid, and a level it reached. The last round's level waits for the match results. */
+export function RoundReward() {
+  const match = useTableMatch(), last = match?.earned?.last
+  if (!last?.xp) return null
+  return (
+    <div className="reward">
+      <span className="xp-gain">{t('reward.xp', { xp: number(last.xp) })}</span>
+      {!match!.matchRewarded && last.levels > 0 && <LevelUp level={match!.earned!.level} levels={last.levels} />}
+    </div>
+  )
+}
+
+/** Under the result: everything this match paid. It comes from the saved summary, so a reload shows the same. */
+export function MatchReward() {
+  const match = useTableMatch(), earned = match?.earned
+  if (!match || !earned) return null
+  const { streak } = recordOf(getSave(), match.state.game, match.format)
+  return (
+    <div className="reward">
+      <span className="reward-line">
+        <Coins amount={earned.coins} plus /><span className="xp-gain">{t('reward.xp', { xp: number(earned.roundXp + earned.matchXp) })}</span>
+        {streak > 1 && <span className="streak">{t('reward.streak', { count: number(streak) })}</span>}
+      </span>
+      {earned.levels > 0 && <LevelUp level={earned.level} levels={earned.levels} />}
+    </div>
+  )
+}
+
+export function Collection({ save, fresh, onBuy, onEquip, onClose }: {
+  save: SaveData
+  /** Level items that were new when the Collection was opened. */
+  fresh: readonly ItemId[]
+  onBuy: (id: ItemId) => void; onEquip: (id: ItemId) => void; onClose: () => void
+}) {
+  const [tab, setTab] = useState<'backs' | 'avatars'>('backs')
+  const { profile } = save
+  const action = (id: ItemId) => {
+    const name = itemName(id), source = sourceOf(id), used = isEquipped(profile, id)
+    // "In use" is not `disabled`: buying turns the pressed button into this one, and it keeps the focus.
+    if (owns(profile, id)) {
+      return (
+        <button type="button" className={used ? 'in-use' : ''} aria-disabled={used} aria-label={`${name}: ${t(used ? 'collection.inUse' : 'collection.use')}`}
+          onClick={() => { if (!used) onEquip(id) }}>{t(used ? 'collection.inUse' : 'collection.use')}</button>
+      )
+    }
+    if (source.type === 'level') return <button type="button" disabled>{t('profile.level', { level: number(source.level) })}</button>
+    return source.type === 'coins' && (
+      <button type="button" className="primary" disabled={profile.coins < source.price} onClick={() => onBuy(id)}
+        aria-label={`${name}: ${t('collection.buy', { price: number(source.price) })}`}><Coin />{number(source.price)}</button>
+    )
+  }
+  return (
+    <Modal title={t('collection.title')} onClose={onClose} className="collection">
+      <div className="collection-bar">
+        <div className="segmented" role="radiogroup" aria-label={t('collection.title')}>
+          {(['backs', 'avatars'] as const).map(id => (
+            <button key={id} type="button" role="radio" aria-checked={tab === id} className={tab === id ? 'selected' : ''} onClick={() => setTab(id)}>{t(`collection.${id}`)}</button>
+          ))}
+        </div>
+        <Coins amount={profile.coins} />
+      </div>
+      <ul className="items" data-tab={tab}>
+        {(tab === 'backs' ? CARD_BACKS : AVATARS).map((id: ItemId) => {
+          const used = isEquipped(profile, id)
+          return (
+            <li key={id} data-item={id} className={used ? 'used' : !owns(profile, id) && sourceOf(id).type === 'level' ? 'locked' : ''}>
+              {isBack(id) ? <div className="card back" style={{ '--card-back': `url("${cardBack(id)}")` } as CSSProperties} aria-hidden="true" />
+                : <Avatar id={toPortrait(id)} mood={used ? 'happy' : 'normal'} />}
+              <span className="item-name">{itemName(id)}</span>
+              {action(id)}
+              {fresh.includes(id) && <span className="new-tag">{t('collection.new')}</span>}
+            </li>
+          )
+        })}
+      </ul>
+      <p className="note">{t(tab === 'avatars' ? 'collection.avatarNote' : 'collection.backNote')}</p>
+    </Modal>
+  )
+}
+
+const Stat = ({ id, children }: { id: MessageId; children: string }) => <div><dt>{t(id)}</dt><dd>{children}</dd></div>
+
+export function Records({ save, order, onClose }: { save: SaveData; order: readonly GameId[]; onClose: () => void }) {
+  const total = overall(save)
+  const { xp } = save.profile
+  const games = order.map(game => ({
+    game, formats: GAME_FORMATS[game].map(format => ({ format, record: recordOf(save, game, format) })).filter(({ record }) => playedIn(record) + record.abandoned > 0),
+  })).filter(({ formats }) => formats.length > 0)
+  return (
+    <Modal title={t('records.title')} onClose={onClose} className="records">
+      <dl className="stats overall">
+        <Stat id="records.level">{number(levelOf(xp))}</Stat><Stat id="records.xp">{number(xp)}</Stat>
+        <Stat id="records.played">{number(total.played)}</Stat><Stat id="records.wins">{number(total.wins)}</Stat><Stat id="records.abandoned">{number(total.abandoned)}</Stat>
+      </dl>
+      {games.length === 0 && <p className="records-empty">{t('records.empty')}</p>}
+      {games.map(({ game, formats }) => (
+        <section key={game} className="record-game" data-game={game}>
+          <h3><img src={gameIcon(game)} alt="" draggable={false} />{t(GAME_NAME[game])}</h3>
+          {formats.map(({ format, record }) => {
+            const played = playedIn(record), average = averagePlace(record), wins = record.places[0]
+            return (
+              <div key={format} className="record-format" data-format={format}>
+                <h4>{t(`format.${format}`)}</h4>
+                <dl className="stats">
+                  <Stat id="records.played">{number(played)}</Stat>
+                  <Stat id="records.wins">{played ? `${number(wins)} (${number(Math.round(wins / played * 100))}%)` : '0'}</Stat>
+                  <Stat id="records.averagePlace">{average === null ? '–' : number(Math.round(average * 10) / 10)}</Stat>
+                  <Stat id="records.streak">{t('records.streakValue', { now: number(record.streak), best: number(record.bestStreak) })}</Stat>
+                  {BEST_SCORE[game] && <Stat id="records.best">{record.best === null ? '–' : game === 'hearts-deluxe' ? signed(record.best) : number(record.best)}</Stat>}
+                  <Stat id="records.abandoned">{number(record.abandoned)}</Stat>
+                </dl>
+              </div>
+            )
+          })}
+        </section>
+      ))}
+    </Modal>
+  )
+}

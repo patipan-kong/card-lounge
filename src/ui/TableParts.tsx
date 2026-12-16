@@ -10,6 +10,7 @@ import { Avatar, CardBack, CardFace, characterName, Portrait } from './CardView'
 import { Icon } from './Icon'
 import { placeMood } from './moods'
 import { GAME_NAME, HowToPlay, Modal, Segmented } from './Overlays'
+import { MatchReward, RoundReward } from './Progress'
 import { sfx, stopGameSounds, type Sound } from './sound'
 import { ANIMATION_MS } from './useMatch'
 
@@ -114,7 +115,7 @@ export function Friend({ seat, place, id, mood = 'normal', handSize, active, sco
   )
 }
 
-/** The human's plate: the lounge cat, the score and the same short status as the friends have. */
+/** The human's plate: their avatar, the score and the same short status as the friends have. */
 export function MyInfo({ mood = 'normal', score, status, bubble, anchor, className = '' }: {
   mood?: Mood; score: string; status?: ReactNode; bubble?: Bubble; anchor: (element: HTMLElement | null) => void; className?: string
 }) {
@@ -226,7 +227,7 @@ export function RoundSummary({ title, className = '', hero, mood = 'happy', head
       {celebrate && <Celebration bonus={celebrate === 'bonus'} />}
       <div className="winner">
         {hero && <Portrait id={hero} mood={mood} />}
-        <div className={`headline ${win ? 'win' : ''}`}>{headline}</div>
+        <div className="headline-block"><div className={`headline ${win ? 'win' : ''}`}>{headline}</div><RoundReward /></div>
       </div>
       {children}
       <div className="modal-actions">
@@ -265,7 +266,7 @@ export function Results({ opponents, scores, placements, note, paused, onPlayAga
       {won && <Celebration />}
       <div className="winner">
         {order.filter(seat => placements[seat] === 1).map(seat => <Portrait key={seat} id={seatAvatar(opponents, seat)} mood="happy" />)}
-        <p className={`headline ${won ? 'win' : ''}`}>{resultHeadline(placements)}</p>
+        <div className="headline-block"><p className={`headline ${won ? 'win' : ''}`}>{resultHeadline(placements)}</p><MatchReward /></div>
       </div>
       <ol className="placements" data-players={placements.length}>
         {order.map(seat => {

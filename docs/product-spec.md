@@ -18,7 +18,7 @@ Items marked **(deferred)** are decided later, at the day shown; see `docs/decis
   profile per game.
 - Two or three match formats per game (§3).
 - Shared progression: XP, levels, Coins (§4).
-- Cosmetic collection: card backs, table themes, avatars (§5).
+- Cosmetic collection: card backs and avatars (§5).
 - Records by game and format (§6).
 - Save and resume (§7).
 - English and Thai.
@@ -93,26 +93,26 @@ Shared across all games.
   the state change that earns it (architecture → Save format).
 - Coins are spent only on cosmetics.
 
-**Formulas (deferred to Day 8).** Exact round XP, match XP, Coins, level curve and level-up bonuses are decided
-before Day 8 using simulated round lengths. Starting point for that review: round XP about 5 per round weighted
-by game length; match XP and Coins by format × placement multiplier (1st ×2, 2nd ×1.5, 3rd ×1.25, 4th ×1);
-XP from level *n* to *n*+1 = `100 + 50 × (n − 1)`.
+**Values (A-64, V0.6.0).** All tables: [V0.6.0 task](tasks/v0-6-0-progression-economy.md). They follow reference match durations, not the
+time taken or the AI speed, and are provisional until Sandbox data exists. Match XP equals the match Coins; first place pays 1.5 times and
+second place 1.25 times the base, shared places in full. Level *n* to *n* + 1 takes 30 × *n* XP. Levels 2 and 5 unlock a card back.
 
-The results screen shows round XP already earned, match XP, Coins, the double-Coins offer, level progress and any
-newly affordable or unlocked cosmetic.
+The round summary shows the round's XP; the results show the match's Coins and XP, a win streak of two or more, and a level-up with
+what it unlocked. The double-Coins offer comes with V0.7.0.
 
 ## 5. Cosmetics and AI characters
 
-Initial scope (approximate): **3 card backs, 2 table themes, 6 avatars**.
-- One of each category is free and equipped at start. The player's avatar is shown at seat 0.
-- Items are unlocked by level or bought with Coins (prices and level gates deferred to Day 8).
-- Purely visual. Card faces stay standard and readable for every card back and table theme.
+**Six card backs and seven avatars** (A-64). No table themes.
+- Royal Lounge and the lounge cat are free and equipped at the start. Cat Paw comes with level 2 and Starlight with level 5. Café Latte,
+  Cherry Blossom, Ocean Wave and the six friends are bought with Coins. Buying equips at once; level items need no claim.
+- The player's avatar is shown at seat 0. It is fixed when a match starts; another choice applies from the next match.
+- Purely visual. Card faces stay standard and readable for every card back.
 - Card faces: openly licensed vector playing-card artwork (licence must permit commercial use and is recorded in
   the repository). Phase 1 uses simple CSS placeholder cards.
 
 **AI characters**
 - A shared pool of **six named characters**, each using one of the six collectible avatar assets.
-- Each match seats three distinct characters, chosen with the seeded RNG; no duplicate avatars in a match.
+- Each match seats distinct characters, chosen with the seeded RNG; no duplicate avatars in a match, the player's own included.
 - The same opponents stay for the whole match and after save/resume.
 - AI characters may use avatars the human has not unlocked.
 - Cosmetic only: no personality-specific AI, stats or difficulty.
@@ -120,13 +120,13 @@ Initial scope (approximate): **3 card backs, 2 table themes, 6 avatars**.
 
 ## 6. Records
 
-Kept **per game and per format** (9 tables), plus an overall summary.
+Kept **per game and per format** (15 tables; Sum Ten and Old Maid combine all player counts), plus an overall summary.
 
 Per game and format, from **completed matches only**:
 - matches played, wins, win rate;
 - current and best win streak;
 - average placement;
-- best score: Crazy Eights lowest total penalty; President highest total; Hearts lowest total;
+- best score: lowest total in Crazy Eights and Hearts; highest in President, Hearts Deluxe and Sum Ten; none in Old Maid;
 - **abandoned matches**, counted separately.
 
 A shared placement counts as that placement (a shared 1st is a win).

@@ -1,8 +1,8 @@
-import { deriveSeed, shuffle, STREAM } from '../core/rng'
 import { chooseAction } from '../games/sum-ten/ai'
 import { applyAction, newMatch, playerView, toAct } from '../games/sum-ten/rules'
 import type { Action, Config, GameEvent, MatchState, PlayerView } from '../games/sum-ten/types'
-import { CHARACTER_IDS } from '../profile/characters'
+import { seatCharacters } from '../profile/characters'
+import type { AvatarId } from '../profile/collection'
 import type { SumTenMatch } from '../profile/save'
 import type { Driver, Step } from './session'
 
@@ -16,10 +16,9 @@ export function stepAI(state: MatchState, choose: Chooser = chooseAction) {
   return { ...applyAction({ ...state, aiRng: rng }, action), action }
 }
 
-export function newSumTenMatch(config: Config, seed: number): SumTenMatch {
-  const [order] = shuffle(CHARACTER_IDS, deriveSeed(seed, STREAM.characters))
+export function newSumTenMatch(config: Config, seed: number, avatar: AvatarId = 'cat'): SumTenMatch {
   return {
-    id: `st-${seed.toString(36)}`, format: config.format, opponents: order.slice(0, config.playerCount - 1),
+    id: `st-${seed.toString(36)}`, format: config.format, opponents: seatCharacters(seed, config.playerCount - 1, avatar), avatar,
     state: newMatch({ ...config, seed }), roundsRewarded: 0, matchRewarded: false, coinsDoubled: false, adBreaksUsed: 0,
   }
 }

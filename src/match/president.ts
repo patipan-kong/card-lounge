@@ -4,6 +4,7 @@ import { chooseAction } from '../games/president/ai'
 import { applyAction, newMatch, playerView, toAct } from '../games/president/rules'
 import type { Action, Format, GameEvent, MatchState, PlayerView } from '../games/president/types'
 import { pickOpponents } from '../profile/characters'
+import type { AvatarId } from '../profile/collection'
 import type { PresidentMatch } from '../profile/save'
 import type { Seat } from './result'
 import type { Driver, Step } from './session'
@@ -24,11 +25,11 @@ export function stepAI(state: MatchState, choose: Chooser = chooseAction): { sta
   return { ...result, action }
 }
 
-export function newPresidentMatch(format: Format, seed: number): { match: PresidentMatch; events: GameEvent[] } {
+export function newPresidentMatch(format: Format, seed: number, avatar: AvatarId = 'cat'): { match: PresidentMatch; events: GameEvent[] } {
   const { state, events } = newMatch({ format, seed })
   return {
     match: {
-      id: `pr-${seed.toString(36)}`, format, opponents: pickOpponents(seed), state,
+      id: `pr-${seed.toString(36)}`, format, opponents: pickOpponents(seed, avatar), avatar, state,
       roundsRewarded: 0, matchRewarded: false, coinsDoubled: false, adBreaksUsed: 0,
     },
     events,

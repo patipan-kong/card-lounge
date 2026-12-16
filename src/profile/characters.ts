@@ -17,8 +17,12 @@ export const AVATAR_COLORS: Record<CharacterId, string> = {
 
 export const isCharacterId = (value: unknown): value is CharacterId => CHARACTER_IDS.includes(value as CharacterId)
 
-/** Three distinct characters for seats 1–3, from the match seed's character stream. */
-export function pickOpponents(seed: number): [CharacterId, CharacterId, CharacterId] {
+/**
+ * Distinct characters for the seats from 1, from the match seed's character stream, without the one the human plays as.
+ * Six characters fill the five other seats of the largest table even then.
+ */
+export function seatCharacters(seed: number, count: number, avatar: string = 'cat'): CharacterId[] {
   const [order] = shuffle(CHARACTER_IDS, deriveSeed(seed, STREAM.characters))
-  return [order[0], order[1], order[2]]
+  return order.filter(id => id !== avatar).slice(0, count)
 }
+export const pickOpponents = (seed: number, avatar?: string) => seatCharacters(seed, 3, avatar) as [CharacterId, CharacterId, CharacterId]

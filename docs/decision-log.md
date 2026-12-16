@@ -99,18 +99,19 @@ Phase 0 approved by the owner on 8 December 2026.
 | A-61 | V0.5.1 Milestone C authorised (owner brief, 16 December 2026). Compact lobby: **approved**. Setup panel: suitable, small polish only. The Crazy Eights table is the approved visual direction for the other five games. This does not yet pass physical-device testing, animation quality or the other gameplay screens; those wait for the final human playtest. **Technology freeze:** React, CSS, SVG and WebP stay; no new artwork without a concrete need. The cat stays the player's avatar and mascot. Expressions follow public events only. Short original sound effects with a saved On / Off setting belong to V0.5.1; background music and the final live-platform audio check belong to V0.8.0. No Old Maid Auto Drop. |
 | A-62 | V0.5.1 final review fixes (owner brief, 16 December 2026). Independent review of `f1a5edb`: CONDITIONAL GO, four P2 and three P3 findings, all to be fixed in one cycle without new features. A playable V0.5.1 has priority over pixel-perfect behaviour at every width. Real-phone usability of the President exchange remains an owner approval requirement. |
 | A-63 | V0.5.1 release approval (owner, 16 December 2026). Build `aad52e5`: independent Codex review **GO**, all four P2 and three P3 findings resolved; owner human playtest **11/11 PASS** for all six games, lobby, Game Detail, Results and the refined sound effects, including a physical Samsung Galaxy S24. Accepted, non-blocking limitation: cards are transparent until their copy lands during the deal. **Gameplay, Visual Design and Basic SFX Freeze:** besides A-53, the approved look and the eight sound effects change only through a separate approved task. Merged into `main`, tag `v0.5.1`. This approves neither an upload to Playgama nor the start of V0.6.0. |
+| A-64 | V0.6.0 Basic Progression & Economy (owner's Final Hybrid Specification, 16 December 2026). Exact round XP, match Coins, levels, prices and unlocks: [task](tasks/v0-6-0-progression-economy.md); provisional Sandbox values in one file. Match XP equals the match Coins before any advertisement bonus. Collection: six card backs and seven avatars, **no table themes** (replaces the amounts in A-14). The cat becomes the default avatar, and six friends can be bought (extends A-61). The avatar is fixed when a match starts, and that character is not among its opponents. Win streaks per game and format (A-15, A-29), without rewards. New events: `level_up`, `collection_opened`, `item_purchased`. The freeze of A-53 and A-63 holds except for the progression screens and cosmetics. Approves the work on a branch up to the human playtest, not a merge, tag, upload or V0.7.0. |
 
 ## Deferred
 
 | Id | Decision | When |
 | --- | --- | --- |
-| D-01 | Exact round XP, match XP, Coins, level curve and level-up bonuses. | Before Day 8 |
-| D-02 | Cosmetic prices and level gates. | Before Day 8 |
+| D-01 | Exact round XP, match XP, Coins, level curve and level-up bonuses. | Decided in A-64; tuned with Sandbox data |
+| D-02 | Cosmetic prices and level gates. | Decided in A-64; tuned with Sandbox data |
 | D-03 | Choice of card-face art. Characters, card back and table are in V0.5.1 (A-58); faces stay as they are for now. | After V0.5.1 |
 | D-04 | Final advertising behaviour and frequency. | Playgama integration (Day 11) and Sandbox playtests |
 | D-05 | Optional gameplay boosts. | After the Sandbox RC |
 | D-06 | Whether to keep the shortest format (Quick) for each game. Formats stay 3 / 5 / 8 rounds until then. | After Hearts and an overall match-duration review |
-| D-07 | Shared progression, economy, rewards and advertising, reviewed together. | Separate owner review |
+| D-07 | Shared progression, economy, rewards and advertising, reviewed together. | Progression and economy decided in A-64; advertising in V0.7.0 |
 
 ## Open questions
 

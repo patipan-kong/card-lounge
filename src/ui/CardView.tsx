@@ -1,5 +1,5 @@
 // DOM cards: clean and readable. The card back and the portraits are artwork (art.ts).
-import type { CSSProperties, MouseEvent } from 'react'
+import { createContext, useContext, type CSSProperties, type MouseEvent } from 'react'
 import { rankOf, suitOf, type Card, type Suit } from '../core/cards'
 import { cardName } from '../i18n/i18n'
 import { AVATAR_COLORS, CHARACTER_NAMES, type CharacterId } from '../profile/characters'
@@ -44,13 +44,22 @@ export function CardBack({ className = '', style }: { className?: string; style?
   return <div className={`card back ${className}`} style={style} aria-hidden="true" />
 }
 
+/** Who 'you' is at this table: the avatar saved with the match. The lounge cat elsewhere. */
+export const HumanPortrait = createContext<PortraitId>('you')
+function usePortraitId(id: PortraitId) {
+  const human = useContext(HumanPortrait)
+  return id === 'you' ? human : id
+}
+
 /** A character bust without a frame. Decorative: the name always stands beside it. */
-export const Portrait = ({ id, mood = 'normal' }: { id: PortraitId; mood?: Mood }) =>
-  <img className="portrait" src={portrait(id, mood)} alt="" draggable={false} data-mood={mood} />
+export function Portrait({ id, mood = 'normal' }: { id: PortraitId; mood?: Mood }) {
+  return <img className="portrait" src={portrait(usePortraitId(id), mood)} alt="" draggable={false} data-mood={mood} />
+}
 
 /** The same bust in a round frame of the character's colour. */
 export function Avatar({ id, mood }: { id: PortraitId; mood?: Mood }) {
-  return <span className="avatar" style={{ background: id === 'you' ? '#fde7b0' : AVATAR_COLORS[id] }} aria-hidden="true"><Portrait id={id} mood={mood} /></span>
+  const shown = usePortraitId(id)
+  return <span className="avatar" style={{ background: shown === 'you' ? '#fde7b0' : AVATAR_COLORS[shown] }} aria-hidden="true"><Portrait id={id} mood={mood} /></span>
 }
 
 export const characterName = (id: CharacterId) => CHARACTER_NAMES[id]

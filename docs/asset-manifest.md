@@ -47,7 +47,8 @@ Illustrations have a transparent background, except the two lounge backgrounds. 
 
 | Other file | Use | Source |
 | --- | --- | --- |
-| `cards/back-lounge.svg` | Card back in all six games | Drawn for this project |
+| `cards/back-royal-lounge.svg` | Default card back in all six games (`back-lounge.svg` before V0.6.0) | Drawn for this project |
+| `cards/back-{cat-paw,cafe-latte,cherry-blossom,ocean-wave,starlight}.svg` | Card backs of the Collection (V0.6.0), 1–2 KB each | Drawn for this project |
 | `fonts/mitr-{latin,thai}-{400,600}.woff2` | All screens | Mitr, Cadson Demak, SIL Open Font License 1.1 (`fonts/OFL.txt`, shipped as `licenses/Mitr-OFL.txt`) |
 
 Made in code, not pictures: the card table, its cloth colour per game and the lobby's table edge (CSS, so they fit any window), card faces

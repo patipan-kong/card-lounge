@@ -45,4 +45,4 @@
   .om-reveal .card { animation: reveal 0.5s ease-out; }
   @keyframes reveal { from { transform: rotateY(90deg) scale(0.8); } 60% { transform: rotateY(0) scale(1.12); } }
 }
-@media (orientation: landscape) and (max-height: 500px) { .om-reveal { position: absolute; top: 46px; right: 22px; --card-w: 44px; } }
+@media (orientation: landscape) and (max-height: 500px) { .om-reveal { position: absolute; top: 11px; right: 18px; --card-w: 34px; } }

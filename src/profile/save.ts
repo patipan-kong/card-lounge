@@ -17,6 +17,7 @@ import { DEFAULT_CONFIG, FORMATS as DYNAMIC_FORMATS, PLAYER_COUNTS, type Format 
 import { isValidSumTenState } from '../games/sum-ten/validate'
 import { readKey, writeKey } from '../platform/storage'
 import { isCharacterId, type CharacterId } from './characters'
+import { isAvatarId, type AvatarId } from './collection'
 import { SKIPPED, TIPS, type Guides } from './guidance'
 
 export const SAVE_VERSION = 1
@@ -50,17 +51,27 @@ export type StartSource = typeof START_SOURCES[number]
 
 export interface Settings { language: Language | null; music: boolean; sfx: boolean; speed: Speed }
 
+/**
+ * What a match has paid so far. Final once `matchRewarded` is set: the results show it, and Double Coins (V0.7.0) adds
+ * `coins` once more. `levels`: gained through this match; `level`: after its latest payment; `last`: its latest round.
+ */
+export interface Earned { roundXp: number; matchXp: number; coins: number; levels: number; level: number; last: { xp: number; levels: number } }
+
 /** A match in progress with its game's state and opponent roster. Each game's state carries its own format. */
 export interface SavedMatch<S extends { format: AnyFormat } = MatchState, O extends CharacterId[] = [CharacterId, CharacterId, CharacterId]> {
   id: string
   format: S['format']
   opponents: O
+  /** The human's avatar for the whole match, never one of the opponents. Absent before 0.6.0: the cat. */
+  avatar?: AvatarId
   state: S
-  /** Completed rounds whose round XP is already granted (Day 8). */
+  /** Completed rounds whose round XP is already granted. */
   roundsRewarded: number
-  /** Match XP, Coins and Records already applied (Day 8). */
+  /** Match XP, Coins and Records already applied. */
   matchRewarded: boolean
-  /** Rewarded-ad bonus already granted (Day 11). */
+  /** Since 0.6.0; absent until the first payment. */
+  earned?: Earned
+  /** Rewarded-ad bonus already granted (V0.7.0). */
   coinsDoubled: boolean
   /** Ad breaks already offered in this match (Day 11). */
   adBreaksUsed: number
@@ -85,8 +96,10 @@ export interface SaveData {
     lastCompleted?: MatchConfig
     /** Guidance progress per game. */
     guides?: Guides
+    /** The level when the Collection was last opened; later unlocks are marked new. Since 0.6.0. */
+    collectionSeen?: number
   }
-  /** Per game and format (Day 8). */
+  /** Per game and format; read through records.ts, which tolerates anything. */
   records: Record<string, unknown>
   matches: {
     'crazy-eights'?: SavedMatch; president?: PresidentMatch; hearts?: HeartsMatch; 'hearts-deluxe'?: HeartsMatch
@@ -104,7 +117,7 @@ export const defaultSave = (): SaveData => ({
   version: SAVE_VERSION,
   profile: {
     xp: 0, level: 1, coins: 0, owned: [],
-    equipped: { cardBack: 'classic', table: 'green', avatar: 'c1' },
+    equipped: { cardBack: 'royal-lounge', table: 'green', avatar: 'cat' },
     settings: { language: null, music: true, sfx: true, speed: 'normal' },
     lastFormat: {},
   },
@@ -155,6 +168,9 @@ function readGuides(value: unknown): Guides | undefined {
   return guides
 }
 
+const isEarned = (value: unknown) => object(value) && object(value.last) &&
+  [value.roundXp, value.matchXp, value.coins, value.levels, value.level, value.last.xp, value.last.levels].every(natural)
+
 const isTrack = (value: unknown) => object(value) && START_SOURCES.includes(value.source as StartSource) &&
   typeof value.first === 'boolean' && typeof value.acted === 'boolean'
 
@@ -168,7 +184,7 @@ function readProfile(value: unknown): SaveData['profile'] | null {
   // A remembered format must belong to its game; unknown game keys are ignored, as before.
   if (!object(lastFormat) || Object.entries(lastFormat).some(([game, format]) =>
     GAME_IDS.includes(game as GameId) ? !GAME_FORMATS[game as GameId].includes(format as AnyFormat) : typeof format !== 'string')) return null
-  const { sumTenPlayers, oldMaidPlayers, recent, lastCompleted, guides, ...profile } = value
+  const { sumTenPlayers, oldMaidPlayers, recent, lastCompleted, guides, collectionSeen, ...profile } = value
   const completed = readLastCompleted(lastCompleted), readableGuides = readGuides(guides)
   // Drop only an invalid optional value, so unrelated profile data and matches still load (review ST-1).
   return {
@@ -178,6 +194,7 @@ function readProfile(value: unknown): SaveData['profile'] | null {
     ...(Array.isArray(recent) ? { recent: [...new Set(recent.filter(isGameId))] } : {}),
     ...(completed ? { lastCompleted: completed } : {}),
     ...(readableGuides ? { guides: readableGuides } : {}),
+    ...(natural(collectionSeen) ? { collectionSeen } : {}),
   } as SaveData['profile']
 }
 
@@ -202,8 +219,11 @@ export function parseSave(text: string | null): { save: SaveData; notice: LoadNo
     try {
       if (isValidSavedMatch(match, game)) {
         // Broken bookkeeping never costs the player a match.
-        const { track, ...rest } = match;
-        (matches as Record<GameId, unknown>)[game] = isTrack(track) ? match : rest
+        const { track, earned, avatar, ...rest } = match;
+        (matches as Record<GameId, unknown>)[game] = {
+          ...rest, ...(isTrack(track) ? { track } : {}), ...(isEarned(earned) ? { earned } : {}),
+          ...(isAvatarId(avatar) && !(match.opponents as string[]).includes(avatar) ? { avatar } : {}),
+        }
         continue
       }
     } catch (error) {

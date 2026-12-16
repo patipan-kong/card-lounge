@@ -1,8 +1,8 @@
-import { deriveSeed, shuffle, STREAM } from '../core/rng'
 import { chooseAction } from '../games/old-maid/ai'
 import { applyAction, newMatch, playerView, toAct } from '../games/old-maid/rules'
 import type { Action, Config, GameEvent, MatchState } from '../games/old-maid/types'
-import { CHARACTER_IDS } from '../profile/characters'
+import { seatCharacters } from '../profile/characters'
+import type { AvatarId } from '../profile/collection'
 import type { OldMaidMatch } from '../profile/save'
 import type { Driver, Step } from './session'
 
@@ -15,10 +15,9 @@ export function stepAI(state: MatchState, choose = chooseAction) {
   return { ...step, state: { ...step.state, aiRng: rng }, action }
 }
 
-export function newOldMaidMatch(config: Config, seed: number): OldMaidMatch {
-  const [order] = shuffle(CHARACTER_IDS, deriveSeed(seed, STREAM.characters))
+export function newOldMaidMatch(config: Config, seed: number, avatar: AvatarId = 'cat'): OldMaidMatch {
   return {
-    id: `om-${seed.toString(36)}`, format: config.format, opponents: order.slice(0, config.playerCount - 1),
+    id: `om-${seed.toString(36)}`, format: config.format, opponents: seatCharacters(seed, config.playerCount - 1, avatar), avatar,
     state: newMatch({ ...config, seed }), roundsRewarded: 0, matchRewarded: false, coinsDoubled: false, adBreaksUsed: 0,
   }
 }
