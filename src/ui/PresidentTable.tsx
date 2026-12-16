@@ -14,6 +14,7 @@ import { HowToPlay, Modal } from './Overlays'
 import {
   animateFrom, flyBack, Hand, Opponent, reducedMotion, Results, seatAvatar, seatName, TableMenu, type Bubble, type Opponents,
 } from './TableParts'
+import { Prompt, type Tip } from './Tip'
 import { ANIMATION_MS, useMatch, type EventBatch } from './useMatch'
 
 interface PresidentTableProps {
@@ -23,7 +24,7 @@ interface PresidentTableProps {
   externalPause: boolean
   onSpeed: (speed: Speed) => void
   onLanguage: (language: Language) => void
-  onChange: (match: PresidentMatch, meaningful: boolean) => void
+  onChange: (match: PresidentMatch, meaningful: boolean, action: Action | null) => void
   onLeave: () => void
   onPlayAgain: (format: Format) => void
   onFinish: () => void
@@ -104,7 +105,7 @@ export function PresidentTable(props: PresidentTableProps) {
   // EC-14: with no legal play, the game passes for the human after a short visible pause.
   useEffect(() => {
     if (!onlyPass || paused) return
-    const timer = setTimeout(() => act({ type: 'pass', seat: 0 }), AUTO_PASS_MS[props.speed])
+    const timer = setTimeout(() => act({ type: 'pass', seat: 0 }, true), AUTO_PASS_MS[props.speed])
     return () => clearTimeout(timer)
   }, [onlyPass, paused, act, props.speed, state])
 
@@ -164,6 +165,10 @@ export function PresidentTable(props: PresidentTableProps) {
     else prompt = t('pr.prompt.lead')
   }
   const aiActing = (view.phase === 'playing' || view.phase === 'exchange') && !myTurn
+  // Guidance gives way to the prompt once cards are selected.
+  const tip: Tip | null = view.phase !== 'playing' || selected.length || onlyPass || view.finished.includes(0) ? null
+    : !myTurn ? { id: 'goal', text: t('tip.pr.goal') }
+      : target ? { id: 'follow', text: t('tip.pr.follow') } : { id: 'lead', text: t('tip.pr.lead') }
   const result = matchResult(state)
   const hand = sortCards(view.hand)
   const showExchange = view.transfers.length > 0 && view.played.length === 0
@@ -192,7 +197,7 @@ export function PresidentTable(props: PresidentTableProps) {
 
       <div className="me">
         <div className={`prompt ${myTurn ? 'mine' : ''}`}>
-          <span className="prompt-text">{prompt}{aiActing && !hurrying ? <small> {touchInput() ? t('prompt.tapToSpeed') : t('prompt.clickToSpeed')}</small> : null}</span>
+          <span className="prompt-text"><Prompt game="president" tip={tip}>{prompt}{aiActing && !hurrying ? <small> {touchInput() ? t('prompt.tapToSpeed') : t('prompt.clickToSpeed')}</small> : null}</Prompt></span>
           {myTurn && !onlyPass && (
             <span className="prompt-actions">
               {giving

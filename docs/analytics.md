@@ -1,0 +1,69 @@
+# Analytics
+
+Custom events and internal metrics since V0.5.0 (A-55). Everything goes through `bridge.analytics.send`; there is no
+external service and no personal data. These metrics are **internal diagnostics, not Playgama's qualification
+definitions**, which are unknown until Sandbox publication.
+
+## Not sent by the game
+
+The Bridge records these itself: SDK initialisation, platform messages such as `game_ready`, session start and end,
+advertisements, purchases, periodic pings and uncaught errors. Earlier projects' telemetry also shows `gameplay_30s`
+and `gameplay_60s`. Use them where available; do not duplicate them.
+
+## Events
+
+Common data on match events: `game`, `format`, `players` (3–6), `speed` (`normal`, `fast`).
+
+| Event | Sent when | Extra data |
+| --- | --- | --- |
+| `play_now_clicked` | The primary title button is used | `mode` (`new`, `continue`, `again`), `new_player` |
+| `game_selected` | New match is pressed on a tile (opens setup) | only `game`, `has_saved` |
+| `match_started` | A new match exists and its table opens | `source` (`play_now`, `home_again`, `setup`, `results`), `first_match`, `session_match` (1–20), `session_games` (1–6), `ready_seconds` |
+| `first_human_action` | The player's first accepted play of a match, once per match | `source`, `first_match`, `action`, `start_seconds`, `ready_seconds` |
+| `match_resumed` | A match in progress is reopened | `source` (`play_now`, `tile`), `round` |
+| `round_completed` | A round or hand ends, including the last | `round` |
+| `match_completed` | A match ends | `rounds`, `place`, `shared`, `source`, `first_match` |
+| `play_again_clicked` | Play again on the results screen | — |
+| `match_left` | Save and leave with a match in progress | `round` |
+| `match_abandoned` | A new match over one in progress is confirmed | `round` (of the old match) |
+| `onboarding_started` | The first tip of a game is shown, once per game | only `game` |
+| `onboarding_completed` | Every tip of a game has been learned | only `game` |
+| `onboarding_skipped` | Skip tips | `game`, `learned` (tips learned before) |
+
+- **Not a first action:** starting a match, AI turns, rejected actions, President's automatic pass, confirming a summary,
+  and rearranging an Old Maid hand.
+- `first_match` means the player had never started a match in any game, including in older versions.
+- `ready_seconds` counts from the title screen accepting input; `start_seconds` from the match start. Both are whole
+  seconds, capped at 3,600, and include time with the page hidden. `start_seconds` is missing after a reload or a
+  leave, where it would mislead. A V0.4.0 match resumed in V0.5.0 sends no `first_human_action`: earlier plays are unknown.
+- Closing the page sends no event of its own; the Bridge records the session end.
+
+## Internal metrics
+
+Count unique **sessions** unless stated.
+
+| Metric | Definition |
+| --- | --- |
+| Start Play Conversion proxy | `match_started` or `match_resumed` ÷ `game_ready` |
+| New-player start rate | `match_started` with `first_match` ÷ new users with `game_ready` (approximate) |
+| First Human Action conversion | `first_human_action` ÷ `match_started` |
+| Time to first gameplay | distribution of `ready_seconds` on `match_started` with `session_match` = 1 |
+| Time to first meaningful human action | distribution of `ready_seconds` on `first_human_action`; `start_seconds` isolates the table itself |
+| First-match completion rate | users with `match_completed` and `first_match` ÷ users with `match_started` and `first_match` |
+| Second-match start rate | `match_started` with `session_match` = 2 ÷ `match_started` with `session_match` = 1 |
+| Cross-game engagement | `match_started` with `session_games` ≥ 2 ÷ `match_started` |
+| Onboarding completion, skip | `onboarding_completed`, `onboarding_skipped` ÷ `onboarding_started`, per game, by users |
+| Session duration | Bridge session measurements |
+
+Onboarding completion in Crazy Eights depends on the cards: a player learns the 8 and the draw only when they come up, so
+completion may take more than one match. The 2.5.1 adapter sends nothing on localhost, so local tests use a stub Bridge.
+
+## To verify in the Sandbox
+
+1. Custom events arrive in the console and are attributed to the game, with or without `saas.publicToken` (O-11).
+2. Counts match a scripted session: one start, one first action, one completion.
+3. Which session and play-time fields the Bridge supplies.
+
+Not implemented: the `performance_sample` event that Playgama's telemetry guide recommends (not a publication gate, and
+outside the V0.5.0 brief); `level_started` and `level_completed` platform messages, which the Bridge would record beside
+`match_started` and `match_completed`.

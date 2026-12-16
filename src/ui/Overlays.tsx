@@ -88,11 +88,12 @@ export function Confirm({ title, body, ok, onOk, onCancel }: {
 }
 
 /** CE-5 / EC-08: choose the next suit; the suggested suit is marked and focused. */
-export function SuitPicker({ suggested, onPick, onCancel }: { suggested: Suit; onPick: (suit: Suit) => void; onCancel: () => void }) {
+export function SuitPicker({ suggested, hint, onPick, onCancel }: { suggested: Suit; hint?: boolean; onPick: (suit: Suit) => void; onCancel: () => void }) {
   const ref = useRef<HTMLButtonElement>(null)
   useEffect(() => { ref.current?.focus() }, [])
   return (
     <Modal title={t('suitPicker.title')} onClose={onCancel} className="suit-picker">
+      {hint && <p className="suit-hint">{t('tip.ce.suit')}</p>}
       <div className="suits">
         {SUITS.map(suit => (
           <button key={suit} type="button" ref={suit === suggested ? ref : undefined} data-suit={suit}

@@ -3,7 +3,7 @@
 **Classic Card Games**: six games for the web and Playgama: Crazy Eights, President, Hearts and Hearts Deluxe against
 three AI opponents, and Sum Ten (ผสมสิบ) and Old Maid (อีแก่กินน้ำ) for three to six players.
 
-- Version: V0.4.0, the integrated six-game build (in development); changes in [CHANGELOG.md](CHANGELOG.md)
+- Version: V0.5.0 release candidate (conversion and engagement); changes in [CHANGELOG.md](CHANGELOG.md)
 - Target: Playgama Sandbox Release Candidate, 28 December 2026
 - Stack: React, TypeScript (strict), Vite, Vitest, DOM card rendering, Playgama Bridge
 
@@ -20,6 +20,8 @@ on `feature/old-maid` ([Phase 4](docs/tasks/phase-4-sum-ten.md), [Phase 5](docs/
 **Phase 5.5 (six-game integration)**: complete. V0.4.0 passed the Codex integration review and the owner smoke test,
 is merged into `main` and tagged `v0.4.0`. **Gameplay Freeze** of all six games since 10 December 2026 (A-53); not
 yet a Playgama release ([Phase 5.5 status](docs/tasks/phase-5-5-integration.md)).
+**V0.5.0 (conversion and engagement)**: release candidate on `feature/v0.5.0-conversion-engagement`; independent review
+and owner playtest pending ([V0.5.0 status](docs/tasks/v0-5-0-conversion-engagement.md)).
 
 ## Documentation
 
@@ -32,7 +34,8 @@ yet a Playgama release ([Phase 5.5 status](docs/tasks/phase-5-5-integration.md))
 | [docs/rules/hearts.md](docs/rules/hearts.md) | Hearts rules |
 | [docs/rules/hearts-deluxe.md](docs/rules/hearts-deluxe.md) | Hearts Deluxe rules: weighted scores, bonuses, thresholds |
 | [docs/architecture.md](docs/architecture.md) | Source structure, engine/AI/controller/UI split, save format, i18n, testing, Playgama |
-| [docs/development-roadmap.md](docs/development-roadmap.md) | Phases 0–8, gates, backlog |
+| [docs/analytics.md](docs/analytics.md) | Custom analytics events and internal metric definitions |
+| [docs/development-roadmap.md](docs/development-roadmap.md) | Phases, version plan, gates, backlog |
 | [docs/decision-log.md](docs/decision-log.md) | Approved and deferred decisions, open questions |
 | [docs/tasks/phase-1-crazy-eights.md](docs/tasks/phase-1-crazy-eights.md) | Phase 1 tasks 1A–1D |
 | [docs/tasks/phase-2-president.md](docs/tasks/phase-2-president.md) | Phase 2 tasks 2A–2D |

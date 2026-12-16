@@ -44,7 +44,16 @@ Items marked **(deferred)** are decided later, at the day shown; see `docs/decis
   and three by two on short landscape screens, without the one-line description or the tile's How to play link (How
   to play stays on the format screen and in the table menu). When the tiles outgrow the window (every game
   resumable on a small phone), the title screen scrolls inside itself; the page never scrolls.
-- A tile shows the game name, a one-line description and **Resume** when that game has a match in progress.
+- **Primary action** (V0.5.0, A-55), the one dominant button above the tiles. It never replaces a match in progress:
+  - a match in progress: **Continue** the most recently started or resumed one, naming the game, format and round;
+  - otherwise, after a completed match: **Play Again** with that match's game, format and player count;
+  - otherwise: **Play Now**, Crazy Eights Quick at once, with no setup screen.
+- A tile shows the game name, a short description, an approximate duration and **Resume** when that game has a match in
+  progress (**See results** when a finished match's results were not closed). Durations are simulation estimates for the
+  chosen AI speed and, for Sum Ten and Old Maid, the remembered player count; the setup screens show them per format.
+- **Guidance** (V0.5.0): short tips replace the turn prompt when they apply: Crazy Eights three, the other games two each,
+  most with an opening line about the goal. A tip disappears for good once the player does what it describes;
+  **Skip tips** ends them for that game. No scripted match, and no move is suggested or blocked.
 - Choosing a game opens **format selection**. **Quick** is the default for new players (Hearts Deluxe, Sum Ten and
   Old Maid: Standard); afterwards the **last selected format for that game** is preselected. Sum Ten and Old Maid
   also choose 3–6 players (default 4); the last player count per game is remembered.

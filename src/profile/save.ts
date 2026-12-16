@@ -17,6 +17,7 @@ import { DEFAULT_CONFIG, FORMATS as DYNAMIC_FORMATS, PLAYER_COUNTS, type Format 
 import { isValidSumTenState } from '../games/sum-ten/validate'
 import { readKey, writeKey } from '../platform/storage'
 import { isCharacterId, type CharacterId } from './characters'
+import { SKIPPED, TIPS, type Guides } from './guidance'
 
 export const SAVE_VERSION = 1
 export type GameId = 'crazy-eights' | 'president' | 'hearts' | 'hearts-deluxe' | 'sum-ten' | 'old-maid'
@@ -41,6 +42,12 @@ export const isDynamicGame = (game: GameId): game is 'sum-ten' | 'old-maid' => g
 export type Language = 'en' | 'th'
 export type Speed = 'normal' | 'fast'
 
+/** Everything needed to start the same match again. `playerCount` only for the 3–6 player games. */
+export interface MatchConfig { game: GameId; format: AnyFormat; playerCount?: PlayerCount }
+/** Where a match was started from (analytics). */
+export const START_SOURCES = ['play_now', 'home_again', 'setup', 'results'] as const
+export type StartSource = typeof START_SOURCES[number]
+
 export interface Settings { language: Language | null; music: boolean; sfx: boolean; speed: Speed }
 
 /** A match in progress with its game's state and opponent roster. Each game's state carries its own format. */
@@ -57,6 +64,8 @@ export interface SavedMatch<S extends { format: AnyFormat } = MatchState, O exte
   coinsDoubled: boolean
   /** Ad breaks already offered in this match (Day 11). */
   adBreaksUsed: number
+  /** Analytics bookkeeping since 0.5.0; absent in older matches. `acted`: the human has made a first play. */
+  track?: { source: StartSource; first: boolean; acted: boolean }
 }
 
 export interface SaveData {
@@ -69,6 +78,13 @@ export interface SaveData {
     lastFormat: Partial<Record<GameId, AnyFormat>>
     sumTenPlayers?: PlayerCount
     oldMaidPlayers?: PlayerCount
+    // Since 0.5.0; all optional, so older saves load unchanged.
+    /** Games by last start or resume, newest first. */
+    recent?: GameId[]
+    /** The last completed match's configuration (Play again on the title screen). */
+    lastCompleted?: MatchConfig
+    /** Guidance progress per game. */
+    guides?: Guides
   }
   /** Per game and format (Day 8). */
   records: Record<string, unknown>
@@ -120,6 +136,28 @@ export function isValidSavedMatch(value: unknown, game: GameId = 'crazy-eights')
   return (value.state as { format: unknown }).format === value.format
 }
 
+const isGameId = (value: unknown): value is GameId => GAME_IDS.includes(value as GameId)
+
+function readLastCompleted(value: unknown): MatchConfig | undefined {
+  if (!object(value) || !isGameId(value.game) || !GAME_FORMATS[value.game].includes(value.format as AnyFormat)) return undefined
+  const config = { game: value.game, format: value.format as AnyFormat }
+  if (!isDynamicGame(value.game)) return config
+  return PLAYER_COUNTS.includes(value.playerCount as PlayerCount) ? { ...config, playerCount: value.playerCount as PlayerCount } : undefined
+}
+
+function readGuides(value: unknown): Guides | undefined {
+  if (!object(value)) return undefined
+  const guides: Guides = {}
+  for (const game of GAME_IDS) {
+    const learned = value[game]
+    if (Array.isArray(learned)) guides[game] = [...TIPS[game], SKIPPED].filter(tip => learned.includes(tip))
+  }
+  return guides
+}
+
+const isTrack = (value: unknown) => object(value) && START_SOURCES.includes(value.source as StartSource) &&
+  typeof value.first === 'boolean' && typeof value.acted === 'boolean'
+
 function readProfile(value: unknown): SaveData['profile'] | null {
   if (!object(value) || !natural(value.xp) || !natural(value.level) || !natural(value.coins)) return null
   const settings = value.settings, equipped = value.equipped, lastFormat = value.lastFormat
@@ -130,12 +168,16 @@ function readProfile(value: unknown): SaveData['profile'] | null {
   // A remembered format must belong to its game; unknown game keys are ignored, as before.
   if (!object(lastFormat) || Object.entries(lastFormat).some(([game, format]) =>
     GAME_IDS.includes(game as GameId) ? !GAME_FORMATS[game as GameId].includes(format as AnyFormat) : typeof format !== 'string')) return null
-  const { sumTenPlayers, oldMaidPlayers, ...profile } = value
-  // Drop only an invalid remembered player count, so unrelated profile data and matches still load (review ST-1).
+  const { sumTenPlayers, oldMaidPlayers, recent, lastCompleted, guides, ...profile } = value
+  const completed = readLastCompleted(lastCompleted), readableGuides = readGuides(guides)
+  // Drop only an invalid optional value, so unrelated profile data and matches still load (review ST-1).
   return {
     ...profile,
     ...(PLAYER_COUNTS.includes(sumTenPlayers as PlayerCount) ? { sumTenPlayers } : {}),
     ...(PLAYER_COUNTS.includes(oldMaidPlayers as PlayerCount) ? { oldMaidPlayers } : {}),
+    ...(Array.isArray(recent) ? { recent: [...new Set(recent.filter(isGameId))] } : {}),
+    ...(completed ? { lastCompleted: completed } : {}),
+    ...(readableGuides ? { guides: readableGuides } : {}),
   } as SaveData['profile']
 }
 
@@ -159,7 +201,9 @@ export function parseSave(text: string | null): { save: SaveData; notice: LoadNo
     const match = raw.matches[game]
     try {
       if (isValidSavedMatch(match, game)) {
-        (matches as Record<GameId, unknown>)[game] = match
+        // Broken bookkeeping never costs the player a match.
+        const { track, ...rest } = match;
+        (matches as Record<GameId, unknown>)[game] = isTrack(track) ? match : rest
         continue
       }
     } catch (error) {

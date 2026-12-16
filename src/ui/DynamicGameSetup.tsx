@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { FORMATS, PLAYER_COUNTS, ROUNDS, type Config } from '../match/dynamic-config'
 import { number, t } from '../i18n/i18n'
+import { aboutMinutes } from '../profile/duration'
+import type { GameId, Speed } from '../profile/save'
 import { Segmented } from './Overlays'
 
-export function DynamicGameSetup({ name, initial, onStart, onBack, onHowTo }: {
-  name: string; initial: Config; onStart: (config: Config) => void; onBack: () => void; onHowTo: () => void
+export function DynamicGameSetup({ game, speed, name, initial, onStart, onBack, onHowTo }: {
+  game: GameId; speed: Speed; name: string; initial: Config; onStart: (config: Config) => void; onBack: () => void; onHowTo: () => void
 }) {
   const [config, setConfig] = useState(initial)
   return (
@@ -24,6 +26,7 @@ export function DynamicGameSetup({ name, initial, onStart, onBack, onHowTo }: {
             onClick={() => setConfig(current => ({ ...current, format }))}>
             <span className="format-name">{t(`format.${format}`)}</span>
             <span className="format-rounds">{t('format.rounds', { count: ROUNDS[format] })}</span>
+            <span className="format-minutes">{t('time.about', { minutes: aboutMinutes(game, format, speed, config.playerCount) })}</span>
           </button>
         ))}
       </div>

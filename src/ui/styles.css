@@ -94,9 +94,9 @@ h1, h2, p { margin: 0; }
   .title-screen { gap: 10px; }
   .game-tile p { margin: 2px 0 8px; font-size: 13px; }
 }
-/* A resumable match matters more than the decorative cards when the window is not tall. */
+/* The primary action and the games matter more than the decorative cards when the window is not tall. */
 @media (max-height: 960px) {
-  .title-screen:has(.resume) .title-cards { display: none; }
+  .title-cards { display: none; }
 }
 .tile-actions small { display: block; font-weight: 400; font-size: 13px; opacity: 0.85; }
 .settings { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
@@ -105,6 +105,28 @@ h1, h2, p { margin: 0; }
 .segmented { display: inline-flex; border-radius: 999px; background: rgba(0, 0, 0, 0.3); padding: 3px; }
 .app .segmented button { border: none; background: transparent; padding: 0.3em 0.9em; min-height: 36px; }
 .app .segmented button.selected { background: var(--ink); color: var(--felt-dark); font-weight: 650; }
+/* The one dominant action on the title screen. */
+.app button.hero { width: min(420px, 100%); min-height: 60px; padding: 0.5em 1.4em; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4); }
+.hero-label { font-size: clamp(20px, 3.4vh, 28px); font-weight: 800; line-height: 1.2; }
+.hero small { font-size: 14px; font-weight: 500; }
+.choose { color: var(--muted); font-size: 14px; margin-bottom: -0.4em; }
+.tile-time, .format-minutes { font-size: 13px; color: var(--accent); }
+.tile-time { margin-bottom: 8px; }
+/* Guidance in the prompt line. */
+.tip { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 8px; padding: 3px 4px 3px 10px; border-radius: 12px; background: rgba(242, 193, 78, 0.16); border: 1px solid rgba(242, 193, 78, 0.55); color: var(--ink); font-weight: 600; font-size: 14px; line-height: 1.25; text-align: center; }
+.tip-text { flex: 1 1 11em; }
+.app button.tip-skip { min-height: 36px; padding: 0 0.7em; font-size: 12px; background: transparent; border-color: transparent; text-decoration: underline; white-space: nowrap; }
+@media (orientation: landscape) and (max-height: 500px) {
+  /* One row: the tip, then the action buttons beside it, so the table keeps its height. */
+  .tip { flex-wrap: nowrap; padding: 0 2px 0 8px; font-size: 12px; line-height: 1.2; }
+  .tip-text { flex: 0 1 auto; }
+  .app button.tip-skip { min-height: 32px; padding: 0 0.5em; }
+  .prompt:has(.tip) { flex-wrap: nowrap; }
+  .prompt-actions { flex: none; }
+  .prompt-actions button { white-space: nowrap; }
+}
+.suit-hint { margin-bottom: 14px; }
+.results .modal-actions .primary { flex: 1 1 200px; }
 .version { color: var(--muted); font-size: 12px; opacity: 0.7; }
 
 .format-screen h1 { font-size: clamp(26px, 5vh, 40px); }
@@ -311,8 +333,10 @@ h1, h2, p { margin: 0; }
  */
 @media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
   .game-tile { padding: 8px 10px; }
-  .game-tile h2 { font-size: clamp(17px, 2.8vh, 22px); margin-bottom: 6px; }
-  .game-tile p, .tile-actions .link { display: none; }
+  .game-tile h2 { font-size: clamp(17px, 2.8vh, 22px); margin-bottom: 2px; }
+  .game-tile p { margin: 0 0 2px; font-size: 12px; line-height: 1.25; }
+  .tile-time { margin-bottom: 5px; font-size: 12px; }
+  .tile-actions .link, .choose { display: none; }
   .tile-actions { gap: 6px; }
   .tile-actions button { padding-left: 0.8em; padding-right: 0.8em; }
   .tile-actions small { font-size: 12px; }

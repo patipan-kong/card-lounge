@@ -9,7 +9,8 @@ import type { OldMaidMatch, Speed } from '../profile/save'
 import { Avatar, CardFace, characterName } from './CardView'
 import { DynamicSeats } from './DynamicSeats'
 import { HowToPlay, Modal } from './Overlays'
-import { Hand, TableMenu } from './TableParts'
+import { Hand, resultHeadline, TableMenu } from './TableParts'
+import { Prompt, type Tip } from './Tip'
 import { useMatch } from './useMatch'
 import './old-maid.css'
 
@@ -20,7 +21,7 @@ interface Props {
   externalPause: boolean
   onSpeed: (speed: Speed) => void
   onLanguage: (language: Language) => void
-  onChange: (match: OldMaidMatch, meaningful: boolean) => void
+  onChange: (match: OldMaidMatch, meaningful: boolean, action: Action | null) => void
   onLeave: () => void
   onPlayAgain: (config: Config) => void
   onFinish: () => void
@@ -73,6 +74,9 @@ export function OldMaidTable(props: Props) {
   const prompt = !playing ? '' : swapping ? t('om.swapPrompt') : needPair ? t(invalid ? 'om.invalid' : 'om.pairPrompt')
     : myDraw ? t('om.drawFrom', { name: name(myDraw.target) })
     : round.hands[0].length === 0 ? t('om.youSafe') : t('prompt.waiting', { name: name(round.turn) })
+  const tip: Tip | null = !playing || swapping || selected.length ? null
+    : needPair ? { id: 'pair', text: t('tip.om.pair') }
+      : myDraw ? { id: 'draw', text: t('tip.om.draw', { name: name(myDraw.target) }) } : null
 
   return (
     <div className="old-maid-table">
@@ -104,7 +108,7 @@ export function OldMaidTable(props: Props) {
         <div className={`om-human ${myTurn ? 'om-turn' : ''} ${round.target === 0 ? 'om-target' : ''}`}>
           <div className="om-human-head">
             <div className="om-name"><Avatar id="you" /><span>{name(0)} · {status(0)}{round.target === 0 ? ' · ' + t('om.target') : ''}</span></div>
-            <span aria-live="polite">{prompt}</span>
+            <span aria-live="polite"><Prompt game="old-maid" tip={tip}>{prompt}</Prompt></span>
           </div>
           <Hand cards={round.hands[0]} playable={new Set(needPair || swapping ? round.hands[0] : [])} selected={new Set(selected)}
             myTurn={needPair || swapping} blocked={paused} handRef={handRef} onCard={select} />
@@ -134,7 +138,8 @@ export function OldMaidTable(props: Props) {
         </Modal>
       )}
       {showResults && (
-        <Modal title={t('results.title')}>
+        <Modal title={t('results.title')} className="results">
+          <p className={`headline ${matchResult(state)[0] === 1 ? 'win' : ''}`}>{resultHeadline(matchResult(state))}</p>
           <p>{t('om.fewest')}</p>
           <ol className="om-scores">{matchResult(state).map((place, seat) => ({ place, seat }))
             .sort((a, b) => a.place - b.place).map(({ place, seat }) => (

@@ -105,19 +105,23 @@ export function TableMenu({ speed, language, onSpeed, onLanguage, onHowTo, onLea
   )
 }
 
+/** "You win!", "You share the win!" or "You placed 3rd", for any number of players. */
+export function resultHeadline(placements: readonly number[]): string {
+  const mine = placements[0]
+  if (mine === 1) return t(placements.filter(place => place === 1).length > 1 ? 'results.youShareWin' : 'results.youWin')
+  return t('results.youPlaced', { place: t(`results.place.${mine}` as 'results.place.1') })
+}
+
 /** Match results: placements (ties shared), totals and the game's winning rule. */
 export function Results({ opponents, scores, placements, note, paused, onPlayAgain, onMenu, formatScore = number }: {
   opponents: Opponents; scores: number[]; placements: number[]; note: string; paused: boolean
   onPlayAgain: () => void; onMenu: () => void; formatScore?: (score: number) => string
 }) {
   const mine = placements[0]
-  const sharedWin = mine === 1 && placements.filter(place => place === 1).length > 1
-  const headline = mine === 1 ? (sharedWin ? t('results.youShareWin') : t('results.youWin'))
-    : t('results.youPlaced', { place: t(`results.place.${mine}` as 'results.place.1') })
   const order = ([0, 1, 2, 3] as Seat[]).sort((a, b) => placements[a] - placements[b] || a - b)
   return (
     <Modal title={t('results.title')} className="results">
-      <p className={`headline ${mine === 1 ? 'win' : ''}`}>{headline}</p>
+      <p className={`headline ${mine === 1 ? 'win' : ''}`}>{resultHeadline(placements)}</p>
       <ol className="placements">
         {order.map(seat => {
           const tied = placements.filter(place => place === placements[seat]).length > 1

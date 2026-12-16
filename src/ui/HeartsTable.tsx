@@ -18,6 +18,7 @@ import { DeluxeScoring, HowToPlay, Modal } from './Overlays'
 import {
   animateFrom, flyBack, Hand, Opponent, reducedMotion, Results, seatAvatar, seatName, TableMenu, type Bubble, type Opponents,
 } from './TableParts'
+import { Prompt, type Tip } from './Tip'
 import { ANIMATION_MS, useMatch, type EventBatch } from './useMatch'
 
 interface HeartsTableProps {
@@ -27,7 +28,7 @@ interface HeartsTableProps {
   externalPause: boolean
   onSpeed: (speed: Speed) => void
   onLanguage: (language: Language) => void
-  onChange: (match: HeartsMatch, meaningful: boolean) => void
+  onChange: (match: HeartsMatch, meaningful: boolean, action: Action | null) => void
   onLeave: () => void
   onPlayAgain: (format: Format) => void
   onFinish: () => void
@@ -121,6 +122,9 @@ export function HeartsTable(props: HeartsTableProps) {
     if (myTurn && selected.length) prompt = `${prompt} ${t('he.prompt.confirm')}`
   }
   const aiActing = (view.phase === 'passing' || view.phase === 'playing') && !myTurn
+  // Guidance gives way to the prompt once a card is selected.
+  const tip: Tip | null = !myTurn || selected.length ? null
+    : passing ? { id: 'pass', text: t(deluxe ? 'tip.hd.pass' : 'tip.he.pass') } : { id: 'trick', text: t(deluxe ? 'tip.hd.trick' : 'tip.he.trick') }
   const result = matchResult(state)
   const hand = sortHand(view.hand)
   const shownSelection = new Set(view.myChoice ?? selected)
@@ -156,7 +160,7 @@ export function HeartsTable(props: HeartsTableProps) {
 
       <div className="me">
         <div className={`prompt ${myTurn ? 'mine' : ''}`}>
-          <span className="prompt-text">{prompt}{aiActing && !hurrying ? <small> {touchInput() ? t('prompt.tapToSpeed') : t('prompt.clickToSpeed')}</small> : null}</span>
+          <span className="prompt-text"><Prompt game={state.game} tip={tip}>{prompt}{aiActing && !hurrying ? <small> {touchInput() ? t('prompt.tapToSpeed') : t('prompt.clickToSpeed')}</small> : null}</Prompt></span>
           {myTurn && (
             <span className="prompt-actions">
               {passing ? (

@@ -15,7 +15,8 @@ export interface EventBatch<E = CrazyEightsEvent> { id: number; events: E[] }
 export function useMatch<M, A, E>(initial: M, driver: Driver<M, A, E>, options: {
   speed: Speed
   paused: boolean
-  onChange: (match: M, meaningful: boolean) => void
+  /** `action` is the human's own action, or null for AI and automatic steps. */
+  onChange: (match: M, meaningful: boolean, action: A | null) => void
 }) {
   const [match, setMatch] = useState(initial)
   const [batch, setBatch] = useState<EventBatch<E>>({ id: 0, events: [] })
@@ -23,17 +24,18 @@ export function useMatch<M, A, E>(initial: M, driver: Driver<M, A, E>, options: 
   const onChange = useRef(options.onChange)
   onChange.current = options.onChange
 
-  const apply = useCallback((step: Step<M, E>) => {
+  const apply = useCallback((step: Step<M, E>, action: A | null) => {
     setMatch(step.match)
     setBatch(previous => ({ id: previous.id + 1, events: step.events }))
-    onChange.current(step.match, step.meaningful)
+    onChange.current(step.match, step.meaningful, action)
   }, [])
 
   // A host or visibility event can arrive before the render that cancels a scheduled turn.
   const isPaused = useCallback(() => options.paused || currentPlatformState().paused || globalThis.document?.hidden, [options.paused])
-  const act = useCallback((action: A) => {
+  /** `automatic`: the game acts for the human (President's forced pass), so it is not reported as their action. */
+  const act = useCallback((action: A, automatic = false) => {
     if (isPaused()) return false
-    apply(driver.humanAction(match, action))
+    apply(driver.humanAction(match, action), automatic ? null : action)
     return true
   }, [apply, isPaused, match, driver])
 
@@ -44,7 +46,7 @@ export function useMatch<M, A, E>(initial: M, driver: Driver<M, A, E>, options: 
   useEffect(() => {
     if (!aiTurn || options.paused) return
     const timer = setTimeout(() => {
-      if (!isPaused()) apply(driver.aiStep(match))
+      if (!isPaused()) apply(driver.aiStep(match), null)
     }, hurry ? HURRY_MS : AI_DELAY_MS[options.speed] * (1 + (driver.extraDelay?.(match) ?? 0)))
     return () => clearTimeout(timer)
   }, [match, aiTurn, options.paused, options.speed, hurry, apply, isPaused, driver])

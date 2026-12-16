@@ -8,6 +8,10 @@ type Callback<T> = (value: T) => void
 /** The parts of the Bridge API the game uses, typed structurally so tests can supply a fake. */
 export interface BridgeLike {
   initialize(): Promise<void>
+  /** Labels the Bridge's own error reports and events with the build. Set before `initialize`. */
+  gameVersion?: string | null
+  /** Custom game events. Absent in older SDKs. */
+  analytics?: { send(name: string, data?: Record<string, string | number | boolean>): void }
   setGameLoadingProgress?(percent: number): void
   EVENT_NAME: { AUDIO_STATE_CHANGED: string; PAUSE_STATE_CHANGED: string }
   platform: {
@@ -31,6 +35,8 @@ export interface BridgeLike {
 export const MOCK_PLATFORM = 'mock'
 const initTimeoutMs = 15_000
 
+declare const __APP_VERSION__: string
+
 let bridge: BridgeLike | null = null
 export const activeBridge = () => bridge
 /** True on a real host (Playgama, its Sandbox, the QA Tool). */
@@ -41,6 +47,7 @@ export async function initBridge(candidate: BridgeLike | undefined = (globalThis
   timeoutMs = initTimeoutMs): Promise<BridgeLike | null> {
   if (!candidate) return null
   let timer: ReturnType<typeof setTimeout> | undefined
+  try { candidate.gameVersion = __APP_VERSION__ } catch { /* a label only */ }
   try {
     await Promise.race([candidate.initialize(), new Promise((_, reject) => { timer = setTimeout(() => reject(Error('timeout')), timeoutMs) })])
   } catch (error) {
@@ -60,6 +67,11 @@ export async function initBridge(candidate: BridgeLike | undefined = (globalThis
 /** Reports loading progress (0–100) to the Bridge loading screen. */
 export function reportLoadingProgress(percent: number) {
   try { bridge?.setGameLoadingProgress?.(percent) } catch { /* optional */ }
+}
+
+/** Sends one custom event on a real host. Analytics must never interrupt the game, so every failure is ignored. */
+export function sendAnalytics(name: string, data: Record<string, string | number | boolean>) {
+  try { if (hosted()) bridge?.analytics?.send(name, data) } catch { /* optional */ }
 }
 
 let gameReadySent = false

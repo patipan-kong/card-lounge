@@ -8,7 +8,8 @@ import type { Speed, SumTenMatch } from '../profile/save'
 import { Avatar, CardBack, CardFace, characterName } from './CardView'
 import { DynamicSeats } from './DynamicSeats'
 import { HowToPlay, Modal } from './Overlays'
-import { Hand, TableMenu } from './TableParts'
+import { Hand, resultHeadline, TableMenu } from './TableParts'
+import { Prompt, type Tip } from './Tip'
 import { useMatch } from './useMatch'
 import './sum-ten.css'
 
@@ -19,7 +20,7 @@ interface Props {
   externalPause: boolean
   onSpeed: (speed: Speed) => void
   onLanguage: (language: Language) => void
-  onChange: (match: SumTenMatch, meaningful: boolean) => void
+  onChange: (match: SumTenMatch, meaningful: boolean, action: Action | null) => void
   onLeave: () => void
   onPlayAgain: (config: Config) => void
   onFinish: () => void
@@ -62,6 +63,9 @@ export function SumTenTable(props: Props) {
   const prompt = myTurn
     ? t(canDiscard ? action('knock') ? 'st.canKnock' : 'st.chooseDiscard' : 'st.chooseDraw')
     : phase === 'playing' ? t('prompt.waiting', { name: name(round.turn) }) : ''
+  const tip: Tip | null = phase !== 'playing' || selected || action('knock') ? null
+    : !myTurn ? { id: 'goal', text: t('tip.st.goal') }
+      : canDiscard ? { id: 'discard', text: t('tip.st.discard') } : { id: 'draw', text: t('tip.st.draw') }
 
   return (
     <div className={`sum-ten-table ${myTurn ? 'my-turn' : ''}`}>
@@ -99,7 +103,7 @@ export function SumTenTable(props: Props) {
         <div className="st-human-head">
           <div className="st-seat-name"><Avatar id="you" /><span>{name(0)}</span>
             <span className="points">{t('table.points', { points: number(scores[0]) })}</span></div>
-          <span aria-live="polite">{prompt}</span>
+          <span aria-live="polite"><Prompt game="sum-ten" tip={tip}>{prompt}</Prompt></span>
         </div>
         <Hand cards={view.hand} playable={playable} selected={new Set(selected ? [selected] : [])}
           myTurn={canDiscard} blocked={paused} handRef={handRef}
@@ -131,7 +135,8 @@ export function SumTenTable(props: Props) {
         </Modal>
       )}
       {result && (
-        <Modal title={t('results.title')}>
+        <Modal title={t('results.title')} className="results">
+          <p className={`headline ${result.placements[0] === 1 ? 'win' : ''}`}>{resultHeadline(result.placements)}</p>
           <p>{t('st.mostWins')}</p>
           <ol className="st-score-list">{scores.map((_, seat) => seat).sort((a, b) => result.placements[a] - result.placements[b]).map(seat => (
             <li key={seat}>

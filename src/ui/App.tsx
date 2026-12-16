@@ -12,13 +12,17 @@ import { DEFAULT_CONFIG, ROUNDS as DYNAMIC_ROUNDS, type PlayerCount } from '../m
 import { newOldMaidMatch } from '../match/old-maid'
 import { newSumTenMatch } from '../match/sum-ten'
 import { newSavedMatch } from '../match/session'
+import { aboutMinutes, minutesRange } from '../profile/duration'
+import type { HumanAction } from '../profile/guidance'
+import { configOf, homeAction, inProgress, isNewPlayer, matchData, recordStep, startMatch as startInSave, touched, withMatch, type JourneyEvent } from '../profile/journey'
 import { reportGameReady, usePageHidden, usePlatformState } from '../platform/bridge'
 import { useStorageFailure } from '../platform/storage'
 import {
   DEFAULT_FORMAT, flushSave, GAME_FORMATS, GAME_IDS, getSave, isDynamicGame, updateSave,
-  type AnyFormat, type AnyMatch, type GameId, type HeartsMatch, type LoadNotice, type OldMaidMatch, type PresidentMatch,
-  type SavedMatch, type SaveData, type Speed, type SumTenMatch,
+  type AnyFormat, type AnyMatch, type GameId, type HeartsMatch, type LoadNotice, type MatchConfig, type OldMaidMatch, type PresidentMatch,
+  type SavedMatch, type SaveData, type Speed, type StartSource, type SumTenMatch,
 } from '../profile/save'
+import { forgetStart, markReady, track } from './analytics'
 import { CardFace } from './CardView'
 import { Confirm, GAME_NAME, HowToPlay, Modal, Segmented } from './Overlays'
 import { HeartsTable } from './HeartsTable'
@@ -56,14 +60,16 @@ function resumeDetail(game: GameId, match: AnyMatch): string {
   return total === null ? t('title.resumeDetailClassic', { format, hand: number }) : t('title.resumeDetailHand', { format, hand: number, total })
 }
 
-const withMatch = (save: SaveData, game: GameId, match: AnyMatch | undefined): SaveData => {
-  const matches: Record<string, AnyMatch | undefined> = { ...save.matches }
-  if (match) matches[game] = match
-  else delete matches[game]
-  return { ...save, matches: matches as SaveData['matches'] }
+/** "Old Maid · Standard · 5 players · about 9 min" */
+function configDetail({ game, format, playerCount }: MatchConfig, speed: Speed): string {
+  return [t(GAME_NAME[game]), t(`format.${format}`), ...(playerCount ? [t('setup.playerCount', { count: playerCount })] : []),
+    t('time.about', { minutes: aboutMinutes(game, format, speed, playerCount) })].join(' · ')
 }
 
-const inProgress = (match: AnyMatch | undefined) => !!match && match.state.phase !== 'matchOver'
+function durationLabel(game: GameId, speed: Speed, playerCount?: PlayerCount): string {
+  const [from, to] = minutesRange(game, speed, playerCount)
+  return from === to ? t('time.about', { minutes: from }) : t('time.range', { from, to })
+}
 
 export function App({ initialLanguage, notice: initialNotice }: { initialLanguage: Language; notice: LoadNotice }) {
   const [language, setLanguageState] = useState(initialLanguage)
@@ -74,7 +80,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   const [tableKey, setTableKey] = useState(0)
   const [notice, setNotice] = useState<LoadNotice>(initialNotice)
   const [howTo, setHowTo] = useState<GameId | null>(null)
-  const [confirmStart, setConfirmStart] = useState<{ format: AnyFormat; playerCount?: PlayerCount } | null>(null)
+  const [confirmStart, setConfirmStart] = useState<MatchConfig | null>(null)
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const platform = usePlatformState()
   const hidden = usePageHidden()
@@ -82,7 +88,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   const save = getSave()
   const settings = save.profile.settings
 
-  useEffect(() => { reportGameReady() }, [])
+  useEffect(() => { reportGameReady(); markReady() }, [])
 
   // Meaningful moments to write storage: the page being hidden or closed, and a platform pause.
   useEffect(() => {
@@ -100,42 +106,82 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   const changeLanguage = (next: Language) => { setLanguageState(next); changeSettings({ language: next }) }
   const changeSpeed = (speed: Speed) => changeSettings({ speed })
 
-  const startMatch = (format: AnyFormat, playerCount: PlayerCount = DEFAULT_CONFIG.playerCount) => {
-    const seed = randomSeed()
-    const match: AnyMatch = isHearts(game) ? newHeartsMatch(format as HeartsFormat, seed, game).match
-      : game === 'old-maid' ? newOldMaidMatch({ format: dynamicFormat(format), playerCount }, seed)
-      : game === 'sum-ten' ? newSumTenMatch({ format: dynamicFormat(format), playerCount }, seed)
-      : game === 'president' ? newPresidentMatch(format as Format, seed).match : newSavedMatch(format as Format, seed).match
-    // Confirming a new match over one in progress abandons it (A-29); Records arrive on Day 8.
-    updateSave(s => withMatch({ ...s, profile: { ...s.profile, lastFormat: { ...s.profile.lastFormat, [game]: match.format },
-      ...(game === 'sum-ten' ? { sumTenPlayers: playerCount } : game === 'old-maid' ? { oldMaidPlayers: playerCount } : {}) } }, game, match), true)
-    setConfirmStart(null)
+  /** Applies a pure step over the save, then reports what it stood for. */
+  const commit = (step: (save: SaveData) => { save: SaveData; events: JourneyEvent[] }, meaningful: boolean) => {
+    const { save: next, events } = step(getSave())
+    updateSave(() => next, meaningful)
+    track(...events)
+  }
+  const recordMatch = (id: GameId, match: AnyMatch, meaningful: boolean, action: HumanAction | null) =>
+    commit(s => recordStep(s, id, match, action), meaningful)
+
+  const openTable = (match: AnyMatch) => {
+    setGame(match.state.game)
     setTableMatch(match)
     setTableKey(key => key + 1)
     setScreen('table')
   }
 
-  const requestStart = (format: AnyFormat, playerCount?: PlayerCount) => {
-    if (inProgress(getSave().matches[game])) setConfirmStart({ format, playerCount })
-    else startMatch(format, playerCount)
+  const startMatch = ({ game: id, format, playerCount = DEFAULT_CONFIG.playerCount }: MatchConfig, source: StartSource) => {
+    const seed = randomSeed()
+    const match: AnyMatch = isHearts(id) ? newHeartsMatch(format as HeartsFormat, seed, id).match
+      : id === 'old-maid' ? newOldMaidMatch({ format: dynamicFormat(format), playerCount }, seed)
+      : id === 'sum-ten' ? newSumTenMatch({ format: dynamicFormat(format), playerCount }, seed)
+      : id === 'president' ? newPresidentMatch(format as Format, seed).match : newSavedMatch(format as Format, seed).match
+    // Confirming a new match over one in progress abandons it (A-29).
+    commit(s => startInSave(s, match, source), true)
+    setConfirmStart(null)
+    openTable(match)
   }
 
-  const chooseGame = (next: GameId) => { setGame(next); setScreen('format') }
-  const resume = (next: GameId) => {
+  const requestStart = (config: MatchConfig) => {
+    if (inProgress(getSave().matches[config.game])) setConfirmStart(config)
+    else startMatch(config, 'setup')
+  }
+
+  const chooseGame = (next: GameId) => {
+    track(['game_selected', { game: next, has_saved: inProgress(getSave().matches[next]) }])
+    setGame(next)
+    setScreen('format')
+  }
+  const resume = (next: GameId, source: 'play_now' | 'tile') => {
     const saved = getSave().matches[next]
     if (!saved) return
-    setGame(next)
-    setTableMatch(saved)
-    setTableKey(key => key + 1)
-    setScreen('table')
+    forgetStart()
+    if (inProgress(saved)) track(['match_resumed', { ...matchData(getSave(), configOf(saved)), source, round: saved.state.round.number }])
+    updateSave(s => touched(s, next), true)
+    openTable(saved)
   }
 
-  const leaveTable = () => { flushSave(); setScreen('title') }
-  const finishMatch = () => { updateSave(s => withMatch(s, game, undefined), true); setScreen('title') }
+  const home = homeAction(save)
+  const playHome = () => {
+    const current = homeAction(getSave())
+    track(['play_now_clicked', { ...matchData(getSave(), current.config), mode: current.mode, new_player: isNewPlayer(getSave()) }])
+    if (current.mode === 'continue') resume(current.config.game, 'play_now')
+    else startMatch(current.config, current.mode === 'new' ? 'play_now' : 'home_again')
+  }
+  const playAgain = (config: MatchConfig) => {
+    track(['play_again_clicked', matchData(getSave(), config)])
+    startMatch(config, 'results')
+  }
+
+  const leaveTable = () => {
+    const match = getSave().matches[game]
+    if (inProgress(match)) track(['match_left', { ...matchData(getSave(), configOf(match)), round: match.state.round.number }])
+    forgetStart()
+    flushSave()
+    setScreen('title')
+  }
+  const finishMatch = () => {
+    // A match finished in an older version has no `lastCompleted` yet; Play Again still needs its configuration.
+    const match = getSave().matches[game]
+    updateSave(s => withMatch(match ? { ...s, profile: { ...s.profile, lastCompleted: configOf(match) } } : s, game, undefined), true)
+    setScreen('title')
+  }
 
   const tableProps = {
     speed: settings.speed, language, externalPause: platform.paused || hidden,
-    onSpeed: changeSpeed, onLanguage: changeLanguage, onLeave: leaveTable, onPlayAgain: startMatch, onFinish: finishMatch,
+    onSpeed: changeSpeed, onLanguage: changeLanguage, onLeave: leaveTable, onPlayAgain: (format: AnyFormat) => playAgain({ game, format }), onFinish: finishMatch,
   }
 
   let content
@@ -143,26 +189,26 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
     const tableGame = tableMatch.state.game
     content = tableGame === 'hearts' || tableGame === 'hearts-deluxe'
       ? <HeartsTable key={tableKey} initial={tableMatch as HeartsMatch} {...tableProps}
-        onChange={(match, meaningful) => updateSave(s => withMatch(s, tableGame, match), meaningful)} />
+        onChange={(match, meaningful, action) => recordMatch(tableGame, match, meaningful, action)} />
       : tableGame === 'old-maid'
       ? <OldMaidTable key={tableKey} initial={tableMatch as OldMaidMatch} {...tableProps}
-        onPlayAgain={config => startMatch(config.format, config.playerCount)}
-        onChange={(match, meaningful) => updateSave(s => withMatch(s, 'old-maid', match), meaningful)} />
+        onPlayAgain={config => playAgain({ game: 'old-maid', ...config })}
+        onChange={(match, meaningful, action) => recordMatch('old-maid', match, meaningful, action)} />
       : tableGame === 'sum-ten'
       ? <SumTenTable key={tableKey} initial={tableMatch as SumTenMatch} {...tableProps}
-        onPlayAgain={config => startMatch(config.format, config.playerCount)}
-        onChange={(match, meaningful) => updateSave(s => withMatch(s, 'sum-ten', match), meaningful)} />
+        onPlayAgain={config => playAgain({ game: 'sum-ten', ...config })}
+        onChange={(match, meaningful, action) => recordMatch('sum-ten', match, meaningful, action)} />
       : tableMatch.state.game === 'president'
       ? <PresidentTable key={tableKey} initial={tableMatch as PresidentMatch} {...tableProps}
-        onChange={(match, meaningful) => updateSave(s => withMatch(s, 'president', match), meaningful)} />
+        onChange={(match, meaningful, action) => recordMatch('president', match, meaningful, action)} />
       : <Table key={tableKey} initial={tableMatch as SavedMatch} {...tableProps}
-        onChange={(match, meaningful) => updateSave(s => withMatch(s, 'crazy-eights', match), meaningful)} />
+        onChange={(match, meaningful, action) => recordMatch('crazy-eights', match, meaningful, action)} />
   } else if (screen === 'format') {
     content = isDynamicGame(game)
-      ? <DynamicGameSetup name={t(GAME_NAME[game])} initial={{ format: dynamicFormat(save.profile.lastFormat[game]),
+      ? <DynamicGameSetup game={game} speed={settings.speed} name={t(GAME_NAME[game])} initial={{ format: dynamicFormat(save.profile.lastFormat[game]),
         playerCount: (game === 'sum-ten' ? save.profile.sumTenPlayers : save.profile.oldMaidPlayers) ?? DEFAULT_CONFIG.playerCount }}
-        onStart={config => requestStart(config.format, config.playerCount)} onBack={() => setScreen('title')} onHowTo={() => setHowTo(game)} />
-      : <FormatSelect game={game} initial={save.profile.lastFormat[game] ?? DEFAULT_FORMAT[game]} onStart={requestStart}
+        onStart={config => requestStart({ game, ...config })} onBack={() => setScreen('title')} onHowTo={() => setHowTo(game)} />
+      : <FormatSelect game={game} speed={settings.speed} initial={save.profile.lastFormat[game] ?? DEFAULT_FORMAT[game]} onStart={format => requestStart({ game, format })}
       onBack={() => setScreen('title')} onHowTo={() => setHowTo(game)} />
   } else {
     content = (
@@ -172,6 +218,11 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
         </div>
         <h1>{t('app.title')}</h1>
         <p className="subtitle">{t('app.subtitle')}</p>
+        <button type="button" className="primary hero" data-mode={home.mode} onClick={playHome}>
+          <span className="hero-label">{t(`home.${home.mode}`)}</span>
+          <small>{home.mode === 'continue' ? `${t(GAME_NAME[home.config.game])} · ${resumeDetail(home.config.game, home.match)}` : configDetail(home.config, settings.speed)}</small>
+        </button>
+        <p className="choose">{t('home.choose')}</p>
         <div className="game-tiles">
           {GAME_IDS.map(id => {
             const saved = save.matches[id]
@@ -179,14 +230,15 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
               <section key={id} className="game-tile" data-game={id}>
                 <h2>{t(GAME_NAME[id])}</h2>
                 <p>{t(TAGLINE[id])}</p>
+                <span className="tile-time">{durationLabel(id, settings.speed, id === 'sum-ten' ? save.profile.sumTenPlayers : id === 'old-maid' ? save.profile.oldMaidPlayers : undefined)}</span>
                 <div className="tile-actions">
                   {saved && (
-                    <button type="button" className="primary resume" onClick={() => resume(id)}>
-                      {t('title.resume')}
+                    <button type="button" className="resume" onClick={() => resume(id, 'tile')}>
+                      {t(inProgress(saved) ? 'title.resume' : 'summary.results')}
                       <small>{resumeDetail(id, saved)}</small>
                     </button>
                   )}
-                  <button type="button" className={saved ? '' : 'primary'} onClick={() => chooseGame(id)}>{t('title.newMatch')}</button>
+                  <button type="button" onClick={() => chooseGame(id)}>{t('title.newMatch')}</button>
                   <button type="button" className="link" onClick={() => setHowTo(id)}>{t('howto.title')}</button>
                 </div>
               </section>
@@ -212,7 +264,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
         {howTo && <HowToPlay game={howTo} onClose={() => setHowTo(null)} />}
         {confirmStart && (
           <Confirm title={t('confirm.abandon.title')} body={t(ABANDON_BODY[game])} ok={t('confirm.abandon.ok')}
-            onOk={() => startMatch(confirmStart.format, confirmStart.playerCount)} onCancel={() => setConfirmStart(null)} />
+            onOk={() => startMatch(confirmStart, 'setup')} onCancel={() => setConfirmStart(null)} />
         )}
         {notice !== 'none' && (
           <Modal title={t('app.title')} onClose={() => setNotice('none')}>
@@ -225,8 +277,8 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   )
 }
 
-function FormatSelect({ game, initial, onStart, onBack, onHowTo }: {
-  game: GameId; initial: AnyFormat; onStart: (format: AnyFormat) => void; onBack: () => void; onHowTo: () => void
+function FormatSelect({ game, speed, initial, onStart, onBack, onHowTo }: {
+  game: GameId; speed: Speed; initial: AnyFormat; onStart: (format: AnyFormat) => void; onBack: () => void; onHowTo: () => void
 }) {
   const formats = GAME_FORMATS[game]
   const [format, setFormat] = useState<AnyFormat>(formats.includes(initial) ? initial : DEFAULT_FORMAT[game])
@@ -240,6 +292,7 @@ function FormatSelect({ game, initial, onStart, onBack, onHowTo }: {
             className={`format ${option === format ? 'selected' : ''}`} onClick={() => setFormat(option)}>
             <span className="format-name">{t(`format.${option}`)}</span>
             <span className="format-rounds">{formatLength(game, option)}</span>
+            <span className="format-minutes">{t('time.about', { minutes: aboutMinutes(game, option, speed) })}</span>
           </button>
         ))}
       </div>

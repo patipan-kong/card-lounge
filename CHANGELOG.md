@@ -2,6 +2,24 @@
 
 Versions follow decision A-46. Nothing here has been uploaded to Playgama.
 
+## 0.5.0 (16 December 2026): conversion and engagement (release candidate)
+
+Branch `feature/v0.5.0-conversion-engagement`, from `main` (`3d89296`). Not merged, tagged or uploaded; waiting for the
+independent review and the owner's playtest (A-54). No gameplay change: `src/games`, `src/core` and `src/match` are
+identical to V0.4.0.
+
+- **Play Now:** one click on the title screen starts Crazy Eights Quick for a first-time player. With a match in
+  progress the same button is **Continue** (most recently played match); otherwise **Play Again** repeats the last
+  completed match's game, format and player count. It never replaces a match in progress.
+- **Lobby:** one dominant action, shorter game descriptions that separate Hearts from Hearts Deluxe, and approximate
+  durations on the tiles and per format, following AI speed and player count. A finished match whose results were not
+  closed shows **See results** on its tile instead of Resume.
+- **Guidance while playing:** short tips in the prompt line for all six games, learned by doing, skippable per game and
+  remembered. They never block an action.
+- **Results:** a wider Play Again; Sum Ten and Old Maid now say "You win!" or "You placed 5th" like the other games.
+- **Analytics:** 13 custom events through the Bridge (`docs/analytics.md`). The build version is given to the Bridge.
+- **Save:** four optional additions; the save version is unchanged and V0.4.0 saves load unchanged.
+
 ## 0.4.0 (10 December 2026): six games integrated
 
 Branch `integration/six-games-v0.4.0`: `main` (`d789d4f`) with `feature/old-maid` (`519dfeb`) merged once, then

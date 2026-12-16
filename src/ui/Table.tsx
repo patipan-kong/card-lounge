@@ -7,11 +7,13 @@ import { ROUNDS, type Action, type Format, type GameEvent } from '../games/crazy
 import { number, suitName, t, type Language } from '../i18n/i18n'
 import type { Seat } from '../match/result'
 import { touchInput } from '../platform/bridge'
-import type { SavedMatch, Speed } from '../profile/save'
+import { getSave, type SavedMatch, type Speed } from '../profile/save'
+import { tipActive } from '../profile/guidance'
 import { crazyEightsDriver } from '../match/session'
 import { Avatar, CardBack, CardFace, isRed, SUIT_SYMBOL } from './CardView'
 import { HowToPlay, Modal, SuitPicker } from './Overlays'
 import { animateFrom, flyBack, Hand, seatName as sharedSeatName, Opponent, reducedMotion, Results, seatAvatar, TableMenu, type Bubble } from './TableParts'
+import { Prompt, type Tip } from './Tip'
 import { ANIMATION_MS, useMatch, type EventBatch } from './useMatch'
 
 interface TableProps {
@@ -21,7 +23,7 @@ interface TableProps {
   externalPause: boolean
   onSpeed: (speed: Speed) => void
   onLanguage: (language: Language) => void
-  onChange: (match: SavedMatch, meaningful: boolean) => void
+  onChange: (match: SavedMatch, meaningful: boolean, action: Action | null) => void
   onLeave: () => void
   onPlayAgain: (format: Format) => void
   onFinish: () => void
@@ -90,6 +92,16 @@ export function Table(props: TableProps) {
   else if (view.chosenSuit) prompt = t('prompt.yourTurnSuit', { suit: suitName(view.chosenSuit) })
   else prompt = t('prompt.yourTurn')
 
+  // Guidance: one tip at a time, for what the player can do now.
+  const guides = getSave().profile.guides
+  const canMatch = [...playable].some(card => rankOf(card) !== '8'), canWild = [...playable].some(card => rankOf(card) === '8')
+  let tip: Tip | null = null
+  if (state.phase === 'playing' && !myTurn) tip = { id: 'goal', text: t('tip.ce.goal') }
+  else if (canDraw) tip = { id: 'draw', text: t('tip.ce.draw') }
+  else if (myTurn && !view.drawn && canMatch && tipActive(guides, 'crazy-eights', 'match')) {
+    tip = { id: 'match', text: view.chosenSuit ? t('tip.ce.matchSuit', { suit: suitName(view.chosenSuit) }) : t('tip.ce.match') }
+  } else if (myTurn && !view.drawn && canWild) tip = { id: 'wild', text: t('tip.ce.wild') }
+
   const hand = sortHand(view.hand)
   const result = matchResult(state)
 
@@ -125,7 +137,7 @@ export function Table(props: TableProps) {
 
       <div className="me">
         <div className={`prompt ${myTurn ? 'mine' : ''}`} aria-live="polite">
-          <span className="prompt-text">{prompt}{!myTurn && state.phase === 'playing' && !hurrying ? <small> {touchInput() ? t('prompt.tapToSpeed') : t('prompt.clickToSpeed')}</small> : null}</span>
+          <span className="prompt-text"><Prompt game="crazy-eights" tip={tip}>{prompt}{!myTurn && state.phase === 'playing' && !hurrying ? <small> {touchInput() ? t('prompt.tapToSpeed') : t('prompt.clickToSpeed')}</small> : null}</Prompt></span>
           {myTurn && view.drawn && (
             <span className="prompt-actions">
               <button type="button" className="primary" disabled={paused || !!pendingEight} onClick={playDrawn}>{t('action.play')}</button>
@@ -145,7 +157,7 @@ export function Table(props: TableProps) {
       </div>
 
       {pendingEight && (
-        <SuitPicker suggested={suggestSuit(view.hand.filter(card => card !== pendingEight), suitOf(pendingEight))}
+        <SuitPicker hint={tipActive(guides, 'crazy-eights', 'wild')} suggested={suggestSuit(view.hand.filter(card => card !== pendingEight), suitOf(pendingEight))}
           onCancel={() => setPendingEight(null)}
           onPick={suit => { if (act({ type: 'play', seat: 0, card: pendingEight, suit })) setPendingEight(null) }} />
       )}

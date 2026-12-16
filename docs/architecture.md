@@ -199,6 +199,12 @@ interface SavedMatch {
 }
 ```
 
+**V0.5.0 additions**, all optional, so the version stays 1 and older saves load unchanged. A broken value is dropped alone:
+- `profile.recent`: games by last start or resume, newest first (Continue);
+- `profile.lastCompleted`: `{ game, format, playerCount? }` (Play Again);
+- `profile.guides`: learned tips per game, with `'skipped'` when dismissed; an empty list means started;
+- `SavedMatch.track`: `{ source, first, acted }`, analytics bookkeeping; absent in matches from before 0.5.0.
+
 **Reward idempotency.** A grant and the flag that records it are written together:
 - When a round completes, the controller grants round XP for rounds `roundsRewarded + 1 …` up to the completed
   count and updates `roundsRewarded` in the same write. Leaving the match keeps that XP.
@@ -228,6 +234,19 @@ Other rules:
 - Size estimate: under 20 KB with six matches in progress (about 7 KB measured in the V0.4.0 fixture).
 - Progression and Records fields arrive on Day 8; Phase 1 writes `version`, `settings`, `lastFormat` and `matches`
   and defaults the rest, so no migration is needed later.
+
+## Conversion, guidance and analytics (V0.5.0)
+
+- `profile/journey.ts` (pure): the title screen's primary action (`homeAction`), starting a match (`startMatch`) and
+  recording each step (`recordStep`). The last two return the next save and the analytics events that the change stands
+  for. An event belongs to a transition between two states, so a reload cannot repeat it. Engines, AI and `match/` are
+  not involved.
+- `useMatch` passes the human's own action to `onChange`, and null for AI steps and President's automatic pass.
+- `profile/guidance.ts` (pure): tip ids per game and which action teaches each. `ui/Tip.tsx` shows a tip in the prompt
+  line; each table chooses the tip for its current state.
+- `profile/duration.ts`: the duration table behind the labels.
+- `ui/analytics.ts` adds in-memory session counts and times, then calls `sendAnalytics` in `platform/bridge.ts`, which
+  sends only on a real host and ignores every failure. Events and metrics: `docs/analytics.md`.
 
 ## Localisation
 
