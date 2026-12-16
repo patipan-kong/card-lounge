@@ -14,7 +14,7 @@ import { newSumTenMatch } from '../match/sum-ten'
 import { newSavedMatch } from '../match/session'
 import { aboutMinutes, minutesRange } from '../profile/duration'
 import type { HumanAction } from '../profile/guidance'
-import { configOf, homeAction, inProgress, isNewPlayer, matchData, recordStep, startMatch as startInSave, touched, withMatch, type JourneyEvent } from '../profile/journey'
+import { configOf, dismissResult, homeAction, inProgress, isNewPlayer, matchData, recordStep, startMatch as startInSave, touched } from '../profile/journey'
 import { reportGameReady, usePageHidden, usePlatformState } from '../platform/bridge'
 import { useStorageFailure } from '../platform/storage'
 import {
@@ -22,7 +22,7 @@ import {
   type AnyFormat, type AnyMatch, type GameId, type HeartsMatch, type LoadNotice, type MatchConfig, type OldMaidMatch, type PresidentMatch,
   type SavedMatch, type SaveData, type Speed, type StartSource, type SumTenMatch,
 } from '../profile/save'
-import { forgetStart, markReady, track } from './analytics'
+import { commit, forgetStart, markReady, track } from './analytics'
 import { CardFace } from './CardView'
 import { Confirm, GAME_NAME, HowToPlay, Modal, Segmented } from './Overlays'
 import { HeartsTable } from './HeartsTable'
@@ -106,12 +106,6 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   const changeLanguage = (next: Language) => { setLanguageState(next); changeSettings({ language: next }) }
   const changeSpeed = (speed: Speed) => changeSettings({ speed })
 
-  /** Applies a pure step over the save, then reports what it stood for. */
-  const commit = (step: (save: SaveData) => { save: SaveData; events: JourneyEvent[] }, meaningful: boolean) => {
-    const { save: next, events } = step(getSave())
-    updateSave(() => next, meaningful)
-    track(...events)
-  }
   const recordMatch = (id: GameId, match: AnyMatch, meaningful: boolean, action: HumanAction | null) =>
     commit(s => recordStep(s, id, match, action), meaningful)
 
@@ -173,9 +167,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
     setScreen('title')
   }
   const finishMatch = () => {
-    // A match finished in an older version has no `lastCompleted` yet; Play Again still needs its configuration.
-    const match = getSave().matches[game]
-    updateSave(s => withMatch(match ? { ...s, profile: { ...s.profile, lastCompleted: configOf(match) } } : s, game, undefined), true)
+    updateSave(s => dismissResult(s, game), true)
     setScreen('title')
   }
 

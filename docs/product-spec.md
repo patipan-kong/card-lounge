@@ -53,7 +53,7 @@ Items marked **(deferred)** are decided later, at the day shown; see `docs/decis
   chosen AI speed and, for Sum Ten and Old Maid, the remembered player count; the setup screens show them per format.
 - **Guidance** (V0.5.0): short tips replace the turn prompt when they apply: Crazy Eights three, the other games two each,
   most with an opening line about the goal. A tip disappears for good once the player does what it describes;
-  **Skip tips** ends them for that game. No scripted match, and no move is suggested or blocked.
+  **Skip tips** ends them for that game. When a President cut is possible or on the pile, the turn prompt stays instead. No scripted match, and no move is suggested or blocked.
 - Choosing a game opens **format selection**. **Quick** is the default for new players (Hearts Deluxe, Sum Ten and
   Old Maid: Standard); afterwards the **last selected format for that game** is preselected. Sum Ten and Old Maid
   also choose 3–6 players (default 4); the last player count per game is remembered.

@@ -36,6 +36,11 @@ Common data on match events: `game`, `format`, `players` (3–6), `speed` (`norm
 - `ready_seconds` counts from the title screen accepting input; `start_seconds` from the match start. Both are whole
   seconds, capped at 3,600, and include time with the page hidden. `start_seconds` is missing after a reload or a
   leave, where it would mislead. A V0.4.0 match resumed in V0.5.0 sends no `first_human_action`: earlier plays are unknown.
+- **The first action is a save point.** Its save is written at once and handed to the platform before
+  `first_human_action` (and any event of the same step) is sent, so a match restored from that save does not send it again.
+  Sending waits for at most three seconds; after a failure or that limit the event is sent anyway.
+- **Not exactly once.** Closing the page during that wait can lose the event. A save that never reached storage, or an
+  older copy restored on another device, can repeat it. Later events may arrive before a delayed first action.
 - Closing the page sends no event of its own; the Bridge records the session end.
 
 ## Internal metrics
@@ -47,7 +52,7 @@ Count unique **sessions** unless stated.
 | Start Play Conversion proxy | `match_started` or `match_resumed` ÷ `game_ready` |
 | New-player start rate | `match_started` with `first_match` ÷ new users with `game_ready` (approximate) |
 | First Human Action conversion | `first_human_action` ÷ `match_started` |
-| Time to first gameplay | distribution of `ready_seconds` on `match_started` with `session_match` = 1 |
+| Time to first new match | distribution of `ready_seconds` on `match_started` with `session_match` = 1 ; matches resumed from a save are not counted |
 | Time to first meaningful human action | distribution of `ready_seconds` on `first_human_action`; `start_seconds` isolates the table itself |
 | First-match completion rate | users with `match_completed` and `first_match` ÷ users with `match_started` and `first_match` |
 | Second-match start rate | `match_started` with `session_match` = 2 ÷ `match_started` with `session_match` = 1 |
@@ -63,6 +68,9 @@ completion may take more than one match. The 2.5.1 adapter sends nothing on loca
 1. Custom events arrive in the console and are attributed to the game, with or without `saas.publicToken` (O-11).
 2. Counts match a scripted session: one start, one first action, one completion.
 3. Which session and play-time fields the Bridge supplies.
+
+4. How long the platform takes to confirm a save on a live host, and that an interrupted session restores the first action.
+   Local checks read the 2.5.1 source and use mocked platform storage.
 
 Not implemented: the `performance_sample` event that Playgama's telemetry guide recommends (not a publication gate, and
 outside the V0.5.0 brief); `level_started` and `level_completed` platform messages, which the Bridge would record beside

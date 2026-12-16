@@ -20,8 +20,8 @@ on `feature/old-maid` ([Phase 4](docs/tasks/phase-4-sum-ten.md), [Phase 5](docs/
 **Phase 5.5 (six-game integration)**: complete. V0.4.0 passed the Codex integration review and the owner smoke test,
 is merged into `main` and tagged `v0.4.0`. **Gameplay Freeze** of all six games since 10 December 2026 (A-53); not
 yet a Playgama release ([Phase 5.5 status](docs/tasks/phase-5-5-integration.md)).
-**V0.5.0 (conversion and engagement)**: release candidate on `feature/v0.5.0-conversion-engagement`; independent review
-and owner playtest pending ([V0.5.0 status](docs/tasks/v0-5-0-conversion-engagement.md)).
+**V0.5.0 (conversion and engagement)**: release candidate on `feature/v0.5.0-conversion-engagement`; functional
+playtest passed, review findings fixed, final re-review pending. The visual design is not approved: redesign in V0.5.1 ([V0.5.0 status](docs/tasks/v0-5-0-conversion-engagement.md)).
 
 ## Documentation
 

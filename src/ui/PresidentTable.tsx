@@ -48,6 +48,17 @@ export function selectFollowingPair(card: Card, selected: readonly Card[], pairs
   return [card, partner]
 }
 
+/** Guidance for the current state. While a cut is possible or on the pile, the turn prompt is the accurate text (PR-18). */
+export function presidentTip(view: PlayerView): Tip | null {
+  if (view.phase !== 'playing' || view.finished.includes(view.seat)) return null
+  if (view.turn !== view.seat) return { id: 'goal', text: t('tip.pr.goal') }
+  const target = view.pile.at(-1) ?? null
+  if (!target) return { id: 'lead', text: t('tip.pr.lead') }
+  const plays = view.legal.filter(action => action.type === 'play')
+  if (!plays.length || pileHasCut(view.pile) || plays.some(action => isCut(action.cards, target))) return null
+  return { id: 'follow', text: t('tip.pr.follow') }
+}
+
 /** The short status under a seat's name: out (with place), passed on this pile, or this round's role. */
 function seatStatus(view: PlayerView, seat: Seat): string | undefined {
   const out = view.finished.indexOf(seat)
@@ -166,9 +177,7 @@ export function PresidentTable(props: PresidentTableProps) {
   }
   const aiActing = (view.phase === 'playing' || view.phase === 'exchange') && !myTurn
   // Guidance gives way to the prompt once cards are selected.
-  const tip: Tip | null = view.phase !== 'playing' || selected.length || onlyPass || view.finished.includes(0) ? null
-    : !myTurn ? { id: 'goal', text: t('tip.pr.goal') }
-      : target ? { id: 'follow', text: t('tip.pr.follow') } : { id: 'lead', text: t('tip.pr.lead') }
+  const tip = selected.length ? null : presidentTip(view)
   const result = matchResult(state)
   const hand = sortCards(view.hand)
   const showExchange = view.transfers.length > 0 && view.played.length === 0

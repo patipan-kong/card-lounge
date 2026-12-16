@@ -3,18 +3,32 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type MouseEvent, type RefObject, type SetStateAction } from 'react'
 import { RANKS, rankOf, suitOf, type Card, type Suit } from '../core/cards'
 import { handPenalty, matchResult, playerView, suggestSuit } from '../games/crazy-eights/rules'
-import { ROUNDS, type Action, type Format, type GameEvent } from '../games/crazy-eights/types'
+import { ROUNDS, type Action, type Format, type GameEvent, type PlayerView } from '../games/crazy-eights/types'
 import { number, suitName, t, type Language } from '../i18n/i18n'
 import type { Seat } from '../match/result'
 import { touchInput } from '../platform/bridge'
 import { getSave, type SavedMatch, type Speed } from '../profile/save'
-import { tipActive } from '../profile/guidance'
+import { tipActive, type Guides } from '../profile/guidance'
 import { crazyEightsDriver } from '../match/session'
 import { Avatar, CardBack, CardFace, isRed, SUIT_SYMBOL } from './CardView'
 import { HowToPlay, Modal, SuitPicker } from './Overlays'
 import { animateFrom, flyBack, Hand, seatName as sharedSeatName, Opponent, reducedMotion, Results, seatAvatar, TableMenu, type Bubble } from './TableParts'
 import { Prompt, type Tip } from './Tip'
 import { ANIMATION_MS, useMatch, type EventBatch } from './useMatch'
+
+/** Guidance: one tip at a time, for what the player can do now. */
+export function crazyEightsTip(view: PlayerView, guides: Guides | undefined): Tip | null {
+  if (view.phase !== 'playing') return null
+  if (view.turn !== view.seat) return { id: 'goal', text: t('tip.ce.goal') }
+  if (view.drawn) return null
+  if (view.legal.some(action => action.type === 'draw')) return { id: 'draw', text: t('tip.ce.draw') }
+  const ranks = view.legal.flatMap(action => action.type === 'play' ? [rankOf(action.card)] : [])
+  if (ranks.some(rank => rank !== '8') && tipActive(guides, 'crazy-eights', 'match')) {
+    return { id: 'match', text: view.chosenSuit ? t('tip.ce.matchSuit', { suit: suitName(view.chosenSuit) }) : t('tip.ce.match') }
+  }
+  // EC-06: an 8 played as the last card ends the round, with no suit to choose.
+  return ranks.includes('8') ? { id: 'wild', text: t(view.hand.length === 1 ? 'tip.ce.wildLast' : 'tip.ce.wild') } : null
+}
 
 interface TableProps {
   initial: SavedMatch
@@ -92,15 +106,8 @@ export function Table(props: TableProps) {
   else if (view.chosenSuit) prompt = t('prompt.yourTurnSuit', { suit: suitName(view.chosenSuit) })
   else prompt = t('prompt.yourTurn')
 
-  // Guidance: one tip at a time, for what the player can do now.
   const guides = getSave().profile.guides
-  const canMatch = [...playable].some(card => rankOf(card) !== '8'), canWild = [...playable].some(card => rankOf(card) === '8')
-  let tip: Tip | null = null
-  if (state.phase === 'playing' && !myTurn) tip = { id: 'goal', text: t('tip.ce.goal') }
-  else if (canDraw) tip = { id: 'draw', text: t('tip.ce.draw') }
-  else if (myTurn && !view.drawn && canMatch && tipActive(guides, 'crazy-eights', 'match')) {
-    tip = { id: 'match', text: view.chosenSuit ? t('tip.ce.matchSuit', { suit: suitName(view.chosenSuit) }) : t('tip.ce.match') }
-  } else if (myTurn && !view.drawn && canWild) tip = { id: 'wild', text: t('tip.ce.wild') }
+  const tip = crazyEightsTip(view, guides)
 
   const hand = sortHand(view.hand)
   const result = matchResult(state)

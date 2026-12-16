@@ -49,6 +49,14 @@ export const withMatch = (save: SaveData, game: GameId, match: AnyMatch | undefi
   return { ...save, matches: matches as SaveData['matches'] }
 }
 
+/** Closes a finished match's results. Completion already recorded `lastCompleted`; only a match finished before 0.5.0 lacks
+ * it, and an older result must not replace a newer completion. */
+export const dismissResult = (save: SaveData, game: GameId): SaveData => {
+  const match = save.matches[game]
+  const lastCompleted = save.profile.lastCompleted ?? (match && configOf(match))
+  return withMatch(lastCompleted ? { ...save, profile: { ...save.profile, lastCompleted } } : save, game, undefined)
+}
+
 /** Marks a game as the most recently played. */
 export const touched = (save: SaveData, game: GameId): SaveData =>
   ({ ...save, profile: { ...save.profile, recent: [game, ...(save.profile.recent ?? []).filter(id => id !== game)] } })

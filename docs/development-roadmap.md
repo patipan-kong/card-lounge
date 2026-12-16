@@ -16,7 +16,7 @@ phases. The Phase 3B brief (A-49) adds Hearts Deluxe as a sixth game without ren
 | 5 | Old Maid (อีแก่กินน้ำ) (A-51) | Approved; gameplay frozen (A-53) | 0.4.0 |
 | 5.5 | Six-game integration (A-52) | **COMPLETE** (10 December 2026): Codex GO, owner smoke test 10/10, merged into `main`, tag `v0.4.0` | 0.4.0 |
 
-## Versions from V0.5.0 (A-54, 16 December 2026)
+## Versions from V0.5.0 (A-54, revised by A-57, 16 December 2026)
 
 The owner put Time to Sandbox first. This table replaces the former Phases 6 (Shared Progression & Economy), 7 (Visual &
 Polish) and 8 (Sandbox RC). Later versions are planning targets, not approval to implement them. Playgama's qualification
@@ -25,10 +25,11 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | Version | Work | Status |
 | --- | --- | --- |
 | 0.4.0 | Gameplay Freeze, six games | Complete |
-| 0.5.0 | Conversion & Engagement: Play Now, lobby, guidance, repeat play, analytics | Release candidate; independent review and owner playtest pending ([report](tasks/v0-5-0-conversion-engagement.md)) |
-| 0.6.0 | Basic Shared Progression & Economy (D-01, D-02, D-07) | Not started |
+| 0.5.0 | Conversion & Engagement: Play Now, lobby, guidance, repeat play, analytics | Release candidate; functional playtest passed, review findings fixed, final re-review pending ([report](tasks/v0-5-0-conversion-engagement.md)) |
+| 0.5.1 | Casual Anime Visual Redesign of the lobby and the tables (art direction: A-57) | Not started |
+| 0.6.0 | Basic Progression & Economy (D-01, D-02, D-07) | Not started |
 | 0.7.0 | Minimum Monetization (D-04, O-12) | Not started |
-| 0.8.0 | Presentation, Audio & Sandbox RC; upload only with owner approval | Not started |
+| 0.8.0 | Final Polish & Sandbox RC; upload only with owner approval | Not started |
 | 0.9.x | Data-driven Optimization against the actual qualification metrics | Not started |
 | 1.0.0 | Production Release | Not started |
 
@@ -91,14 +92,17 @@ Leabtui was removed on 9 December 2026 (A-48).
 
 | Candidate | Note |
 | --- | --- |
-| Dummy | Rummy-style game. |
+| Dummy, Go Fish, Sevens | Possible additional games, perhaps unlockable (A-57). Dummy is a rummy-style game. |
+| Unlockable card backs and table themes | A-57. |
+| Unlockable characters | A-57. |
+| Rewards through normal gameplay | No mandatory advertising (A-57). |
 | Start Play conversion optimisation | First version in V0.5.0; tuned with real data in V0.9.x. |
 | Ads view and monetisation design | D-04, D-07. |
 | Shared Progression and Economy | V0.6.0 (D-01, D-02, D-07). |
 | Shared-placement reward handling | Sum Ten and Old Maid ties (1, 1, 3, 4); with V0.6.0. |
 | Reward balancing | Across games, formats, player counts and durations; with V0.6.0. |
 | Old Maid Auto Drop | Optional automatic opening-pair discard (owner: future work, A-51). |
-| Visual and UI polish | V0.8.0. |
+| Visual and UI polish | Redesign in V0.5.1; final polish in V0.8.0. |
 | Physical-device verification | Phones and tablets, portrait and landscape. |
 | Live Playgama SDK and QA Tool verification | Before the Sandbox RC (V0.8.0). |
 | Playgama Sandbox submission | V0.8.0; upload only with explicit owner approval. |

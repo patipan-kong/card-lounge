@@ -9,7 +9,7 @@ import { stepAI as stepCrazyEights } from '../match/controller'
 import { stepAI as stepHearts } from '../match/hearts'
 import { aboutMinutes, minutesRange } from './duration'
 import { guideDone, SKIPPED, tipActive, TIPS, withGuide } from './guidance'
-import { configOf, FIRST_MATCH, homeAction, inProgress, isNewPlayer, recordStep, startMatch, touched, withMatch, type JourneyEvent } from './journey'
+import { configOf, dismissResult, FIRST_MATCH, homeAction, inProgress, isNewPlayer, recordStep, startMatch, touched, withMatch, type JourneyEvent } from './journey'
 import { defaultSave, GAME_FORMATS, GAME_IDS, parseSave, type AnyFormat, type AnyMatch, type GameId, type MatchConfig, type SaveData } from './save'
 
 const PLAYERS = [3, 4, 5, 6] as const
@@ -85,6 +85,28 @@ describe('primary action on the title screen', () => {
     const done = playOut(withMatch(defaultSave(), 'sum-ten', create({ game: 'sum-ten', format: 'standard', playerCount: 5 }, 5)), 'sum-ten').save
     const { lastCompleted: _, ...profile } = done.profile
     expect(homeAction({ ...done, profile })).toEqual({ mode: 'again', config: { game: 'sum-ten', format: 'standard', playerCount: 5 } })
+  })
+})
+
+describe('closing results with several finished matches (P2-01)', () => {
+  const finished = (save: SaveData, config: MatchConfig, seed: number) => playOut(startMatch(save, create(config, seed), 'setup').save, config.game).save
+  const older = { game: 'hearts', format: 'quick' } as const, newer = { game: 'sum-ten', format: 'extended', playerCount: 5 } as const
+
+  it('an older result does not replace the newer completion', () => {
+    let save = finished(finished(defaultSave(), older, 3), newer, 4)
+    save = dismissResult(parseSave(JSON.stringify(save)).save, 'hearts')
+    expect(save.matches.hearts).toBeUndefined()
+    expect(save.matches['sum-ten']).toBeDefined()
+    expect(homeAction(save)).toEqual({ mode: 'again', config: newer })
+    expect(homeAction(dismissResult(save, 'sum-ten'))).toEqual({ mode: 'again', config: newer })
+  })
+
+  it('a result from before 0.5.0 is used only while nothing newer is recorded', () => {
+    const done = finished(finished(defaultSave(), older, 3), newer, 4)
+    const { lastCompleted: _, ...profile } = done.profile
+    const save = dismissResult({ ...done, profile }, 'hearts')
+    expect(save.profile.lastCompleted).toEqual(older)
+    expect(dismissResult(save, 'sum-ten').profile.lastCompleted).toEqual(older)
   })
 })
 

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { rankOf, type Card } from '../core/cards'
 import { isWild, matchResult, playerView, topDiscard } from '../games/sum-ten/rules'
-import { ROUNDS, type Action, type Config } from '../games/sum-ten/types'
+import { ROUNDS, type Action, type Config, type PlayerView } from '../games/sum-ten/types'
 import { number, rankName, t, type Language } from '../i18n/i18n'
 import { sumTenDriver } from '../match/sum-ten'
 import type { Speed, SumTenMatch } from '../profile/save'
@@ -24,6 +24,16 @@ interface Props {
   onLeave: () => void
   onPlayAgain: (config: Config) => void
   onFinish: () => void
+}
+
+/** ST-06, ST-07: taking a card needs no pair, and sometimes only one source is available. */
+export function sumTenTip(view: PlayerView): Tip | null {
+  const can = (type: Action['type']) => view.legal.some(action => action.type === type)
+  if (can('knock')) return null
+  if (view.turn !== view.seat) return { id: 'goal', text: t('tip.st.goal') }
+  if (can('discard')) return { id: 'discard', text: t('tip.st.discard') }
+  const stock = can('draw'), take = can('take')
+  return stock || take ? { id: 'draw', text: t(stock && take ? 'tip.st.draw' : stock ? 'tip.st.drawStock' : 'tip.st.drawDiscard') } : null
 }
 
 /** Ignore stale or duplicate UI submissions against the same rendered snapshot. */
@@ -63,9 +73,7 @@ export function SumTenTable(props: Props) {
   const prompt = myTurn
     ? t(canDiscard ? action('knock') ? 'st.canKnock' : 'st.chooseDiscard' : 'st.chooseDraw')
     : phase === 'playing' ? t('prompt.waiting', { name: name(round.turn) }) : ''
-  const tip: Tip | null = phase !== 'playing' || selected || action('knock') ? null
-    : !myTurn ? { id: 'goal', text: t('tip.st.goal') }
-      : canDiscard ? { id: 'discard', text: t('tip.st.discard') } : { id: 'draw', text: t('tip.st.draw') }
+  const tip = phase !== 'playing' || selected ? null : sumTenTip(view)
 
   return (
     <div className={`sum-ten-table ${myTurn ? 'my-turn' : ''}`}>

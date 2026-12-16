@@ -243,10 +243,14 @@ Other rules:
   not involved.
 - `useMatch` passes the human's own action to `onChange`, and null for AI steps and President's automatic pass.
 - `profile/guidance.ts` (pure): tip ids per game and which action teaches each. `ui/Tip.tsx` shows a tip in the prompt
-  line; each table chooses the tip for its current state.
+  line; each table chooses the tip for its current state (`crazyEightsTip`, `presidentTip`, `sumTenTip`; tests in
+  `ui/tips.test.ts`).
 - `profile/duration.ts`: the duration table behind the labels.
 - `ui/analytics.ts` adds in-memory session counts and times, then calls `sendAnalytics` in `platform/bridge.ts`, which
-  sends only on a real host and ignores every failure. Events and metrics: `docs/analytics.md`.
+  sends only on a real host and ignores every failure, including a rejected Promise. `commit` applies a step and reports
+  it. Bridge 2.5.1 `storage.set` only queues: it settles once the value is in Bridge's local pending copy, and the
+  platform gets it on `flush` or within about five seconds. So the first human action is written at once and its event
+  waits for `persistNow` (set, then flush, at most three seconds). Events and metrics: `docs/analytics.md`.
 
 ## Localisation
 

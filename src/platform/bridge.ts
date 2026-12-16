@@ -11,7 +11,7 @@ export interface BridgeLike {
   /** Labels the Bridge's own error reports and events with the build. Set before `initialize`. */
   gameVersion?: string | null
   /** Custom game events. Absent in older SDKs. */
-  analytics?: { send(name: string, data?: Record<string, string | number | boolean>): void }
+  analytics?: { send(name: string, data?: Record<string, string | number | boolean>): unknown }
   setGameLoadingProgress?(percent: number): void
   EVENT_NAME: { AUDIO_STATE_CHANGED: string; PAUSE_STATE_CHANGED: string }
   platform: {
@@ -71,7 +71,8 @@ export function reportLoadingProgress(percent: number) {
 
 /** Sends one custom event on a real host. Analytics must never interrupt the game, so every failure is ignored. */
 export function sendAnalytics(name: string, data: Record<string, string | number | boolean>) {
-  try { if (hosted()) bridge?.analytics?.send(name, data) } catch { /* optional */ }
+  // 2.5.1 returns nothing; a version that returns a Promise must not surface its rejection.
+  try { if (hosted()) Promise.resolve(bridge?.analytics?.send(name, data)).catch(() => {}) } catch { /* optional */ }
 }
 
 let gameReadySent = false

@@ -6,11 +6,30 @@ between matches, and measure it. Out of scope: XP, Coins, Records, cosmetics, ad
 ## Status
 
 **Release candidate (16 December 2026), implemented by Claude** on `feature/v0.5.0-conversion-engagement` from `3d89296`.
-Recommendation: **CONDITIONAL GO**. Conditions before merging: the independent review and the owner's playtest. Not
-merged, tagged or uploaded.
+The independent review of `030c17f` returned CONDITIONAL GO: no P0 or P1, four P2, two P3. All six are fixed (below).
+Recommendation: **CONDITIONAL GO**, waiting only for the final re-review. Not merged, tagged or uploaded.
+
+**Owner playtest (A-56):** functional human playtest **PASS**; lobby visual appeal **NOT APPROVED**; gameplay visual appeal
+**NOT APPROVED**. The visual redesign is V0.5.1 (A-57), outside this task.
 
 The Claude Phase 6 proposal was used for conversion and onboarding. No Codex proposal was found beside it or in the
 Codex worktrees, so it was not considered.
+
+## Review fixes
+
+| Finding | Fix | Regression test |
+| --- | --- | --- |
+| P2-01 | `dismissResult`: a closed result sets `lastCompleted` only when none is recorded | `journey.test.ts` |
+| P2-02 | Sum Ten: taking a card needs no pair; separate text when only the stock or only the discard is available | `tips.test.ts` |
+| P2-03 | Crazy Eights: an 8 as the last card mentions no suit choice; matching and the suit picker mention another 8. President: the existing prompt stays while a cut is possible or on the pile | `tips.test.ts` |
+| P2-04 | The first human action is written at once; its event waits for the platform save, at most three seconds | `analytics.test.ts` |
+| P3-01 | Rejected analytics Promises are ignored | `analytics.test.ts` |
+| P3-02 | "Time to first gameplay" is now "Time to first new match" | — |
+
+Both builds were checked in Chromium with the same script. On `030c17f` it reproduced the wrong Play Again, the
+repeated first action after an interrupted save, the unhandled rejections and the misleading tips; on the fixed build every
+check passed, in English and Thai at 1366×768, 640×360 and 360×640. The discard-only Sum Ten state is covered by a unit
+test only. Delivery is not exactly once: limits in [docs/analytics.md](../analytics.md).
 
 ## Implemented
 
@@ -54,7 +73,7 @@ first-time players may take longer. Owner playtest (O-2): Crazy Eights Quick "fi
 
 ## Verification
 
-- **Automated:** 422 tests in 28 files pass (369 before; 53 new). Type check and production build pass. The new tests play
+- **Automated:** 435 tests in 29 files pass (369 in V0.4.0; 53 added for V0.5.0, 13 for the review fixes). Type check and production build pass. The new tests play
   every one of the 27 game, format and player-count configurations to the end through the UI's own drivers.
 - **Chromium (headless, stub Bridge):** 24 complete matches, all six games at 360×640, 640×360, 1366×768 and 700×700, each
   game in both languages and Sum Ten and Old Maid with 3, 4, 5 and 6 players. Each checked one start, one first action,
@@ -81,7 +100,7 @@ first-time players may take longer. Owner playtest (O-2): Crazy Eights Quick "fi
   they complete a match in V0.5.0 and with no match in progress, they see Play Now rather than Play Again.
 - Crazy Eights guidance can span several matches: the 8 and the draw are taught only when they come up.
 
-## Owner playtest
+## Owner playtest (functional part passed, A-56)
 
 1. Open a private window: Play Now starts a match with one click. Are the tips clear, and easy to skip?
 2. Save and leave, start another game, leave again: Continue names the most recent match; the tiles keep the other.
@@ -94,8 +113,10 @@ first-time players may take longer. Owner playtest (O-2): Crazy Eights Quick "fi
 
 ## Suggested independent review
 
-1. `recordStep` and `startMatch` in `journey.ts`: can any sequence lose a match, or repeat or miss an event?
-2. Reading the new save fields in `save.ts`, including hostile values and real V0.4.0 saves.
-3. `useMatch`: the new third argument must not change timing or pausing; President's automatic pass is not a human action.
-4. That each tip is true in every state in which it is shown, against `docs/rules/`.
-5. Layout on short landscape screens and in Thai.
+Final re-review of the fixes only:
+
+1. `dismissResult` in `journey.ts`, with several finished slots and with V0.4.0 saves.
+2. `crazyEightsTip`, `presidentTip` and `sumTenTip` against `docs/rules/`, and their text in both catalogs.
+3. `commit` and `track` in `ui/analytics.ts` with `persistNow`: order, the three-second limit, and the documented limits.
+4. `sendAnalytics` with a throwing, rejecting and silent Bridge.
+5. That `src/games`, `src/core` and `src/match` still equal `main`.
