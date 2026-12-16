@@ -8,29 +8,30 @@ import type { MessageId } from '../i18n/en'
 import { LanguageContext, setLanguage, signed, t, type Language } from '../i18n/i18n'
 import { newHeartsMatch } from '../match/hearts'
 import { newPresidentMatch } from '../match/president'
-import { DEFAULT_CONFIG, ROUNDS as DYNAMIC_ROUNDS, type PlayerCount } from '../match/dynamic-config'
+import { DEFAULT_CONFIG, ROUNDS as DYNAMIC_ROUNDS } from '../match/dynamic-config'
 import { newOldMaidMatch } from '../match/old-maid'
 import { newSumTenMatch } from '../match/sum-ten'
 import { newSavedMatch } from '../match/session'
-import { aboutMinutes, minutesRange } from '../profile/duration'
+import { aboutMinutes, LOBBY_MINUTES } from '../profile/duration'
 import type { HumanAction } from '../profile/guidance'
 import { configOf, dismissResult, homeAction, inProgress, isNewPlayer, matchData, recordStep, startMatch as startInSave, touched } from '../profile/journey'
 import { reportGameReady, usePageHidden, usePlatformState } from '../platform/bridge'
 import { useStorageFailure } from '../platform/storage'
 import {
-  DEFAULT_FORMAT, flushSave, GAME_FORMATS, GAME_IDS, getSave, isDynamicGame, updateSave,
+  DEFAULT_FORMAT, flushSave, GAME_FORMATS, getSave, isDynamicGame, updateSave,
   type AnyFormat, type AnyMatch, type GameId, type HeartsMatch, type LoadNotice, type MatchConfig, type OldMaidMatch, type PresidentMatch,
   type SavedMatch, type SaveData, type Speed, type StartSource, type SumTenMatch,
 } from '../profile/save'
 import { commit, forgetStart, markReady, track } from './analytics'
-import { CardFace } from './CardView'
+import { FRIENDS, gameIcon, LOGO, portrait } from './art'
 import { Confirm, GAME_NAME, HowToPlay, Modal, Segmented } from './Overlays'
 import { HeartsTable } from './HeartsTable'
 import { PresidentTable } from './PresidentTable'
 import { Table } from './Table'
 import { SumTenTable } from './SumTenTable'
 import { OldMaidTable } from './OldMaidTable'
-import { DynamicGameSetup } from './DynamicGameSetup'
+import { GameSetup } from './GameSetup'
+import { Icon } from './Icon'
 
 type Screen = 'title' | 'format' | 'table'
 declare const __APP_VERSION__: string
@@ -43,6 +44,8 @@ const totalRounds = (game: GameId, format: AnyFormat): number | null =>
   isHearts(game) ? RULES[game].totalHands(format as HeartsFormat)
     : isDynamicGame(game) ? DYNAMIC_ROUNDS[dynamicFormat(format)]
       : (game === 'president' ? PRESIDENT_ROUNDS : ROUNDS)[format as Format]
+/** Lobby order (A-58): from approachable casual games to more strategic ones. GAME_IDS keeps the save order. */
+const LOBBY_ORDER: readonly GameId[] = ['crazy-eights', 'sum-ten', 'old-maid', 'president', 'hearts', 'hearts-deluxe']
 const TAGLINE: Record<GameId, MessageId> = {
   'crazy-eights': 'game.crazyEights.tagline', president: 'game.president.tagline', hearts: 'game.hearts.tagline', 'hearts-deluxe': 'game.heartsDeluxe.tagline',
   'sum-ten': 'game.sumTen.tagline', 'old-maid': 'game.oldMaid.tagline',
@@ -66,11 +69,6 @@ function configDetail({ game, format, playerCount }: MatchConfig, speed: Speed):
     t('time.about', { minutes: aboutMinutes(game, format, speed, playerCount) })].join(' · ')
 }
 
-function durationLabel(game: GameId, speed: Speed, playerCount?: PlayerCount): string {
-  const [from, to] = minutesRange(game, speed, playerCount)
-  return from === to ? t('time.about', { minutes: from }) : t('time.range', { from, to })
-}
-
 export function App({ initialLanguage, notice: initialNotice }: { initialLanguage: Language; notice: LoadNotice }) {
   const [language, setLanguageState] = useState(initialLanguage)
   setLanguage(language)
@@ -80,6 +78,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   const [tableKey, setTableKey] = useState(0)
   const [notice, setNotice] = useState<LoadNotice>(initialNotice)
   const [howTo, setHowTo] = useState<GameId | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [confirmStart, setConfirmStart] = useState<MatchConfig | null>(null)
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const platform = usePlatformState()
@@ -196,53 +195,49 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
       : <Table key={tableKey} initial={tableMatch as SavedMatch} {...tableProps}
         onChange={(match, meaningful, action) => recordMatch('crazy-eights', match, meaningful, action)} />
   } else if (screen === 'format') {
-    content = isDynamicGame(game)
-      ? <DynamicGameSetup game={game} speed={settings.speed} name={t(GAME_NAME[game])} initial={{ format: dynamicFormat(save.profile.lastFormat[game]),
-        playerCount: (game === 'sum-ten' ? save.profile.sumTenPlayers : save.profile.oldMaidPlayers) ?? DEFAULT_CONFIG.playerCount }}
-        onStart={config => requestStart({ game, ...config })} onBack={() => setScreen('title')} onHowTo={() => setHowTo(game)} />
-      : <FormatSelect game={game} speed={settings.speed} initial={save.profile.lastFormat[game] ?? DEFAULT_FORMAT[game]} onStart={format => requestStart({ game, format })}
-      onBack={() => setScreen('title')} onHowTo={() => setHowTo(game)} />
+    const last = save.profile.lastFormat[game]
+    const initialPlayers = !isDynamicGame(game) ? undefined
+      : (game === 'sum-ten' ? save.profile.sumTenPlayers : save.profile.oldMaidPlayers) ?? DEFAULT_CONFIG.playerCount
+    content = <GameSetup game={game} speed={settings.speed} initialFormat={last && GAME_FORMATS[game].includes(last) ? last : DEFAULT_FORMAT[game]}
+      initialPlayers={initialPlayers} formatLength={format => formatLength(game, format)}
+      onStart={requestStart} onBack={() => setScreen('title')} onHowTo={() => setHowTo(game)} />
   } else {
     content = (
       <div className="screen title-screen">
-        <div className="title-cards" aria-hidden="true">
-          <CardFace card="8S" /><CardFace card="AH" /><CardFace card="KC" /><CardFace card="2D" />
+        <div className="lobby-scene">
+          <h1 className="logo"><img src={LOGO} alt={t('app.title')} draggable={false} /></h1>
+          <p className="subtitle">{t('app.subtitle')}</p>
+          <img className="lobby-friends" src={FRIENDS} alt="" draggable={false} />
+          <img className="lobby-oliver" src={portrait('c1', 'happy')} alt="" draggable={false} />
+          <button type="button" className="primary hero" data-mode={home.mode} onClick={playHome}>
+            <span className="hero-label"><Icon name="play" />{t(`home.${home.mode}`)}</span>
+            <small>{home.mode === 'continue' ? `${t(GAME_NAME[home.config.game])} · ${resumeDetail(home.config.game, home.match)}` : configDetail(home.config, settings.speed)}</small>
+          </button>
         </div>
-        <h1>{t('app.title')}</h1>
-        <p className="subtitle">{t('app.subtitle')}</p>
-        <button type="button" className="primary hero" data-mode={home.mode} onClick={playHome}>
-          <span className="hero-label">{t(`home.${home.mode}`)}</span>
-          <small>{home.mode === 'continue' ? `${t(GAME_NAME[home.config.game])} · ${resumeDetail(home.config.game, home.match)}` : configDetail(home.config, settings.speed)}</small>
-        </button>
-        <p className="choose">{t('home.choose')}</p>
+        <h2 className="choose">{t('home.choose')}</h2>
         <div className="game-tiles">
-          {GAME_IDS.map(id => {
+          {LOBBY_ORDER.map(id => {
             const saved = save.matches[id]
+            const [from, to] = LOBBY_MINUTES[id]
             return (
               <section key={id} className="game-tile" data-game={id}>
-                <h2>{t(GAME_NAME[id])}</h2>
-                <p>{t(TAGLINE[id])}</p>
-                <span className="tile-time">{durationLabel(id, settings.speed, id === 'sum-ten' ? save.profile.sumTenPlayers : id === 'old-maid' ? save.profile.oldMaidPlayers : undefined)}</span>
-                <div className="tile-actions">
-                  {saved && (
-                    <button type="button" className="resume" onClick={() => resume(id, 'tile')}>
-                      {t(inProgress(saved) ? 'title.resume' : 'summary.results')}
-                      <small>{resumeDetail(id, saved)}</small>
-                    </button>
-                  )}
-                  <button type="button" onClick={() => chooseGame(id)}>{t('title.newMatch')}</button>
-                  <button type="button" className="link" onClick={() => setHowTo(id)}>{t('howto.title')}</button>
-                </div>
+                <button type="button" className="tile-open" onClick={() => chooseGame(id)}>
+                  <img className="tile-icon" src={gameIcon(id)} alt="" draggable={false} />
+                  <span className="tile-name">{t(GAME_NAME[id])}</span>
+                  <span className="tile-tagline">{t(TAGLINE[id])}</span>
+                  <span className="tile-time"><Icon name="clock" />{t('time.range', { from, to })}</span>
+                </button>
+                {saved && (
+                  <button type="button" className="resume" onClick={() => resume(id, 'tile')}>
+                    {t(inProgress(saved) ? 'title.resume' : 'summary.results')}
+                    <small>{resumeDetail(id, saved)}</small>
+                  </button>
+                )}
               </section>
             )
           })}
         </div>
-        <div className="settings">
-          <Segmented label={t('settings.language')} value={language} onChange={changeLanguage}
-            options={[{ value: 'en', label: 'English' }, { value: 'th', label: 'ไทย' }]} />
-          <Segmented label={t('settings.speed')} value={settings.speed} onChange={changeSpeed}
-            options={[{ value: 'normal', label: t('speed.normal') }, { value: 'fast', label: t('speed.fast') }]} />
-        </div>
+        <button type="button" className="round-button settings-button" onClick={() => setSettingsOpen(true)}><Icon name="gear" /><span>{t('settings.title')}</span></button>
         <p className="version">{t('app.version', { version: __APP_VERSION__ })}</p>
       </div>
     )
@@ -251,7 +246,16 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   return (
     <LanguageContext.Provider value={language}>
       <div className="app" data-screen={screen} data-game={screen === 'title' ? undefined : game}>
+        {(screen !== 'table' || game === 'crazy-eights') && <div className="lounge" aria-hidden="true" />}
         {content}
+        {settingsOpen && (
+          <Modal title={t('settings.title')} onClose={() => setSettingsOpen(false)} className="settings">
+            <Segmented label={t('settings.language')} value={language} onChange={changeLanguage}
+              options={[{ value: 'en', label: 'English' }, { value: 'th', label: 'ไทย' }]} />
+            <Segmented label={t('settings.speed')} value={settings.speed} onChange={changeSpeed}
+              options={[{ value: 'normal', label: t('speed.normal') }, { value: 'fast', label: t('speed.fast') }]} />
+          </Modal>
+        )}
         {storageFailed && <div className="banner" role="status">{t('notice.storage')}</div>}
         {howTo && <HowToPlay game={howTo} onClose={() => setHowTo(null)} />}
         {confirmStart && (
@@ -266,34 +270,6 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
         )}
       </div>
     </LanguageContext.Provider>
-  )
-}
-
-function FormatSelect({ game, speed, initial, onStart, onBack, onHowTo }: {
-  game: GameId; speed: Speed; initial: AnyFormat; onStart: (format: AnyFormat) => void; onBack: () => void; onHowTo: () => void
-}) {
-  const formats = GAME_FORMATS[game]
-  const [format, setFormat] = useState<AnyFormat>(formats.includes(initial) ? initial : DEFAULT_FORMAT[game])
-  return (
-    <div className="screen format-screen">
-      <h1>{t(GAME_NAME[game])}</h1>
-      <h2>{t('format.title')}</h2>
-      <div className="formats" role="radiogroup" aria-label={t('format.title')}>
-        {formats.map(option => (
-          <button key={option} type="button" role="radio" aria-checked={option === format} data-format={option}
-            className={`format ${option === format ? 'selected' : ''}`} onClick={() => setFormat(option)}>
-            <span className="format-name">{t(`format.${option}`)}</span>
-            <span className="format-rounds">{formatLength(game, option)}</span>
-            <span className="format-minutes">{t('time.about', { minutes: aboutMinutes(game, option, speed) })}</span>
-          </button>
-        ))}
-      </div>
-      <div className="screen-actions">
-        <button type="button" onClick={onBack}>{t('common.back')}</button>
-        <button type="button" className="link" onClick={onHowTo}>{t('howto.title')}</button>
-        <button type="button" className="primary" onClick={() => onStart(format)}>{t('format.start')}</button>
-      </div>
-    </div>
   )
 }
 

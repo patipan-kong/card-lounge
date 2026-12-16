@@ -50,7 +50,7 @@ export const en = {
   'st.mostWins': 'Most round wins takes the match.',
   'st.place': 'Place {place}',
   'app.title': 'The Card Lounge',
-  'app.subtitle': 'Classic Card Games',
+  'app.subtitle': 'Good Friends. Great Card Games!',
   'app.version': 'Version {version}',
 
   'game.crazyEights': 'Crazy Eights',
@@ -58,12 +58,19 @@ export const en = {
   'game.president': 'President',
   'game.president.tagline': 'Play higher cards and empty your hand first.',
 
+  'game.crazyEights.goal': 'Match the top card by suit or number, and play all your cards before your friends do.',
+  'game.sumTen.goal': 'Draw cards and make three pairs that each add up to ten before your friends do.',
+  'game.oldMaid.goal': 'Make pairs until your hand is empty, and don’t be left holding the last queen.',
+  'game.president.goal': 'Beat the pile with higher cards. Empty your hand first to become President.',
+  'game.hearts.goal': 'Avoid taking hearts and the queen of spades. The lowest score wins.',
+  'game.heartsDeluxe.goal': 'Hearts and the queen of spades cost points, the jack of diamonds earns 100. The highest score wins.',
+
   'home.new': 'Play Now',
   'home.continue': 'Continue',
   'home.again': 'Play Again',
   'home.choose': 'Or choose a game',
   'time.about': 'about {minutes} min',
-  'time.range': 'about {from}–{to} min',
+  'time.range': '{from}–{to} min',
   'setup.playerCount': '{count} players',
 
   'tip.skip': 'Skip tips',
@@ -89,10 +96,10 @@ export const en = {
   'tip.om.pair': 'Goal: don’t be left with the last queen. Select two cards of the same rank, then press Discard pair.',
   'tip.om.draw': 'Pick one of {name}’s face-down cards above, and hope it makes a pair.',
 
-  'title.newMatch': 'New match',
   'title.resume': 'Resume match',
   'title.resumeDetail': '{format} · Round {round} of {total}',
 
+  'settings.title': 'Settings',
   'settings.language': 'Language',
   'settings.speed': 'AI speed',
   'speed.normal': 'Normal',
@@ -103,7 +110,7 @@ export const en = {
   'format.standard': 'Standard',
   'format.extended': 'Extended',
   'format.rounds': '{count} rounds',
-  'format.start': 'Start match',
+  'format.start': 'Start Game',
 
   'common.back': 'Back',
   'common.cancel': 'Cancel',
@@ -131,6 +138,7 @@ export const en = {
 
   'table.round': 'Round {round}/{total}',
   'table.menu': 'Menu',
+  'table.cards': 'Cards: {count}',
   'table.you': 'You',
   'table.points': '{points} pts',
   'table.stock': 'Stock: {count} cards',

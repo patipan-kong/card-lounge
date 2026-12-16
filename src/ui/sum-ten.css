@@ -20,7 +20,7 @@
 .st-opponent { display: grid; justify-items: center; gap: 2px; font-size: clamp(10px, 2.9vw, 15px); padding: 3px 0; border: 1px solid transparent; border-radius: 9px; }
 .st-opponent.st-active { border-color: var(--accent); background: var(--panel, #133f35); }
 .st-seat-name { display: flex; align-items: center; justify-content: center; gap: 4px; }
-.st-opponent .avatar { width: 17px; height: 17px; font-size: 9px; }
+.st-opponent .avatar { width: 17px; height: 17px; }
 .st-opponent-cards { display: flex; justify-content: center; }
 .st-opponent-cards .card { --card-w: clamp(9px, 2.7vw, 18px); border-width: 1px; margin: 0; }
 .st-opponent-cards .card + .card { margin-left: calc(var(--card-w) * -.57); }
@@ -34,7 +34,7 @@
 .st-indicator .card { outline: 2px dashed var(--accent); }
 .st-human { grid-area: human; min-width: 0; display: grid; grid-template-areas: 'info' 'hand' 'actions'; }
 .st-human-head { grid-area: info; display: flex; align-items: center; justify-content: center; gap: 5px 14px; flex-wrap: wrap; font-size: clamp(12px, 2.8vw, 16px); text-align: center; }
-.st-human-head .avatar { width: 22px; height: 22px; font-size: 11px; }
+.st-human-head .avatar { width: 22px; height: 22px; }
 .st-actions { grid-area: actions; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
 .st-actions:empty { min-height: 8px; }
 .sum-ten-table .hand { min-height: 0; padding-top: calc(var(--card-w) * .42); }
@@ -43,7 +43,7 @@
 .st-score-list { list-style: none; padding: 0; margin: 8px 0; }
 .st-score-list li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; }
 .st-reveal { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin: 10px 0; }
-.st-pair { display: flex; gap: 2px; padding: 4px; background: #163b32; border-radius: 6px; }
+.st-pair { display: flex; gap: 2px; padding: 4px; background: #cfeedd; border-radius: 6px; }
 .st-pair .card { --card-w: clamp(27px, 11vw, 47px); }
 
 @media (orientation: landscape) and (max-height: 500px) {

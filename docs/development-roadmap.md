@@ -25,8 +25,10 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | Version | Work | Status |
 | --- | --- | --- |
 | 0.4.0 | Gameplay Freeze, six games | Complete |
-| 0.5.0 | Conversion & Engagement: Play Now, lobby, guidance, repeat play, analytics | Release candidate; functional playtest passed, review findings fixed, final re-review pending ([report](tasks/v0-5-0-conversion-engagement.md)) |
-| 0.5.1 | Casual Anime Visual Redesign of the lobby and the tables (art direction: A-57) | Not started |
+| 0.5.0 | Conversion & Engagement: Play Now, lobby, guidance, repeat play, analytics | Complete (16 December 2026): review GO, merged, tag `v0.5.0` ([report](tasks/v0-5-0-conversion-engagement.md)) |
+| 0.5.1-A | Casual Anime redesign: production artwork and shared visual system (A-58) | Done, waiting for the playtest with B |
+| 0.5.1-B | Vertical slice: lobby, setup, Crazy Eights table and results | **Human Playtest Gate** ([report](tasks/v0-5-1-casual-anime-redesign.md)) |
+| 0.5.1-C | The other five tables | Not started; needs owner approval of B |
 | 0.6.0 | Basic Progression & Economy (D-01, D-02, D-07) | Not started |
 | 0.7.0 | Minimum Monetization (D-04, O-12) | Not started |
 | 0.8.0 | Final Polish & Sandbox RC; upload only with owner approval | Not started |
@@ -92,9 +94,11 @@ Leabtui was removed on 9 December 2026 (A-48).
 
 | Candidate | Note |
 | --- | --- |
-| Dummy, Go Fish, Sevens | Possible additional games, perhaps unlockable (A-57). Dummy is a rummy-style game. |
-| Unlockable card backs and table themes | A-57. |
-| Unlockable characters | A-57. |
+| Game Collection: Dummy, Go Fish, Sevens | Possible additional, unlockable games (A-57, A-59). Dummy is a rummy-style game. |
+| Card Collection | Card backs and visual styles (A-59). |
+| Friends Collection and Outfit Collection | Unlockable characters and their outfits (A-59). |
+| Lounge Collection | Unlockable places: Sakura Garden, Beach Club, Mountain Lodge, Starlight Rooftop (A-59). |
+| Audio | Music and sound effects have no version since V0.8.0 was retitled; owner decision needed (O-13). |
 | Rewards through normal gameplay | No mandatory advertising (A-57). |
 | Start Play conversion optimisation | First version in V0.5.0; tuned with real data in V0.9.x. |
 | Ads view and monetisation design | D-04, D-07. |

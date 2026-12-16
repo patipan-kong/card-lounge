@@ -2,10 +2,26 @@
 
 Versions follow decision A-46. Nothing here has been uploaded to Playgama.
 
-## 0.5.0 (16 December 2026): conversion and engagement (release candidate)
+## 0.5.1 (in progress, not released): Casual Anime redesign, vertical slice
 
-Branch `feature/v0.5.0-conversion-engagement`, from `main` (`3d89296`). Not merged, tagged or uploaded; waiting for the
-final re-review. The owner's functional playtest passed; the visual design is not approved (A-56). No gameplay change: `src/games`, `src/core` and `src/match` are
+Branch `feature/v0.5.1-casual-anime-redesign`, from `v0.5.0`. Milestones A and B; waiting for the owner's human playtest.
+Not merged, tagged or uploaded. No gameplay change: `src/games`, `src/core` and `src/match` are identical to V0.5.0.
+
+- **Artwork:** logo, Cozy Cafe background, six friends and the lounge cat with three expressions each, group
+  illustrations, six game icons, a new card back (`docs/asset-manifest.md`). Mitr typeface for English and Thai.
+- **Lobby:** illustrated scene, the same one-click primary action, six picture tiles in the owner's order with the
+  approved durations. A tile opens the game's setup; Resume and See results stay one click. Language and AI speed
+  moved into Settings. How to play moved from the tiles to the setup screen.
+- **Game setup:** one screen for all six games with picture, objective, players, formats and How to play.
+- **Crazy Eights:** three friends around a cafe table, expressions, name plates, a speed button and How to play in the
+  header, new round and match results with confetti for the player's wins.
+- **All games:** new dialogs, buttons, portraits and card back. The other five tables otherwise look as in V0.5.0.
+- **Durations:** the Extended formats of Sum Ten (about 6 min) and President (about 13 min) follow the approved ranges.
+
+## 0.5.0 (16 December 2026): conversion and engagement
+
+Branch `feature/v0.5.0-conversion-engagement`, from `main` (`3d89296`). Independent re-review: GO.
+Fast-forwarded into `main` (`dd773c4`) and tagged `v0.5.0`. Not uploaded. The owner's functional playtest passed; the visual design is not approved (A-56). No gameplay change: `src/games`, `src/core` and `src/match` are
 identical to V0.4.0.
 
 - **Play Now:** one click on the title screen starts Crazy Eights Quick for a first-time player. With a match in

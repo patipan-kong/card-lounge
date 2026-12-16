@@ -5,9 +5,10 @@ between matches, and measure it. Out of scope: XP, Coins, Records, cosmetics, ad
 
 ## Status
 
-**Release candidate (16 December 2026), implemented by Claude** on `feature/v0.5.0-conversion-engagement` from `3d89296`.
+**Finalized (16 December 2026): independent re-review GO, merged into `main` and tagged `v0.5.0` (`dd773c4`), not uploaded.**
+Implemented by Claude on `feature/v0.5.0-conversion-engagement` from `3d89296`.
 The independent review of `030c17f` returned CONDITIONAL GO: no P0 or P1, four P2, two P3. All six are fixed (below).
-Recommendation: **CONDITIONAL GO**, waiting only for the final re-review. Not merged, tagged or uploaded.
+The rest of this report describes the build as it was reviewed.
 
 **Owner playtest (A-56):** functional human playtest **PASS**; lobby visual appeal **NOT APPROVED**; gameplay visual appeal
 **NOT APPROVED**. The visual redesign is V0.5.1 (A-57), outside this task.

@@ -123,10 +123,15 @@ completed trick on the table before it is cleared.
 
 ### Presentation (`ui/`)
 
-- DOM cards: one element per card. Phase 1 draws placeholder faces with text and suit glyphs. From Day 9 the faces
-  use an openly licensed vector card set (licence must allow commercial use, recorded in
-  `public/cards/LICENSE` and the README) as static SVG files, not an npm dependency. Card backs and table themes
-  are CSS or small images.
+- DOM cards: one element per card, with text and suit glyph faces (a card-face set is still D-03). The card back is an SVG.
+- **Artwork (V0.5.1, A-58)** lives in `src/assets` and goes through Vite, so file names are hashed. `ui/art.ts` names each
+  picture by meaning; `docs/asset-manifest.md` lists sources and sizes. The layers stay separate: `.lounge` (the place),
+  `.felt` (the table, CSS), `Portrait` (characters), cards, then plates and controls. No text a player reads is baked
+  into a picture except the logo.
+- `main.tsx` waits at most 2.5 s for the logo and the group illustration before the first render, then loads the portraits.
+- `ui/moods.ts` picks each face from the last event batch. It sees public events only: every draw looks the same.
+- Styles: `styles.css` shared, `lobby.css` lobby and setup, `crazy-eights.css` that table. The other five tables keep
+  their V0.5.0 rules until milestone C.
 - Responsive layout with CSS grid and container-relative units: portrait and landscape are both first-class. The
   layout must also fit near-square browser windows (Playgama 1.6.8) without page scroll; there is no fixed or
   square game area. Game #2's layout constraints are not reused.

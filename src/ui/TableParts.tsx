@@ -1,12 +1,13 @@
 // Table pieces shared by the Crazy Eights and President tables: seats, the human's hand, the in-game menu, match
 // results and card movement helpers. Game-specific tables own their centre, prompts and summaries.
-import { useLayoutEffect, useState, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { useLayoutEffect, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import type { Card } from '../core/cards'
 import { number, t, type Language } from '../i18n/i18n'
 import type { Seat } from '../match/result'
 import type { CharacterId } from '../profile/characters'
 import type { Speed } from '../profile/save'
-import { Avatar, CardBack, CardFace, characterName } from './CardView'
+import { Avatar, CardBack, CardFace, characterName, Portrait } from './CardView'
+import { placeMood } from './moods'
 import { Modal, Segmented } from './Overlays'
 
 export type Opponents = readonly [CharacterId, CharacterId, CharacterId]
@@ -121,14 +122,18 @@ export function Results({ opponents, scores, placements, note, paused, onPlayAga
   const order = ([0, 1, 2, 3] as Seat[]).sort((a, b) => placements[a] - placements[b] || a - b)
   return (
     <Modal title={t('results.title')} className="results">
-      <p className={`headline ${mine === 1 ? 'win' : ''}`}>{resultHeadline(placements)}</p>
+      {mine === 1 && <Celebration />}
+      <div className="winner">
+        {order.filter(seat => placements[seat] === 1).map(seat => <Portrait key={seat} id={seatAvatar(opponents, seat)} mood="happy" />)}
+        <p className={`headline ${mine === 1 ? 'win' : ''}`}>{resultHeadline(placements)}</p>
+      </div>
       <ol className="placements">
         {order.map(seat => {
           const tied = placements.filter(place => place === placements[seat]).length > 1
           return (
-            <li key={seat} className={seat === 0 ? 'me-row' : ''}>
+            <li key={seat} className={seat === 0 ? 'me-row' : ''} data-place={placements[seat]}>
               <span className="place">{t(`results.place.${placements[seat]}` as 'results.place.1')}</span>
-              <Avatar id={seatAvatar(opponents, seat)} />
+              <Avatar id={seatAvatar(opponents, seat)} mood={placeMood(placements[seat], placements)} />
               <span className="name">{seatName(opponents, seat)}</span>
               {tied && <span className="tie">{t('results.tie')}</span>}
               <span className="num">{t('table.points', { points: formatScore(scores[seat]) })}</span>
@@ -144,6 +149,11 @@ export function Results({ opponents, scores, placements, note, paused, onPlayAga
     </Modal>
   )
 }
+
+/** A burst of confetti for the human's wins. Decoration only: it takes no input and holds nothing back. */
+export const Celebration = () => (
+  <div className="confetti" aria-hidden="true">{Array.from({ length: 18 }, (_, index) => <i key={index} style={{ '--i': index } as CSSProperties} />)}</div>
+)
 
 export const reducedMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 

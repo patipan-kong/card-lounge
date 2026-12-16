@@ -4,7 +4,10 @@ import { initBridge, reportLoadingProgress, touchInput } from '../platform/bridg
 import { checkBrowserStorage, initStorage } from '../platform/storage'
 import { getSave, loadSave } from '../profile/save'
 import { App } from './App'
+import { preloadLobby, preloadPortraits } from './art'
 import './styles.css'
+import './lobby.css'
+import './crazy-eights.css'
 
 // Startup order (Playgama SDK required steps 2–4): the Bridge initialises first, the saved progress loads through it,
 // and only then does the game render. Without the Bridge the game starts at once in standalone mode.
@@ -15,8 +18,10 @@ async function boot() {
   const notice = loadSave()
   const language = initialLanguage(getSave().profile.settings.language, bridge?.platform.language, ...(navigator.languages ?? []), navigator.language)
   document.documentElement.dataset.input = touchInput() ? 'touch' : 'pointer'
+  await preloadLobby()
   reportLoadingProgress(100)
   createRoot(document.getElementById('root')!).render(<App initialLanguage={language} notice={notice} />)
+  preloadPortraits()
 }
 
 void boot()

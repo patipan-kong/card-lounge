@@ -1,8 +1,9 @@
-// Placeholder DOM cards: clean and readable. Final faces (openly licensed vector set) arrive on Day 9.
+// DOM cards: clean and readable. The card back and the portraits are artwork (art.ts).
 import type { CSSProperties, MouseEvent } from 'react'
 import { rankOf, suitOf, type Card, type Suit } from '../core/cards'
 import { cardName } from '../i18n/i18n'
 import { AVATAR_COLORS, CHARACTER_NAMES, type CharacterId } from '../profile/characters'
+import { portrait, type Mood, type PortraitId } from './art'
 
 // U+FE0E asks for the text (not emoji) presentation of the suit symbols.
 export const SUIT_SYMBOL: Record<Suit, string> = { C: '♣︎', D: '♦︎', H: '♥︎', S: '♠︎' }
@@ -43,11 +44,13 @@ export function CardBack({ className = '', style }: { className?: string; style?
   return <div className={`card back ${className}`} style={style} aria-hidden="true" />
 }
 
-// Placeholder avatars: a colour and the name's initial. Final avatar art is Day 9.
+/** A character bust without a frame. Decorative: the name always stands beside it. */
+export const Portrait = ({ id, mood = 'normal' }: { id: PortraitId; mood?: Mood }) =>
+  <img className="portrait" src={portrait(id, mood)} alt="" draggable={false} data-mood={mood} />
 
-export function Avatar({ id }: { id: CharacterId | 'you' }) {
-  const color = id === 'you' ? '#1f6f5c' : AVATAR_COLORS[id]
-  return <span className="avatar" style={{ background: color }} aria-hidden="true">{id === 'you' ? '★' : CHARACTER_NAMES[id][0]}</span>
+/** The same bust in a round frame of the character's colour. */
+export function Avatar({ id, mood }: { id: PortraitId; mood?: Mood }) {
+  return <span className="avatar" style={{ background: id === 'you' ? '#fde7b0' : AVATAR_COLORS[id] }} aria-hidden="true"><Portrait id={id} mood={mood} /></span>
 }
 
 export const characterName = (id: CharacterId) => CHARACTER_NAMES[id]

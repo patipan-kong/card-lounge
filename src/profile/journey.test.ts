@@ -7,7 +7,7 @@ import { crazyEightsDriver, newSavedMatch, type Driver } from '../match/session'
 import { newSumTenMatch, stepAI as stepSumTen, sumTenDriver } from '../match/sum-ten'
 import { stepAI as stepCrazyEights } from '../match/controller'
 import { stepAI as stepHearts } from '../match/hearts'
-import { aboutMinutes, minutesRange } from './duration'
+import { aboutMinutes, LOBBY_MINUTES } from './duration'
 import { guideDone, SKIPPED, tipActive, TIPS, withGuide } from './guidance'
 import { configOf, dismissResult, FIRST_MATCH, homeAction, inProgress, isNewPlayer, recordStep, startMatch, touched, withMatch, type JourneyEvent } from './journey'
 import { defaultSave, GAME_FORMATS, GAME_IDS, parseSave, type AnyFormat, type AnyMatch, type GameId, type MatchConfig, type SaveData } from './save'
@@ -274,6 +274,13 @@ describe('duration labels', () => {
     const order = (game: GameId, formats: AnyFormat[]) => formats.map(format => aboutMinutes(game, format, 'normal'))
     for (const game of GAME_IDS) expect(order(game, [...GAME_FORMATS[game]])).toEqual(order(game, [...GAME_FORMATS[game]]).sort((a, b) => a - b))
     expect(PLAYERS.map(count => aboutMinutes('old-maid', 'standard', 'normal', count))).toEqual([5, 7, 9, 10])
-    expect(minutesRange('crazy-eights', 'normal')).toEqual([2, 6])
+  })
+
+  it('the setup screen stays within the approved lobby range at the default player count (A-58)', () => {
+    for (const game of GAME_IDS) {
+      const all = GAME_FORMATS[game].map(format => aboutMinutes(game, format, 'normal')), [from, to] = LOBBY_MINUTES[game]
+      expect(Math.max(...all), game).toBeLessThanOrEqual(to)
+      expect(Math.min(...all), game).toBeGreaterThanOrEqual(from)
+    }
   })
 })

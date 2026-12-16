@@ -7,12 +7,16 @@ import { ROUNDS, type Action, type Format, type GameEvent, type PlayerView } fro
 import { number, suitName, t, type Language } from '../i18n/i18n'
 import type { Seat } from '../match/result'
 import { touchInput } from '../platform/bridge'
+import type { CharacterId } from '../profile/characters'
 import { getSave, type SavedMatch, type Speed } from '../profile/save'
 import { tipActive, type Guides } from '../profile/guidance'
 import { crazyEightsDriver } from '../match/session'
-import { Avatar, CardBack, CardFace, isRed, SUIT_SYMBOL } from './CardView'
+import { gameIcon, type Mood } from './art'
+import { Avatar, CardBack, CardFace, characterName, isRed, Portrait, SUIT_SYMBOL } from './CardView'
+import { Icon } from './Icon'
+import { seatMoods } from './moods'
 import { HowToPlay, Modal, SuitPicker } from './Overlays'
-import { animateFrom, flyBack, Hand, seatName as sharedSeatName, Opponent, reducedMotion, Results, seatAvatar, TableMenu, type Bubble } from './TableParts'
+import { animateFrom, Celebration, flyBack, Hand, seatName as sharedSeatName, reducedMotion, Results, seatAvatar, TableMenu, type Bubble } from './TableParts'
 import { Prompt, type Tip } from './Tip'
 import { ANIMATION_MS, useMatch, type EventBatch } from './useMatch'
 
@@ -111,16 +115,26 @@ export function Table(props: TableProps) {
 
   const hand = sortHand(view.hand)
   const result = matchResult(state)
+  const moods = seatMoods(batch.events)
 
   return (
-    <div className={`table ${myTurn ? 'my-turn' : ''}`} onClick={() => { if (!myTurn && state.phase === 'playing') speedUp() }}>
+    <div className={`table ce ${myTurn ? 'my-turn' : ''}`} onClick={() => { if (!myTurn && state.phase === 'playing') speedUp() }}>
       <header className="table-header">
-        <span className="round-label">{formatName(match.format)} · {t('table.round', { round: view.roundNumber, total: view.totalRounds })}</span>
-        <button type="button" className="menu-button" onClick={event => { event.stopPropagation(); setMenuOpen(true) }}>☰ {t('table.menu')}</button>
+        <div className="game-badge">
+          <img src={gameIcon('crazy-eights')} alt="" draggable={false} />
+          <span><b>{t('game.crazyEights')}</b><span className="round-label">{formatName(match.format)} · {t('table.round', { round: view.roundNumber, total: view.totalRounds })}</span></span>
+        </div>
+        <div className="header-actions">
+          <button type="button" className="round-button" aria-label={t('howto.title')} onClick={event => { event.stopPropagation(); setHowTo(true) }}><Icon name="help" /></button>
+          <button type="button" className="round-button" aria-label={`${t('settings.speed')}: ${t('speed.fast')}`} aria-pressed={props.speed === 'fast'}
+            onClick={event => { event.stopPropagation(); props.onSpeed(props.speed === 'fast' ? 'normal' : 'fast') }}><Icon name="fast" /></button>
+          <button type="button" className="round-button menu-button" aria-label={t('table.menu')} onClick={event => { event.stopPropagation(); setMenuOpen(true) }}><Icon name="menu" /></button>
+        </div>
       </header>
+      <div className="felt" aria-hidden="true" />
 
       {([2, 1, 3] as Seat[]).map(seat => (
-        <Opponent key={seat} seat={seat} opponents={match.opponents} handSize={view.handSizes[seat]} active={state.phase === 'playing' && view.turn === seat}
+        <Friend key={seat} seat={seat} id={match.opponents[seat - 1]} mood={moods[seat]} handSize={view.handSizes[seat]} active={state.phase === 'playing' && view.turn === seat}
           score={view.scores[seat]} bubble={bubbles[seat]} anchor={element => { anchors.current[seat] = element }} />
       ))}
 
@@ -154,7 +168,7 @@ export function Table(props: TableProps) {
           {mustPass && <span className="prompt-actions"><button type="button" className="primary" disabled={paused} onClick={() => act({ type: 'pass', seat: 0 })}>{t('action.pass')}</button></span>}
         </div>
         <div className="my-info" ref={element => { anchors.current[0] = element }}>
-          <Avatar id="you" />
+          <Avatar id="you" mood={moods[0]} />
           <span className="name">{t('table.you')}</span>
           <span className="points">{t('table.points', { points: number(view.scores[0]) })}</span>
           {bubbles[0] && <span key={bubbles[0].key} className="bubble">{bubbles[0].text}</span>}
@@ -185,20 +199,45 @@ export function Table(props: TableProps) {
   )
 }
 
+/** A friend at the table: the bust behind the table's edge, then the name plate and the face-down hand. */
+function Friend({ seat, id, mood, handSize, active, score, bubble, anchor }: {
+  seat: Seat; id: CharacterId; mood: Mood; handSize: number; active: boolean; score: number
+  bubble?: Bubble; anchor: (element: HTMLElement | null) => void
+}) {
+  return (
+    <div className={`seat seat-${seat} friend ${active ? 'active' : ''}`} data-seat={seat}>
+      <Portrait id={id} mood={mood} />
+      <div className="who">
+        <span className="name">{characterName(id)}</span>
+        <span className="points">{t('table.points', { points: number(score) })}</span>
+        {bubble && <span key={bubble.key} className="bubble">{bubble.text}</span>}
+      </div>
+      <div className="backs" ref={anchor} role="img" aria-label={t('table.cards', { count: handSize })}>
+        {Array.from({ length: Math.min(handSize, 5) }, (_, index) => <CardBack key={index} className="mini" />)}
+        <span className="count">{handSize}</span>
+      </div>
+    </div>
+  )
+}
+
 function RoundSummary({ match, paused, onNext }: { match: SavedMatch; paused: boolean; onNext: () => void }) {
   const state = match.state
   const end = state.round.end!
   const headline = end.reason === 'blocked' ? t('summary.blocked')
     : end.winner === 0 ? t('summary.youWentOut') : t('summary.wentOut', { name: seatName(match, end.winner!) })
   return (
-    <Modal title={t('summary.roundTitle', { round: state.round.number, total: ROUNDS[match.format] })} className="summary">
-      <p className="headline">{headline}</p>
+    <Modal title={t('summary.roundTitle', { round: state.round.number, total: ROUNDS[match.format] })} className="summary ce-summary">
+      {end.winner === 0 && <Celebration />}
+      <div className="winner">
+        {end.winner !== null && <Portrait id={seatAvatar(match.opponents, end.winner)} mood="happy" />}
+        <p className={`headline ${end.winner === 0 ? 'win' : ''}`}>{headline}</p>
+      </div>
       <table className="scores">
         <thead><tr><th /><th>{t('summary.left')}</th><th>{t('summary.round')}</th><th>{t('summary.total')}</th></tr></thead>
         <tbody>
           {([0, 1, 2, 3] as Seat[]).map(seat => (
             <tr key={seat} className={seat === 0 ? 'me-row' : ''}>
-              <td className="who-cell"><Avatar id={seatAvatar(match.opponents, seat)} /> {seatName(match, seat)}</td>
+              <td className="who-cell"><Avatar id={seatAvatar(match.opponents, seat)} mood={seat === end.winner ? 'happy' : 'normal'} /> {seatName(match, seat)}</td>
               <td className="left-cards">{state.round.hands[seat].length ? sortHand(state.round.hands[seat]).map(card => <CardFace key={card} card={card} className="tiny" />) : '—'}</td>
               <td className="num">{number(handPenalty(state.round.hands[seat]))}</td>
               <td className="num total">{number(state.scores[seat])}</td>

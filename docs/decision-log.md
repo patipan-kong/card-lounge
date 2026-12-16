@@ -93,6 +93,8 @@ Phase 0 approved by the owner on 8 December 2026.
 | A-55 | V0.5.0 scope (same brief): Play Now starts Crazy Eights Quick at the default speed with no setup; Continue resumes the most recent match; Play Again repeats the last completed configuration; duration labels are estimates; guidance is contextual, skippable and remembered, with no scripted tutorial; analytics go only through the Playgama Bridge. Guidance explains controls and goals; it does not suggest moves, so the spec's "no hints" exclusion stands. |
 | A-56 | V0.5.0 playtest (owner, review-fixes brief, 16 December 2026): functional human playtest **PASS**. Lobby visual appeal **NOT APPROVED**. Gameplay visual appeal **NOT APPROVED**. The visual redesign is separate work in V0.5.1 and does not extend V0.5.0. Same brief: the first human action of a match is a save point, added to those of O-1. |
 | A-57 | Art direction and version plan (same brief). Direction for V0.5.1: bright, colourful, family-friendly casual card game; original anime-inspired cartoon characters; the friendly feel of playing cards with friends; a distinct visual identity for each game; no casino-like presentation; approved gameplay and functional UX preserved. Versions: 0.5.0 Conversion & Engagement, 0.5.1 Casual Anime Visual Redesign, 0.6.0 Basic Progression & Economy, 0.7.0 Minimum Monetization, 0.8.0 Final Polish & Sandbox RC, 0.9.x Data-driven Optimization, 1.0.0 Production Release. Time to Sandbox stays the priority. Future product ideas from the brief are candidates in the roadmap backlog, not approved specifications. |
+| A-58 | V0.5.1 Casual Anime redesign (owner brief, 16 December 2026). The six attached concepts are the approved visual references (`docs/art/v0.5.1/concept-*.webp`), not pixel-perfect specifications: game rules and application state win where a mockup is wrong. **2D first:** React, CSS, SVG and WebP stay; no Phaser, Three.js, PixiJS, WebGL or new engine unless human playtesting finds a concrete limit. Milestones: A assets, B vertical slice (lobby, setup, Crazy Eights), C the other five tables, only after the owner approves B in a human playtest. Lobby order and approximate durations: Crazy Eights 2–6 min, Sum Ten 3–6 (revised), Old Maid 5–15, President 4–13 (provisional, from the extended-format playtest), Hearts 6–16, Hearts Deluxe 10–23. Supersedes the picker order in A-52; the save order is unchanged. Brand line: "Good Friends. Great Card Games!" Faces are cosmetic and use public information only. |
+| A-59 | Future collections (same brief), candidates only: Card, Friends, Outfit, Lounge and Game Collections. V0.5.1 has the default Cozy Cafe only. The visual layers (lounge, table, characters, cards, controls) stay separate so cosmetics can change later; no theme engine, unlock system or economy now. |
 
 ## Deferred
 
@@ -100,7 +102,7 @@ Phase 0 approved by the owner on 8 December 2026.
 | --- | --- | --- |
 | D-01 | Exact round XP, match XP, Coins, level curve and level-up bonuses. | Before Day 8 |
 | D-02 | Cosmetic prices and level gates. | Before Day 8 |
-| D-03 | Final AI character artwork (names approved in A-47); card back and table theme designs; choice of card-art set. | V0.5.1 (A-57) |
+| D-03 | Choice of card-face art. Characters, card back and table are in V0.5.1 (A-58); faces stay as they are for now. | After V0.5.1 |
 | D-04 | Final advertising behaviour and frequency. | Playgama integration (Day 11) and Sandbox playtests |
 | D-05 | Optional gameplay boosts. | After the Sandbox RC |
 | D-06 | Whether to keep the shortest format (Quick) for each game. Formats stay 3 / 5 / 8 rounds until then. | After Hearts and an overall match-duration review |
@@ -114,6 +116,8 @@ O-3 and O-6 to O-10 were closed by the owner on 10 December 2026 (see Resolved i
 | --- | --- | --- | --- |
 | O-11 | Does Card Lounge need its own `saas.publicToken` in `playgama-bridge-config.json` for its events to appear in the developer console's telemetry? The game has no application in the console yet, so it has no token. The analytics page asks for none; the telemetry guide says error reports need one. | V0.5.0 | Config stays `{}`. Bridge 2.5.1 sends events without a token, identified by the game id in the host URL. Verify in the Sandbox; add the token once the application exists. |
 | O-12 | A-38 limits Hearts Classic interstitials to "after every 4 completed hands", but the current Bridge SDK (required step 7) leaves frequency to the Bridge. | Phase 6 proposals | No advertisements yet. Decide before V0.7.0. |
+| O-13 | Which version adds music and sound effects? V0.8.0 lost the audio item when A-57 retitled it. | V0.5.1 | No audio. |
+| O-14 | The player is shown as the lounge cat. The mockups show Oliver as "You", but Oliver is also an AI opponent, and one table must not show a character twice. Keep the cat, or supply a separate player character? | V0.5.1 | The cat. |
 
 ## Resolved issues
 

@@ -1,5 +1,5 @@
-// The six AI characters (A-24–A-26). Cosmetic only: names and avatars never affect play. Placeholder avatar
-// colours until Day 9 (D-03). Each character uses the collectible avatar with the same id.
+// The six AI characters (A-24–A-26). Cosmetic only: names and avatars never affect play. Each character uses the
+// collectible avatar with the same id.
 import { deriveSeed, shuffle, STREAM } from '../core/rng'
 
 export const CHARACTER_IDS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'] as const
@@ -10,9 +10,9 @@ export const CHARACTER_NAMES: Record<CharacterId, string> = {
   c1: 'Oliver', c2: 'Leo', c3: 'Noah', c4: 'Emma', c5: 'Sophie', c6: 'Mia',
 }
 
-/** Placeholder avatar colour per character. */
+/** Avatar frame colour per character (A-58). */
 export const AVATAR_COLORS: Record<CharacterId, string> = {
-  c1: '#c2410c', c2: '#0369a1', c3: '#7c3aed', c4: '#047857', c5: '#be123c', c6: '#a16207',
+  c1: '#a9cdf5', c2: '#f7b1ae', c3: '#a9dcc2', c4: '#ffd98a', c5: '#d3bdf5', c6: '#fbbdd3',
 }
 
 export const isCharacterId = (value: unknown): value is CharacterId => CHARACTER_IDS.includes(value as CharacterId)

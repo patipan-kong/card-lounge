@@ -24,7 +24,7 @@
   border-radius: 9px;
 }
 .om-name { display: flex; align-items: center; justify-content: center; gap: 3px; }
-.om-name .avatar { width: 20px; height: 20px; font-size: 10px; flex-shrink: 0; }
+.om-name .avatar { width: 20px; height: 20px; flex-shrink: 0; }
 .om-turn { border-color: var(--accent); background: #153f36; }
 .om-target { border: 1px dashed var(--accent); }
 .om-center { grid-area: center; align-self: center; text-align: center; font-size: clamp(12px, 3vw, 16px); }

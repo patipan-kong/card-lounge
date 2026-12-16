@@ -52,7 +52,7 @@ export const th: Record<MessageId, string> = {
   'st.mostWins': 'ผู้ที่ชนะรอบมากที่สุดชนะเกม',
   'st.place': 'อันดับ {place}',
   'app.title': 'The Card Lounge',
-  'app.subtitle': 'เกมไพ่คลาสสิก',
+  'app.subtitle': 'เพื่อนดี ๆ กับเกมไพ่สนุก ๆ',
   'app.version': 'เวอร์ชัน {version}',
 
   'game.crazyEights': 'เครซีเอตส์',
@@ -60,12 +60,19 @@ export const th: Record<MessageId, string> = {
   'game.president': 'President',
   'game.president.tagline': 'ลงไพ่ที่สูงกว่า หมดมือก่อนชนะ',
 
+  'game.crazyEights.goal': 'ลงไพ่ให้ตรงดอกหรือแต้มกับใบบนสุด แล้วลงให้หมดมือก่อนเพื่อน',
+  'game.sumTen.goal': 'จั่วไพ่แล้วจับคู่ให้รวมได้สิบ ครบสามคู่ก่อนเพื่อน',
+  'game.oldMaid.goal': 'จับคู่ไพ่ให้หมดมือ อย่าเหลือควีนใบสุดท้ายไว้กับตัว',
+  'game.president.goal': 'ลงไพ่ที่สูงกว่ากองกลาง ใครหมดมือคนแรกได้เป็นประธานาธิบดี',
+  'game.hearts.goal': 'หลบโพแดงและควีนโพดำ แต้มน้อยที่สุดชนะ',
+  'game.heartsDeluxe.goal': 'โพแดงและควีนโพดำเสียแต้ม แจ็คข้าวหลามตัดได้ 100 แต้ม แต้มมากที่สุดชนะ',
+
   'home.new': 'เล่นเลย',
   'home.continue': 'เล่นต่อ',
   'home.again': 'เล่นอีกครั้ง',
   'home.choose': 'หรือเลือกเกม',
   'time.about': 'ประมาณ {minutes} นาที',
-  'time.range': 'ประมาณ {from}–{to} นาที',
+  'time.range': '{from}–{to} นาที',
   'setup.playerCount': '{count} คน',
 
   'tip.skip': 'ข้ามคำแนะนำ',
@@ -91,10 +98,10 @@ export const th: Record<MessageId, string> = {
   'tip.om.pair': 'เป้าหมาย: อย่าเหลือควีนใบสุดท้าย เลือกไพ่สองใบที่แต้มเดียวกัน แล้วกดทิ้งคู่',
   'tip.om.draw': 'เลือกไพ่คว่ำหนึ่งใบของ {name} ด้านบน แล้วลุ้นให้ได้คู่',
 
-  'title.newMatch': 'เริ่มเกมใหม่',
   'title.resume': 'เล่นต่อ',
   'title.resumeDetail': '{format} · รอบที่ {round} จาก {total}',
 
+  'settings.title': 'ตั้งค่า',
   'settings.language': 'ภาษา',
   'settings.speed': 'ความเร็ว AI',
   'speed.normal': 'ปกติ',
@@ -132,6 +139,7 @@ export const th: Record<MessageId, string> = {
   'confirm.abandon.ok': 'ยกเลิกเกมเดิมและเริ่มใหม่',
 
   'table.round': 'รอบ {round}/{total}',
+  'table.cards': 'ไพ่ {count} ใบ',
   'table.menu': 'เมนู',
   'table.you': 'คุณ',
   'table.points': '{points} แต้ม',

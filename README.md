@@ -3,7 +3,7 @@
 **Classic Card Games**: six games for the web and Playgama: Crazy Eights, President, Hearts and Hearts Deluxe against
 three AI opponents, and Sum Ten (ผสมสิบ) and Old Maid (อีแก่กินน้ำ) for three to six players.
 
-- Version: V0.5.0 release candidate (conversion and engagement); changes in [CHANGELOG.md](CHANGELOG.md)
+- Version: V0.5.0 released to `main` (tag `v0.5.0`); V0.5.1 Casual Anime redesign in progress; changes in [CHANGELOG.md](CHANGELOG.md)
 - Target: Playgama Sandbox Release Candidate, 28 December 2026
 - Stack: React, TypeScript (strict), Vite, Vitest, DOM card rendering, Playgama Bridge
 
@@ -20,8 +20,12 @@ on `feature/old-maid` ([Phase 4](docs/tasks/phase-4-sum-ten.md), [Phase 5](docs/
 **Phase 5.5 (six-game integration)**: complete. V0.4.0 passed the Codex integration review and the owner smoke test,
 is merged into `main` and tagged `v0.4.0`. **Gameplay Freeze** of all six games since 10 December 2026 (A-53); not
 yet a Playgama release ([Phase 5.5 status](docs/tasks/phase-5-5-integration.md)).
-**V0.5.0 (conversion and engagement)**: release candidate on `feature/v0.5.0-conversion-engagement`; functional
-playtest passed, review findings fixed, final re-review pending. The visual design is not approved: redesign in V0.5.1 ([V0.5.0 status](docs/tasks/v0-5-0-conversion-engagement.md)).
+**V0.5.0 (conversion and engagement)**: finalized on 16 December 2026, independent review GO, merged into `main` and tagged
+`v0.5.0` ([report](docs/tasks/v0-5-0-conversion-engagement.md)).
+
+**V0.5.1 (Casual Anime visual redesign)**: milestones A (assets) and B (lobby, setup, Crazy Eights) are on
+`feature/v0.5.1-casual-anime-redesign`, waiting for the owner's human playtest. Milestone C (the other five tables) has not
+started ([report](docs/tasks/v0-5-1-casual-anime-redesign.md), [artwork](docs/asset-manifest.md)).
 
 ## Documentation
 
