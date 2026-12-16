@@ -4,9 +4,13 @@ Owner brief of 16 December 2026 (A-58, A-59). Branch `feature/v0.5.1-casual-anim
 
 ## Status
 
-**Milestones A, B and C are implemented** (Claude; artwork by Codex). The independent review of
-`f1a5edb` was a CONDITIONAL GO (no P0 or P1); its [seven findings](#review-fixes) are fixed. Waiting for the Codex re-review and the **final Human Playtest Gate**.
-Not merged, tagged or uploaded. The build shows version 0.5.1 (the Bridge takes plain x.y.z numbers only); it is a playtest build, not a release.
+**Finalized (16 December 2026, A-63): independent re-review GO, owner human playtest 11/11 PASS, merged into `main` and tagged `v0.5.1`, not uploaded.**
+Implemented by Claude, artwork by Codex. The independent review of `f1a5edb` was a CONDITIONAL GO (no P0 or P1); its [seven findings](#review-fixes) are resolved.
+
+- **Approved build:** `aad52e5666d66dd43ab19a891d4a0013cdca0840`; the release commit after it changes documentation only.
+- **Archive:** `release/card-lounge-playgama-0.5.1.zip`, 2,021,500 bytes, SHA-256 `ae834bb281d4b8fbcc8d7cade74822e566a21257d171efa792f4ead67f26c0f5`.
+- **Owner approvals:** all six games, lobby, Game Detail, Results, the refined sound effects, and play on a physical Samsung Galaxy S24.
+- **Freeze:** Gameplay (A-53), Visual Design and Basic SFX.
 
 **Refinement after the owner's review of `5c8b4ae` (A-60):** done in `a9659fb`; lobby approved, setup to be polished only (A-61).
 
@@ -67,8 +71,8 @@ For listening only, not in the build: `npm run dev`, then `/sound-preview.html`.
 **Sound refinement after the owner's desktop playtest.** The owner passed all six games, the lobby, Game Detail and Results on desktop; the
 one remark was that drawing and playing cards sounded like drums. `deal`, `draw` and `play` in `ui/sound.ts` are now soft filtered noise only.
 Rendered offline: the start of `play` went from 5 to 45 ms and of `draw` from 10 to 65 ms; the low thump (190 to 110 Hz), which carried nearly all of
-the energy of `play`, is gone; `play` peaks at 0.07 instead of 0.20. The other five sounds and the cutoff and pause behaviour are unchanged. Whether it
-sounds right is for the owner to judge.
+the energy of `play`, is gone; `play` peaks at 0.07 instead of 0.20. The other five sounds and the cutoff and pause behaviour are unchanged. The owner
+then approved the sounds (A-63).
 
 Screenshots: `built-president-exchange-*.webp`, and `before-president-exchange-360x640-th.webp`.
 
@@ -107,16 +111,19 @@ Screenshots: `built-president-exchange-*.webp`, and `before-president-exchange-3
 
 ## Limitations
 
-- Not tested on a real phone (Galaxy S24), Safari, Firefox or Edge. The refined card sounds were checked by measurement and behaviour, not yet by ear.
+- Accepted, not blocking (A-63): during the deal a card can be pressed while it is still transparent, until its flying copy lands.
+- Not tested on Safari, Firefox or Edge.
   The Thai wording has not been checked by a native reader.
-- All touch checks are emulated. Whether the President exchange is comfortable on a real phone is for the owner to decide.
+- The touch checks in this report are emulated; real-phone play was approved by the owner on a Galaxy S24.
 - The normal 13-card hands of President and Hearts keep one row, about 22 px per card at 360 px.
 - In Hearts Deluxe the header has no speed button on screens up to 400 px wide; the speed is in the menu.
 - With many saved matches the lobby scrolls inside itself on a small phone, as in V0.5.0. Skip tips is 32 to 36 px high.
 - Still open before the Sandbox RC: background music (V0.8.0), the public token and live analytics (O-11), live storage timing, sound on the live platform,
-  QA Tool, physical devices. Hearts Classic ads (O-12) before V0.7.0.
+  QA Tool, physical devices other than the Galaxy S24. Hearts Classic ads (O-12) before V0.7.0.
 
 ## Final human playtest checklist (owner)
+
+**Result, 16 December 2026: 11/11 PASS.**
 
 Desktop and Galaxy S24, portrait and landscape, English and Thai. Play at least one whole match of each game.
 

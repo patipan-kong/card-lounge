@@ -28,7 +28,7 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | 0.5.0 | Conversion & Engagement: Play Now, lobby, guidance, repeat play, analytics | Complete (16 December 2026): review GO, merged, tag `v0.5.0` ([report](tasks/v0-5-0-conversion-engagement.md)) |
 | 0.5.1-A | Casual Anime redesign: production artwork and shared visual system (A-58) | Done |
 | 0.5.1-B | Vertical slice: lobby, setup, Crazy Eights table and results | Done; lobby and table direction approved (A-61) |
-| 0.5.1-C | The other five tables, setup polish, animation, sound effects, results | Implemented, review findings fixed; re-review, then the **final Human Playtest Gate** ([report](tasks/v0-5-1-casual-anime-redesign.md)) |
+| 0.5.1-C | The other five tables, setup polish, animation, sound effects, results | Complete (16 December 2026, A-63): review GO, playtest 11/11, merged, tag `v0.5.1` ([report](tasks/v0-5-1-casual-anime-redesign.md)) |
 | 0.6.0 | Basic Progression & Economy (D-01, D-02, D-07) | Not started |
 | 0.7.0 | Minimum Monetization (D-04, O-12) | Not started |
 | 0.8.0 | Final Polish, background music & Sandbox RC; upload only with owner approval | Not started |
@@ -36,7 +36,7 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | 1.0.0 | Production Release | Not started |
 
 **Gameplay Freeze (A-53, 10 December 2026):** the core gameplay of all six games changes only through a separate
-approved task. This is not Playgama production-release approval. A planned development break follows V0.4.0.
+approved task. Since V0.5.1 the same holds for the visual design and the basic sound effects (A-63). This is not Playgama production-release approval. A planned development break follows V0.4.0.
 
 Version numbers after 0.3.0 are assigned when each phase starts. 0.4.0 is the integrated six-game build, not the
 progression milestone of the original plan below.
