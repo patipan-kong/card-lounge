@@ -13,6 +13,8 @@ Not merged, tagged or uploaded. No gameplay change: `src/games`, `src/core` and 
   approved durations. A tile opens the game's setup; Resume and See results stay one click. Language and AI speed
   moved into Settings. How to play moved from the tiles to the setup screen.
 - **Game setup:** one screen for all six games with picture, objective, players, formats and How to play.
+- **After the owner's review (A-60):** a more compact landscape lobby that fits without scrolling, and a centred setup panel
+  in place of the full-screen split.
 - **Crazy Eights:** three friends around a cafe table, expressions, name plates, a speed button and How to play in the
   header, new round and match results with confetti for the player's wins.
 - **All games:** new dialogs, buttons, portraits and card back. The other five tables otherwise look as in V0.5.0.

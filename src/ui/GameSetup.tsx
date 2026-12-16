@@ -26,26 +26,28 @@ export function GameSetup({ game, speed, initialFormat, initialPlayers, formatLe
   const [players, setPlayers] = useState(initialPlayers)
   return (
     <div className="screen format-screen" data-game={game}>
-      <div className="setup-art" aria-hidden="true">
-        <img className="setup-friends" src={FRIENDS} alt="" draggable={false} />
-        <img className="setup-icon" src={gameIcon(game)} alt="" draggable={false} />
-      </div>
+      <img className="setup-friends" src={FRIENDS} alt="" draggable={false} />
       <div className="setup-panel">
-        <h1>{t(GAME_NAME[game])}</h1>
-        <p className="setup-goal">{t(GOAL[game])}</p>
+        <header className="setup-head">
+          <img className="setup-icon" src={gameIcon(game)} alt="" draggable={false} />
+          <h1>{t(GAME_NAME[game])}</h1>
+          <p className="setup-goal">{t(GOAL[game])}</p>
+        </header>
         {players !== undefined && (
           <section className="setup-group">
-            <h2>{t('setup.players')}</h2>
+            <h2><Icon name="friends" />{t('setup.players')}</h2>
             <div className="player-counts" role="radiogroup" aria-label={t('setup.players')}>
               {PLAYER_COUNTS.map(count => (
-                <button key={count} type="button" role="radio" aria-checked={count === players} data-players={count}
-                  className={`choice ${count === players ? 'selected' : ''}`} onClick={() => setPlayers(count)}>{number(count)}</button>
+                <button key={count} type="button" role="radio" aria-checked={count === players} aria-label={t('setup.playerCount', { count })} data-players={count}
+                  className={`choice ${count === players ? 'selected' : ''}`} onClick={() => setPlayers(count)}>
+                  <span className="count-long">{t('setup.playerCount', { count })}</span><span className="count-short">{number(count)}</span>
+                </button>
               ))}
             </div>
           </section>
         )}
         <section className="setup-group">
-          <h2>{t('format.title')}</h2>
+          <h2><Icon name="cards" />{t('format.title')}</h2>
           <div className="formats" role="radiogroup" aria-label={t('format.title')}>
             {GAME_FORMATS[game].map(option => (
               <button key={option} type="button" role="radio" aria-checked={option === format} data-format={option}

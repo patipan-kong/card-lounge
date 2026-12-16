@@ -28,14 +28,14 @@
 .game-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); width: min(max(1080px, 142vh), 100%); flex: none; }
 .game-tile { position: relative; min-width: 0; display: flex; flex-direction: column; border-radius: 22px; border: 3px solid #fffaf0; background: radial-gradient(circle at 24% 30%, rgba(255, 255, 255, 0.75), transparent 46%), linear-gradient(160deg, var(--g1), var(--g2)); box-shadow: 0 4px 0 var(--gd), 0 8px 16px rgba(90, 40, 30, 0.28); transition: transform 0.15s ease; }
 .app button.tile-open { flex: 1; display: grid; grid-template: 'icon name' auto 'icon tag' auto 'icon time' auto / 42% minmax(0, 1fr); align-content: center; align-items: center; justify-items: start; text-align: left; column-gap: 8px; width: 100%; padding: clamp(6px, 1.2vh, 14px) 14px clamp(6px, 1.2vh, 14px) 8px; border: none; border-radius: 19px; background: none; color: #3f1d1a; }
-.tile-icon { grid-area: icon; justify-self: center; width: 100%; height: clamp(84px, 15.5vh, 200px); object-fit: contain; filter: drop-shadow(0 4px 4px rgba(70, 25, 20, 0.28)); transition: transform 0.2s ease; }
+.tile-icon { grid-area: icon; justify-self: center; width: 100%; height: clamp(72px, 13vh, 170px); object-fit: contain; filter: drop-shadow(0 4px 4px rgba(70, 25, 20, 0.28)); transition: transform 0.2s ease; }
 @media (hover: hover) {
   .game-tile:hover { transform: translateY(-4px); }
   .game-tile:hover .tile-icon { transform: rotate(-4deg) scale(1.06); }
 }
-.tile-name { grid-area: name; font-size: clamp(18px, 3.1vh, 40px); font-weight: 600; line-height: 1.12; color: var(--gd); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65); overflow-wrap: anywhere; }
-.tile-tagline { grid-area: tag; font-size: clamp(12px, 1.8vh, 22px); line-height: 1.3; margin: 2px 0 5px; }
-.tile-time { grid-area: time; display: inline-flex; align-items: center; gap: 4px; font-size: clamp(12px, 1.8vh, 22px); font-weight: 600; background: rgba(255, 255, 255, 0.86); border-radius: 999px; padding: 1px 10px 1px 6px; white-space: nowrap; }
+.tile-name { grid-area: name; font-size: clamp(18px, 2.9vh, 34px); font-weight: 600; line-height: 1.12; color: var(--gd); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65); overflow-wrap: anywhere; }
+.tile-tagline { grid-area: tag; font-size: clamp(13px, 1.75vh, 19px); line-height: 1.3; margin: 2px 0 5px; }
+.tile-time { grid-area: time; display: inline-flex; align-items: center; gap: 4px; font-size: clamp(13px, 1.75vh, 19px); font-weight: 600; background: rgba(255, 255, 255, 0.86); border-radius: 999px; padding: 1px 10px 1px 6px; white-space: nowrap; }
 .app .game-tile button.resume { margin: 0 8px 8px; min-height: 40px; padding: 2px 10px; border: 2px solid #fff; background: var(--gd); color: #fff; font-weight: 600; font-size: 14px; line-height: 1.2; }
 .resume small { display: block; font-weight: 400; font-size: 12px; }
 .app button.settings-button { position: absolute; z-index: 4; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 14px 0 10px; font-size: 18px; }
@@ -45,16 +45,24 @@
 
 /* Landscape: one group of friends on each side of the logo and the main action. */
 @media (orientation: landscape) {
-  .lobby-scene { width: min(172vh, 100%); height: clamp(152px, 46vh, 640px); grid-template: 'logo' auto 'sub' auto 'cta' 1fr / minmax(0, 1fr);
-    background: url('../assets/branding/group-left.webp') left bottom 5% / min(36%, 61vh) auto no-repeat, url('../assets/branding/group-right.webp') right bottom 5% / min(36%, 61vh) auto no-repeat; }
+  .lobby-scene { width: min(max(1080px, 150vh), 100%); height: clamp(150px, 35.5vh, 500px); grid-template: 'logo' auto 'sub' auto 'cta' 1fr / minmax(0, 1fr);
+    background: url('../assets/branding/group-left.webp') left bottom 5% / min(34%, 47vh) auto no-repeat, url('../assets/branding/group-right.webp') right bottom 5% / min(34%, 47vh) auto no-repeat; }
   /* The near edge of the friends' table, with Oliver behind the main action. */
   .lobby-scene::after { content: ''; position: absolute; z-index: 1; inset: auto -16px 0; height: 13%; border-radius: 50% 50% 0 0 / 70% 70% 0 0; background: linear-gradient(#e6ab6a, #b8733a 45%, #98592a); box-shadow: inset 0 3px 0 #f7cf95, 0 -2px 8px rgba(70, 30, 10, 0.35); }
   .lobby-friends { display: none; }
-  .lobby-oliver { position: absolute; left: 50%; bottom: 10%; height: 47%; transform: translateX(-50%); }
-  .logo { grid-area: logo; margin-top: max(2px, 0.6vh); }
-  .logo img { height: clamp(60px, 18.5vh, 210px); }
+  .lobby-oliver { position: absolute; left: 50%; bottom: 16%; height: 50%; transform: translateX(-50%); }
+  /* The logo rises above the scene and the action hangs over the table edge, which leaves room for Oliver's face. */
+  .logo { grid-area: logo; margin-top: -2.2vh; }
+  .logo img { height: clamp(60px, 14.5vh, 180px); }
   .subtitle { grid-area: sub; margin-top: -0.6em; }
-  .app .title-screen .hero { grid-area: cta; width: min(max(400px, 52vh), 38vw); align-self: end; margin-bottom: clamp(5px, 1.4vh, 16px); }
+  .app .title-screen .hero { grid-area: cta; width: min(max(400px, 52vh), 38vw); align-self: end; margin-bottom: -3vh; }
+  .choose { margin-top: 3.4vh; }
+}
+/* Landscape: a saved match uses the place of the tagline, so saved matches never make the lobby taller. */
+@media (orientation: landscape) {
+  .has-saved .tile-tagline { display: none; }
+  .app .has-saved button.tile-open { grid-template: 'icon name' auto 'icon time' auto 'icon .' 46px / 42% minmax(0, 1fr); row-gap: 2px; }
+  .app .has-saved button.resume { position: absolute; left: calc(42% + 3px); right: 10px; bottom: 9px; margin: 0; }
 }
 /* Portrait and square: all six friends together above the logo. */
 @media (orientation: portrait) {
@@ -91,10 +99,16 @@
   .choose, .tile-tagline { display: none; }
   .app button.tile-open { grid-template: 'icon name' auto 'icon time' auto / 38% minmax(0, 1fr); padding: 3px 8px 3px 2px; min-height: 60px; }
   .tile-icon { height: 52px; }
+  /* No height for both: the match in progress matters more than the general duration. */
+  .has-saved .tile-time { display: none; }
+  .app .has-saved button.tile-open { grid-template: 'icon name' auto 'icon .' 42px / 24% minmax(0, 1fr); }
+  .app .has-saved button.resume { left: calc(24% + 3px); right: 5px; bottom: 5px; padding-inline: 2px; border-radius: 14px; }
+  .resume small { font-size: 11px; white-space: nowrap; }
   .tile-name { font-size: 16px; }
   .game-tile { border-radius: 16px; border-width: 2px; }
   .app .screen button.hero { min-height: 48px; padding: 2px 12px; }
-  .app .title-screen .hero { width: max(290px, 38vw); }
+  .logo { margin-top: 2px; }
+  .app .title-screen .hero { width: max(290px, 38vw); margin-bottom: 5px; }
   .hero-label { font-size: 21px; }
   .lobby-oliver { display: none; }
   .app .hero small { font-size: 12px; }
@@ -103,61 +117,96 @@
   .app button.settings-button { padding: 0; }
 }
 
-/* Game detail and setup: the game's own colour, its picture and the friends, then the choices. */
-.format-screen { position: relative; padding: 0; gap: 0; justify-content: flex-start; }
-.setup-art { position: relative; flex: 1 1 0; min-height: 0; width: 100%; }
-.setup-friends { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 96%; max-width: none; }
-.setup-icon { position: absolute; z-index: 2; left: 50%; bottom: -34px; transform: translateX(-50%); width: clamp(84px, 17vh, 160px); filter: drop-shadow(0 4px 5px rgba(70, 25, 20, 0.35)); }
-.setup-panel { position: relative; flex: none; width: 100%; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.7vh, 16px); padding: 38px 14px max(14px, env(safe-area-inset-bottom)); background: radial-gradient(circle at 50% 0, #fff, transparent 60%), var(--soft); border-top: 5px solid var(--g2); border-radius: 40px 40px 0 0; box-shadow: 0 -6px 20px rgba(80, 30, 20, 0.25); }
-.setup-panel h1 { font-size: clamp(28px, 5.4vh, 50px); font-weight: 600; line-height: 1.1; color: var(--gd); }
-.setup-goal { max-width: 34em; font-size: clamp(14px, 2.1vh, 18px); line-height: 1.4; text-wrap: balance; }
-.setup-group { width: min(560px, 100%); }
-.setup-group h2 { font-size: 15px; font-weight: 600; margin-bottom: 5px; color: var(--gd); }
-.formats, .player-counts { display: flex; gap: 10px; justify-content: center; }
-.app button.choice { flex: 1 1 0; min-width: 0; min-height: 44px; border: 3px solid #fff; border-radius: 18px; background: rgba(255, 255, 255, 0.85); color: var(--brown); box-shadow: 0 3px 0 var(--g2); }
-.app button.choice.selected { border-color: #fff; background: linear-gradient(#fff, var(--g1) 70%); box-shadow: 0 0 0 3px #ffb31f, 0 5px 0 3px var(--gold-edge); color: #3a1712; }
-.player-counts button.choice { padding: 0; font-size: 19px; font-weight: 600; }
-.format { display: flex; flex-direction: column; gap: 1px; align-items: center; justify-content: center; padding: clamp(6px, 1.5vh, 14px) 6px; }
-.format-name { font-size: clamp(17px, 2.5vh, 22px); font-weight: 600; }
-.format-rounds, .format-minutes { font-size: 13px; line-height: 1.3; }
-.screen-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 10px; width: min(430px, 100%); margin-top: 5px; }
-.app .screen-actions .hero { grid-column: 1 / -1; justify-self: center; width: min(340px, 94%); }
-.app button.soft { display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: #fff; border: 2px solid var(--g2); color: var(--gd); font-weight: 600; padding: 0.3em 0.8em; }
-@media (orientation: landscape) {
-  .format-screen { flex-direction: row; align-items: stretch; }
-  .setup-art { flex: 1 1 42%; overflow: hidden; }
-  .setup-friends { height: auto; width: 112%; }
-  .setup-icon { bottom: auto; top: 5%; width: min(44vh, 62%); }
-  .setup-panel { flex: 1 1 58%; justify-content: safe center; padding: 14px clamp(14px, 3vw, 44px); border-top: 0; border-left: 5px solid var(--g2); border-radius: 44px 0 0 44px; }
+/* Game detail and setup: one bounded panel in the game's colour over the cafe, with the friends looking over its edge. */
+.format-screen { position: relative; gap: 0; padding: max(8px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom)); justify-content: center; }
+/* The friends take the height that the panel leaves, so the choices never have to shrink or scroll for them. */
+.setup-friends { flex: 0 1 auto; min-height: 0; width: min(620px, 94%); object-fit: contain; object-position: center bottom; margin-bottom: -10px; filter: drop-shadow(0 3px 6px rgba(70, 25, 20, 0.3)); }
+.setup-panel { position: relative; flex: none; width: min(740px, 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 20px 18px; border: 4px solid #fffaf0; border-radius: 32px;
+  background: linear-gradient(rgba(255, 255, 255, 0.7), transparent 45%), repeating-conic-gradient(from 45deg, rgba(255, 255, 255, 0.28) 0 25%, transparent 0 50%) 0 0 / 56px 56px, var(--soft);
+  box-shadow: 0 0 0 3px var(--g2), 0 6px 0 3px var(--gd), 0 18px 36px rgba(70, 30, 10, 0.45); }
+.setup-head { display: grid; grid-template: 'icon name' auto 'icon goal' auto / auto minmax(0, 1fr); align-content: center; align-items: center; column-gap: 16px; width: 100%; text-align: left; }
+.setup-icon { grid-area: icon; width: 112px; height: 104px; object-fit: contain; filter: drop-shadow(0 4px 4px rgba(70, 25, 20, 0.3)); }
+.setup-head h1 { grid-area: name; align-self: end; font-size: 40px; font-weight: 600; line-height: 1.2; color: var(--gd); paint-order: stroke; -webkit-text-stroke: 6px #fff; filter: drop-shadow(0 2px 0 var(--g2)); }
+.setup-goal { grid-area: goal; align-self: start; font-size: 16px; line-height: 1.4; text-wrap: balance; }
+.setup-group { width: 100%; padding: 8px 12px 14px; border-radius: 22px; background: rgba(255, 255, 255, 0.6); }
+.setup-group h2 { display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 600; margin-bottom: 6px; color: var(--gd); }
+.setup-group .icon { font-size: 20px; }
+.formats, .player-counts { display: flex; gap: 10px; }
+.app button.choice { position: relative; flex: 1 1 0; min-width: 0; min-height: 44px; border: 2px solid var(--g1); border-radius: 18px; background: #fff; color: var(--brown); box-shadow: 0 3px 0 var(--g1); }
+.app button.choice.selected { border-color: #fff; background: linear-gradient(#fff, var(--g1) 75%); box-shadow: 0 0 0 3px #ffb31f, 0 4px 0 3px var(--gold-edge); color: #3a1712; }
+/* Selection is never shown by colour alone. */
+.choice.format.selected::after { content: '✓'; position: absolute; top: -9px; right: -5px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; background: var(--gd); color: #fff; font: 700 15px/22px system-ui, sans-serif; text-align: center; }
+.player-counts button.choice { padding: 0 2px; border-radius: 999px; font-size: 17px; font-weight: 600; white-space: nowrap; }
+.count-short { display: none; }
+.format { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 4px; }
+.format-name { font-size: 19px; font-weight: 600; line-height: 1.3; }
+.format-rounds, .format-minutes { font-size: 14px; line-height: 1.3; }
+.screen-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr) minmax(0, 1fr); align-items: center; gap: 14px; width: 100%; margin-top: 2px; }
+.app .screen-actions .hero { grid-column: 2; grid-row: 1; width: 100%; min-height: 60px; padding-inline: 8px; }
+.screen-actions .hero-label { font-size: 28px; }
+.app button.soft { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; background: #fff; border: 2px solid var(--g2); color: var(--gd); font-weight: 600; padding: 0.3em 0.6em; box-shadow: 0 3px 0 var(--g2); }
+/* Narrow: the picture stands on the panel's edge and Start has its own row. */
+@media (max-width: 599px) {
+  .setup-friends { width: 100%; }
+  .setup-panel { overflow: visible; gap: 10px; padding: 6px 12px 14px; border-radius: 28px; }
+  .setup-head { grid-template: 'icon' auto 'name' auto 'goal' auto / minmax(0, 1fr); justify-items: center; text-align: center; }
+  .setup-icon { width: 112px; height: 96px; margin-top: -54px; }
+  .setup-head h1 { font-size: 34px; }
+  .setup-goal { font-size: 15px; }
+  .setup-group { padding-inline: 8px; }
+  .formats, .player-counts { gap: 7px; }
+  .count-long { display: none; }
+  .count-short { display: inline; }
+  .player-counts button.choice { font-size: 19px; }
+  .format-name { font-size: 17px; }
+  .format-rounds, .format-minutes { font-size: 13px; }
+  .screen-actions { grid-template-columns: 1fr 1fr; gap: 16px 10px; }
+  .app .screen-actions .hero { grid-column: 1 / -1; justify-self: center; width: min(330px, 96%); }
 }
-@media (orientation: landscape) and (min-height: 600px) {
-  .setup-panel { gap: 3vh; }
-  .setup-panel h1 { font-size: clamp(40px, 8vh, 84px); }
-  .setup-goal { font-size: clamp(16px, 2.7vh, 26px); }
-  .setup-group { width: min(680px, 100%); }
-  .setup-group h2 { font-size: clamp(16px, 2.4vh, 22px); margin-bottom: 1vh; }
-  .format { padding-block: 2.2vh; }
-  .format-name { font-size: clamp(20px, 3.3vh, 32px); }
-  .format-rounds, .format-minutes { font-size: clamp(14px, 2.1vh, 20px); }
-  .app .player-counts button.choice { min-height: 7vh; font-size: clamp(20px, 3vh, 30px); }
-  .screen-actions { width: min(520px, 100%); gap: 3vh 14px; }
+@media (max-width: 599px) and (max-height: 700px) {
+  .setup-panel { gap: 8px; padding-bottom: 10px; }
+  .setup-icon { width: 92px; height: 76px; margin-top: -46px; }
+  .setup-head h1 { font-size: 27px; }
+  .setup-goal { font-size: 14px; line-height: 1.3; }
+  .setup-group { padding-block: 5px 10px; }
+  .setup-group h2 { font-size: 14px; margin-bottom: 3px; }
+  .format { padding-block: 4px; }
+  .app .screen-actions .hero { min-height: 52px; }
+  .screen-actions { gap: 13px 10px; }
 }
+/* Short landscape phones: the panel alone, with the two choices side by side when there are two. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .setup-art { flex-basis: 30%; }
-  .setup-panel { flex-basis: 70%; gap: 6px; padding-block: 6px 10px; border-radius: 26px 0 0 26px; }
-  .setup-friends { width: 150%; }
-  .setup-panel h1 { font-size: 23px; }
-  .setup-goal { font-size: 13px; line-height: 1.25; }
-  .setup-group h2 { font-size: 13px; margin-bottom: 1px; }
-  .format { padding-block: 3px; }
-  .format-name { font-size: 15px; }
-  .format-rounds, .format-minutes { font-size: 12px; line-height: 1.2; }
-  .app .player-counts button.choice { min-height: 40px; }
-  .screen-actions { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; width: 100%; }
-  .app .screen-actions .hero { grid-column: 2; grid-row: 1; width: 100%; padding-inline: 6px; }
-  .app button.soft { padding-inline: 10px; font-size: 14px; }
+  .setup-friends { display: none; }
+  .setup-panel { flex-flow: row wrap; gap: 9px; padding: 8px 14px 12px; border-radius: 24px; overflow-y: auto; }
+  .setup-head { column-gap: 12px; }
+  .setup-icon { width: 74px; height: 64px; }
+  .setup-head h1 { font-size: 25px; }
+  .setup-goal { font-size: 14px; line-height: 1.3; }
+  .setup-group { flex: 1 1 0; width: auto; padding: 5px 10px 11px; border-radius: 18px; }
+  .setup-group h2 { font-size: 14px; margin-bottom: 4px; }
+  .formats, .player-counts { gap: 8px; }
+  .player-counts { display: grid; grid-template-columns: 1fr 1fr; }
+  .player-counts button.choice { font-size: 15px; }
+  .formats { min-height: 96px; }
+  .format { padding-block: 4px; }
+  .format-name { font-size: 17px; }
+  .format-rounds, .format-minutes { font-size: 13px; }
+  .app .screen-actions .hero { min-height: 48px; }
+  .screen-actions .hero-label { font-size: 22px; }
+  .app button.soft { font-size: 14px; min-height: 44px; }
 }
-@media (orientation: portrait) and (max-height: 700px) {
-  .setup-panel { padding-top: 30px; border-radius: 30px 30px 0 0; }
-  .setup-icon { width: 80px; bottom: -28px; }
+/* Large windows: the same panel, a little larger. */
+@media (min-width: 1200px) and (min-height: 860px) {
+  .setup-panel { width: 800px; gap: 16px; padding: 20px 28px 26px; }
+  .setup-icon { width: 140px; height: 128px; }
+  .setup-head h1 { font-size: 50px; }
+  .setup-goal { font-size: 19px; }
+  .setup-group { padding: 10px 16px 18px; }
+  .setup-group h2 { font-size: 18px; }
+  .player-counts button.choice { min-height: 50px; font-size: 19px; }
+  .format { padding-block: 12px; }
+  .format-name { font-size: 23px; }
+  .format-rounds, .format-minutes { font-size: 16px; }
+  .app .screen-actions .hero { min-height: 68px; }
+  .screen-actions .hero-label { font-size: 33px; }
 }

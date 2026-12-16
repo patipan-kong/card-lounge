@@ -220,7 +220,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
             const saved = save.matches[id]
             const [from, to] = LOBBY_MINUTES[id]
             return (
-              <section key={id} className="game-tile" data-game={id}>
+              <section key={id} className={`game-tile ${saved ? 'has-saved' : ''}`} data-game={id}>
                 <button type="button" className="tile-open" onClick={() => chooseGame(id)}>
                   <img className="tile-icon" src={gameIcon(id)} alt="" draggable={false} />
                   <span className="tile-name">{t(GAME_NAME[id])}</span>

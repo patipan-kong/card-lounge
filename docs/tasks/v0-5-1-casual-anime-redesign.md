@@ -7,6 +7,16 @@ Owner brief of 16 December 2026 (A-58, A-59). Branch `feature/v0.5.1-casual-anim
 **Milestones A and B are implemented (Claude, artwork by Codex) and wait at the Human Playtest Gate.** Milestone C has not
 started. Not merged, tagged or uploaded. The build shows version 0.5.1 (the Bridge takes plain x.y.z numbers only); it is a playtest build, not a release.
 
+**Refinement after the owner's review of `5c8b4ae` (A-60):** done, waiting for the next playtest.
+
+- **Lobby, landscape:** scene 23% lower (35.5% of the height instead of 46%), smaller logo and tiles. No scrolling from 1280×600
+  upwards, checked at 1366×625 and 1920×940 too (a browser's own bars take that much) and with six saved matches.
+  On a tile with a saved match, Resume takes the place of the tagline; on a phone in landscape, of the duration.
+- **Setup:** the split screen is replaced by one bounded panel (740 px, 800 px in large windows) in the game's colour over the cafe, with
+  the friends looking over its edge. Same choices, order, defaults and buttons. One row of actions: Back, Start Game, How to play.
+  On a narrow phone Start Game has its own row; on a short one the panel stands alone, players beside formats.
+- No new artwork. The five other tables are untouched.
+
 ## Asset readiness assessment
 
 The concepts were not a production pack: portraits about 110 px wide, backgrounds and lettering baked in, ragged transparency.
@@ -40,7 +50,7 @@ Screenshots: `docs/art/v0.5.1/built-*.webp`.
 - **Browser (headless Chrome, stub Bridge):** 24 complete matches, all six games at 360×640, 640×360, 700×700 and 1366×768 in English
   and Thai, each with Play Again; events, guidance and saves as in V0.5.0. Play Now, Continue, Play Again, reload, resume, overwrite, skip tips,
   keyboard play, Fast, and missing or failing analytics pass.
-- **Layout:** lobby, setup and table checked at eight sizes up to 1920×1080 for overflow, clipped text, overlaps and button size.
+- **Layout:** lobby, setup and table checked at eleven sizes (all six setups) from 360×640 to 1920×1080 for overflow, clipped text, overlaps and button size.
   Crazy Eights hand of 18 cards fits at 360, 640 and 1366 px.
 - **Frame rate:** about 60 fps in lobby and table at 412×915, 3× pixels, processor slowed four times. This is a desktop emulation, not a phone.
 - **Reduced motion:** no running animations in the lobby or at the table.
