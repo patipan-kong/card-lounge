@@ -77,9 +77,11 @@ export interface SavedMatch<S extends { format: AnyFormat } = MatchState, O exte
   matchRewarded: boolean
   /** Since 0.6.0; absent until the first payment. */
   earned?: Earned
-  /** Rewarded-ad bonus already granted (V0.7.0). */
+  /** Rewarded-ad bonus already granted. */
   coinsDoubled: boolean
-  /** Ad breaks already offered in this match (Day 11). */
+  /** Since 0.7.0: a Double Coins ad opened for this match, so it is not offered again, whether it paid or not. */
+  doubleUsed?: true
+  /** The last round whose boundary is used up for interstitials; the final round stands for leaving the results (V0.7.0). */
   adBreaksUsed: number
   /** Analytics bookkeeping since 0.5.0; absent in older matches. `acted`: the human has made a first play. */
   track?: { source: StartSource; first: boolean; acted: boolean }
@@ -245,10 +247,10 @@ export function parseSave(text: string | null): { save: SaveData; notice: LoadNo
     try {
       if (isValidSavedMatch(match, game)) {
         // Broken bookkeeping never costs the player a match.
-        const { track, earned, avatar, ...rest } = match
+        const { track, earned, avatar, doubleUsed, ...rest } = match
         const summary = readEarned(earned);
         (matches as Record<GameId, unknown>)[game] = {
-          ...rest, ...(isTrack(track) ? { track } : {}), ...(summary ? { earned: summary } : {}),
+          ...rest, ...(doubleUsed === true ? { doubleUsed } : {}), ...(isTrack(track) ? { track } : {}), ...(summary ? { earned: summary } : {}),
           ...(isAvatarId(avatar) && !(match.opponents as string[]).includes(avatar) ? { avatar } : {}),
         }
         continue
@@ -278,6 +280,8 @@ export function loadSave(): LoadNotice {
 }
 
 export const getSave = () => current
+/** False while a stored save from a newer version is protected: nothing from this session is kept. */
+export const saveWritable = () => writable
 
 /** Writes pending changes to storage now. */
 export function flushSave() {

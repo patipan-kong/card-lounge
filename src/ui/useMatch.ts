@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GameEvent as CrazyEightsEvent } from '../games/crazy-eights/types'
 import type { Driver, Step } from '../match/session'
+import { adActive } from '../platform/ads'
 import { currentPlatformState } from '../platform/bridge'
 import type { Speed } from '../profile/save'
 
@@ -31,7 +32,7 @@ export function useMatch<M, A, E>(initial: M, driver: Driver<M, A, E>, options: 
   }, [])
 
   // A host or visibility event can arrive before the render that cancels a scheduled turn.
-  const isPaused = useCallback(() => options.paused || currentPlatformState().paused || globalThis.document?.hidden, [options.paused])
+  const isPaused = useCallback(() => options.paused || adActive() || currentPlatformState().paused || globalThis.document?.hidden, [options.paused])
   /** `automatic`: the game acts for the human (President's forced pass), so it is not reported as their action. */
   const act = useCallback((action: A, automatic = false) => {
     if (isPaused()) return false

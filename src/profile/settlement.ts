@@ -1,6 +1,7 @@
-// Pays what a saved match has earned (A-12, A-13, A-64). `settle` is the only place that grants XP and match Coins. It
-// reads the match in the save, pays only what its markers say is unpaid, and returns the profile, Records and markers
-// together, so one write stores them all and repeating it changes nothing.
+// Pays what a saved match has earned (A-12, A-13, A-64). `settle` is the only place that grants XP and match Coins, and
+// `doubleCoins` the only one that grants the advertisement bonus (A-66). Each reads the match in the save, pays only what
+// its markers say is unpaid, and returns the profile, Records and markers together, so one write stores them all and
+// repeating it changes nothing.
 import { matchResult as crazyEightsResult } from '../games/crazy-eights/rules'
 import { matchResult as heartsResult } from '../games/hearts/rules'
 import { matchResult as oldMaidResult } from '../games/old-maid/rules'
@@ -66,4 +67,21 @@ export function settle(save: SaveData, game: GameId): SaveData {
     } },
   }
   return completes ? recordCompleted(next, game, match.format, place, match.state.scores[0]) : next
+}
+
+/** The Coins a Double Coins ad would add to a finished match, or 0 when nothing may be added. */
+export function doubleBonus(save: SaveData, game: GameId): number {
+  const match = save.matches[game]
+  return match?.state.phase === 'matchOver' && match.matchRewarded && !match.coinsDoubled ? match.earned?.coins ?? 0 : 0
+}
+
+/** Adds the match Coins once more, for exactly the match the ad was watched for. Coins and marker change together; XP,
+ * levels, Records and `earned` stay. Returns the same save when nothing is due. */
+export function doubleCoins(save: SaveData, game: GameId, matchId: string): SaveData {
+  const match = save.matches[game], bonus = doubleBonus(save, game)
+  if (match?.id !== matchId || !bonus) return save
+  return {
+    ...save, profile: { ...save.profile, coins: save.profile.coins + bonus },
+    matches: { ...save.matches, [game]: { ...match, coinsDoubled: true } },
+  }
 }

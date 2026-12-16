@@ -98,7 +98,7 @@ time taken or the AI speed, and are provisional until Sandbox data exists. Match
 second place 1.25 times the base, shared places in full. Level *n* to *n* + 1 takes 30 × *n* XP. Levels 2 and 5 unlock a card back.
 
 The round summary shows the round's XP; the results show the match's Coins and XP, a win streak of two or more, and a level-up with
-what it unlocked. The double-Coins offer comes with V0.7.0.
+what it unlocked.
 
 ## 5. Cosmetics and AI characters
 
@@ -190,21 +190,24 @@ Overall: total completed matches, total wins, total abandoned, level, total XP.
 
 ## 9. Advertising and Playgama
 
-**Interstitial placements (provisional baseline; final behaviour reviewed during integration and Sandbox playtests)**
+**Interstitial placements (A-66), reviewed with Sandbox data**
 
-| Game and format | Interstitial breaks |
-| --- | --- |
-| Crazy Eights, all formats | Match completion only |
-| President, all formats | Match completion only |
-| Hearts Quick | Match completion only |
-| Hearts Standard | After hand 4, and at match completion |
-| Hearts Classic | After every 4 completed hands if the match continues, and at match completion |
+| Game and format | Going on after a non-final round or hand | Leaving the results |
+| --- | --- | --- |
+| Crazy Eights Quick, Standard; Sum Ten, all; Old Maid Standard; President Quick, Standard; Hearts Quick | No | Yes |
+| Crazy Eights, Old Maid and President Extended; Hearts Standard, Classic; Hearts Deluxe, all | Yes | Yes |
 
-**Rewarded ad:** double the match Coins after match completion.
+The number of players and the speed change nothing. No interstitial until the player has left the results of their first
+completed match, nor at start-up, in setup, during play, on resume, when abandoning, on Save and leave, or at a summary or
+result reopened from the save.
+
+**Rewarded ad:** one optional **Double Coins** offer on the results, also after the first match. It adds the match Coins once
+more, and only when the platform reports the reward. An ad that did not open can be tried again; one that opened without a
+reward uses up the offer. Without rewarded ads, or while progress cannot be saved, it is not offered.
 
 Rules:
-- At most **one ad per break**: no duplicate interstitials and no interstitial straight after a rewarded ad at the
-  same break. Returning to the game picker is not a separate break.
+- At most **one ad per break**: no duplicate interstitials, and no interstitial on leaving results on which a rewarded ad
+  was requested, whatever became of it. Returning to the game picker is not a separate break.
 - No independent ad timer; Bridge controls actual frequency.
 - Gameplay and audio pause during ads. A failed, refused or unavailable ad never blocks the game; a rewarded ad
   that does not complete grants no bonus.

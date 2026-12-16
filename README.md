@@ -31,6 +31,9 @@ and tagged `v0.5.1`. Gameplay, Visual Design and Basic SFX are frozen (A-63)
 and tagged `v0.6.0`. Progression & Economy are frozen too (A-65)
 ([report](docs/tasks/v0-6-0-progression-economy.md)).
 
+**V0.7.0 (Minimum Monetization)**: release candidate on `feat/v0.7.0-minimum-monetization`, waiting for the owner's playtest and an
+independent review (A-66) ([report](docs/tasks/v0-7-0-minimum-monetization.md)).
+
 ## Documentation
 
 | Document | Contents |
@@ -57,7 +60,7 @@ Developed with Node 22. Run `npm install` first.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Local dev server (add `-- --host` to open it from a phone on the same network) |
+| `npm run dev` | Local dev server (add `-- --host` to open it from a phone on the same network); `/?ads` adds pretend ads |
 | `npm test` | Correctness tests and short seeded simulations |
 | `npm run sim` | 100,000-round simulations for each game; Sum Ten and Old Maid at each of 3–6 players |
 | `npm run build` | Type-check and production build into `dist/` (`npx vite preview` serves it) |

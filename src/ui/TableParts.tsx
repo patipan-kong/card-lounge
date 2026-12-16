@@ -1,16 +1,17 @@
 // The card table shared by all six games: its frame and header, the friends around it, the human's plate and hand, the
 // in-game menu, round and match results, and card movement. Each game's table owns its centre, prompts and scores.
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import type { Card } from '../core/cards'
 import { t, type Language } from '../i18n/i18n'
 import type { CharacterId } from '../profile/characters'
 import type { GameId, Speed } from '../profile/save'
 import { gameIcon, type Mood, type PortraitId } from './art'
+import { takeBreak } from './ad-flow'
 import { Avatar, CardBack, CardFace, characterName, Portrait } from './CardView'
 import { Icon } from './Icon'
 import { placeMood } from './moods'
 import { GAME_NAME, HowToPlay, Modal, Segmented } from './Overlays'
-import { MatchReward, RoundReward } from './Progress'
+import { DoubleCoins, MatchReward, RoundReward, TableGame } from './Progress'
 import { sfx, stopGameSounds, type Sound } from './sound'
 import { ANIMATION_MS } from './useMatch'
 
@@ -222,6 +223,7 @@ export function RoundSummary({ title, className = '', hero, mood = 'happy', head
   paused: boolean; next: string; onNext: () => void; extra?: ReactNode; children: ReactNode
 }) {
   useSound(sound)
+  const game = useContext(TableGame)
   return (
     <Modal title={title} className={`summary ${className}`}>
       {celebrate && <Celebration bonus={celebrate === 'bonus'} />}
@@ -232,7 +234,7 @@ export function RoundSummary({ title, className = '', hero, mood = 'happy', head
       {children}
       <div className="modal-actions">
         {extra}
-        <button type="button" className="primary" disabled={paused} onClick={onNext}>{next}</button>
+        <button type="button" className="primary" disabled={paused} onClick={() => takeBreak(game, 'round_continue', onNext)}>{next}</button>
       </div>
     </Modal>
   )
@@ -260,6 +262,7 @@ export function Results({ opponents, scores, placements, note, paused, onPlayAga
 }) {
   const won = placements[0] === 1
   useSound(won && 'win')
+  const game = useContext(TableGame)
   const order = placements.map((_, seat) => seat).sort((a, b) => placements[a] - placements[b] || a - b)
   return (
     <Modal title={t('results.title')} className="results">
@@ -284,8 +287,9 @@ export function Results({ opponents, scores, placements, note, paused, onPlayAga
       </ol>
       <p className="note">{note}</p>
       <div className="modal-actions">
-        <button type="button" onClick={onMenu}>{t('results.menu')}</button>
-        <button type="button" className="primary" disabled={paused} onClick={onPlayAgain}>{t('results.playAgain')}</button>
+        <DoubleCoins />
+        <button type="button" disabled={paused} onClick={() => takeBreak(game, 'match_exit', onMenu)}>{t('results.menu')}</button>
+        <button type="button" className="primary" disabled={paused} onClick={() => takeBreak(game, 'match_exit', onPlayAgain)}>{t('results.playAgain')}</button>
       </div>
     </Modal>
   )

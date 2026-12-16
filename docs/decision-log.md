@@ -69,7 +69,7 @@ Phase 0 approved by the owner on 8 December 2026.
 
 | Id | Decision |
 | --- | --- |
-| A-38 | Interstitials: Crazy Eights, President and Hearts Quick at match completion only; Hearts Standard after hand 4 and at completion; Hearts Classic after every 4 completed hands if the match continues, and at completion. |
+| A-38 | Interstitials: Crazy Eights, President and Hearts Quick at match completion only; Hearts Standard after hand 4 and at completion; Hearts Classic after every 4 completed hands if the match continues, and at completion. **Superseded by A-66.** |
 | A-39 | Rewarded ad: double Coins after match completion. |
 | A-40 | One ad per break: no duplicate interstitials or consecutive ads at the same break. No independent ad timer. |
 
@@ -101,6 +101,7 @@ Phase 0 approved by the owner on 8 December 2026.
 | A-63 | V0.5.1 release approval (owner, 16 December 2026). Build `aad52e5`: independent Codex review **GO**, all four P2 and three P3 findings resolved; owner human playtest **11/11 PASS** for all six games, lobby, Game Detail, Results and the refined sound effects, including a physical Samsung Galaxy S24. Accepted, non-blocking limitation: cards are transparent until their copy lands during the deal. **Gameplay, Visual Design and Basic SFX Freeze:** besides A-53, the approved look and the eight sound effects change only through a separate approved task. Merged into `main`, tag `v0.5.1`. This approves neither an upload to Playgama nor the start of V0.6.0. |
 | A-64 | V0.6.0 Basic Progression & Economy (owner's Final Hybrid Specification, 16 December 2026). Exact round XP, match Coins, levels, prices and unlocks: [task](tasks/v0-6-0-progression-economy.md); provisional Sandbox values in one file. Match XP equals the match Coins before any advertisement bonus. Collection: six card backs and seven avatars, **no table themes** (replaces the amounts in A-14). The cat becomes the default avatar, and six friends can be bought (extends A-61). The avatar is fixed when a match starts, and that character is not among its opponents. Win streaks per game and format (A-15, A-29), without rewards. New events: `level_up`, `collection_opened`, `item_purchased`. The freeze of A-53 and A-63 holds except for the progression screens and cosmetics. Approves the work on a branch up to the human playtest, not a merge, tag, upload or V0.7.0. |
 | A-65 | V0.6.0 release approval (owner, 16 December 2026). Build `1c0b7c9`: independent incremental re-review (Astra 6.3) **GO**, all three findings resolved; owner human playtest **8/8 PASS** (on `e2f1628`), including a physical Samsung Galaxy S24. Accepted limitations: [task](tasks/v0-6-0-progression-economy.md). **Progression & Economy Freeze:** besides A-53 and A-63, the approved rewards, levels, prices, Collection, Records and their screens change only through a separate approved task; tuning with Sandbox data (D-01, D-02) is such a task. Merged into `main`, tag `v0.6.0`. This approves neither an upload to Playgama nor the start of V0.7.0. |
+| A-66 | V0.7.0 Minimum Monetization (owner's hybrid specification, 16 December 2026; [task](tasks/v0-7-0-minimum-monetization.md)). **Interstitials:** on leaving the results of every match, and on going on after every non-final round or hand of Crazy Eights Extended, Old Maid Extended, President Extended, Hearts Standard and Classic, and Hearts Deluxe. One request per boundary; the Bridge alone decides how often one is shown: no counter, cooldown or ad timer. None until the player has left the results of their first completed match (by Records), nor at a boundary reopened from the save. **Double Coins:** one optional rewarded ad on the results, also after the first match; it pays `earned.coins` once more, only on `rewarded`. Not opened: may be retried. Opened without a reward: used up. Any request replaces that result's interstitial. No time limit on loading. Replaces A-38, refines A-39 and A-40. Bridge pinned to 2.5.3. |
 
 ## Deferred
 
@@ -109,10 +110,10 @@ Phase 0 approved by the owner on 8 December 2026.
 | D-01 | Exact round XP, match XP, Coins, level curve and level-up bonuses. | Decided in A-64; tuned with Sandbox data |
 | D-02 | Cosmetic prices and level gates. | Decided in A-64; tuned with Sandbox data |
 | D-03 | Choice of card-face art. Characters, card back and table are in V0.5.1 (A-58); faces stay as they are for now. | After V0.5.1 |
-| D-04 | Final advertising behaviour and frequency. | Playgama integration (Day 11) and Sandbox playtests |
+| D-04 | Final advertising behaviour and frequency. Placement is decided in A-66; frequency belongs to the Bridge. | Reviewed with Sandbox data |
 | D-05 | Optional gameplay boosts. | After the Sandbox RC |
 | D-06 | Whether to keep the shortest format (Quick) for each game. Formats stay 3 / 5 / 8 rounds until then. | After Hearts and an overall match-duration review |
-| D-07 | Shared progression, economy, rewards and advertising, reviewed together. | Progression and economy decided in A-64; advertising in V0.7.0 |
+| D-07 | Shared progression, economy, rewards and advertising, reviewed together. | Progression and economy decided in A-64; advertising in A-66 |
 | D-08 | President **Finish Reverse**, the owner's proposed experiment: when the winning player empties their hand and nobody beats their final play, reverse the playing direction before selecting the next active player to lead the new pile. **Not approved and not an implementation task:** the current President rules stay. | After the Sandbox release |
 
 ## Open questions
@@ -121,8 +122,9 @@ O-3 and O-6 to O-10 were closed by the owner on 10 December 2026 (see Resolved i
 
 | Id | Question | Raised | Current behaviour |
 | --- | --- | --- | --- |
-| O-11 | Does Card Lounge need its own `saas.publicToken` in `playgama-bridge-config.json` for its events to appear in the developer console's telemetry? The game has no application in the console yet, so it has no token. The analytics page asks for none; the telemetry guide says error reports need one. | V0.5.0 | Config stays `{}`. Bridge 2.5.1 sends events without a token, identified by the game id in the host URL. Verify in the Sandbox; add the token once the application exists. |
-| O-12 | A-38 limits Hearts Classic interstitials to "after every 4 completed hands", but the current Bridge SDK (required step 7) leaves frequency to the Bridge. | Phase 6 proposals | No advertisements yet. Decide before V0.7.0. |
+| O-11 | Does Card Lounge need its own `saas.publicToken` in `playgama-bridge-config.json` for its events to appear in the developer console's telemetry? The game has no application in the console yet, so it has no token. The analytics page asks for none; the telemetry guide says error reports need one. | V0.5.0 | Config stays `{}`. Bridge 2.5.3 sends events without a token, identified by the game id in the host URL. Verify in the Sandbox; add the token once the application exists. |
+| O-15 | **Sound effects and requirement 3.3.2.** Playgama's live [sound page](https://wiki.playgama.com/playgama/guides/game-development/sound.md) (read 16 December 2026) says sound synthesized in code is not accepted, and 3.3.1 asks for background music. All eight approved effects are synthesized with Web Audio. To verify officially with Playgama before V0.8.0. Publishing for qualification skips moderation; the catalog does not. | V0.7.0 research | Unchanged (A-63 freeze). If confirmed, proposal for V0.8.0: render the eight approved sounds once, offline, from the same recipe into audio files, so that they sound the same, and play those. Whether pre-rendered synthesis satisfies the rule is part of the question. |
+| O-16 | An advertisement that the provider never ends (stuck in `loading` or `opened`) keeps the game locked until the page is reloaded. The owner ruled out a loading time limit (A-66). | V0.7.0 | Everything earned is saved before the request, so a reload loses nothing. Check in the QA Tool and the Sandbox whether it happens. |
 
 ## Resolved issues
 
@@ -145,3 +147,4 @@ O-3 and O-6 to O-10 were closed by the owner on 10 December 2026 (see Resolved i
 | O-10 | Hearts Deluxe match length (simulated: Standard about 10 minutes, Extended about 23 minutes at Normal speed). | Owner, 10 December 2026: both thresholds approved, Standard −500 (default) and Extended −1000, no hand limit, no rebalancing. Extended duration remains a human-playtest observation, not a gameplay-freeze blocker. |
 | O-13 | Which version adds music and sound effects? | Owner, 16 December 2026 (A-61): sound effects in V0.5.1, background music in V0.8.0. |
 | O-14 | The player is shown as the lounge cat, not Oliver as in the mockups. | Owner, 16 December 2026 (A-61): the cat stays. |
+| O-12 | A-38 counted hands for Hearts interstitials, while the Bridge SDK (required step 7) leaves frequency to the Bridge. | Owner, 16 December 2026 (A-66): the game names natural boundaries only; the Bridge decides the frequency. |

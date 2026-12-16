@@ -1,6 +1,7 @@
 // Sound effects, made in code with Web Audio: no audio files, libraries or licences (docs/audio-manifest.md).
 // They never wait, queue or throw: a sound that cannot play at once is dropped and the game carries on.
 import { nextFloat } from '../core/rng'
+import { adActive } from '../platform/ads'
 import { currentPlatformState, onPlatformState } from '../platform/bridge'
 import { getSave } from '../profile/save'
 
@@ -41,10 +42,10 @@ let gameCuts = 0
 /** Suspended by us. The context's own state follows a moment later, so it cannot be asked. */
 let asleep = false
 
-/** The player's setting, the platform's mute and pause, and page visibility must all allow it. */
+/** The player's setting, an advertisement request, the platform's mute and pause, and page visibility must all allow it. */
 const allowed = () => {
   const platform = currentPlatformState()
-  return getSave().profile.settings.sfx && platform.audioEnabled && !platform.paused && !globalThis.document?.hidden
+  return getSave().profile.settings.sfx && !adActive() && platform.audioEnabled && !platform.paused && !globalThis.document?.hidden
 }
 
 function stop(which: (sound: Sound) => boolean) {

@@ -48,7 +48,7 @@ src/
   platform/
     bridge.ts             Thin Bridge adapter (adapted from The Merchant's Journey)
     storage.ts            Bridge storage when hosted, localStorage otherwise
-    ads.ts                Interstitial placement (Day 11)
+    ads.ts                One advertisement request at a time (A-66)
   i18n/
     en.ts, th.ts, i18n.ts
   ui/
@@ -203,7 +203,8 @@ interface SavedMatch {
   roundsRewarded: number        // completed rounds whose round XP is already granted
   matchRewarded: boolean        // match XP, Coins and Records already applied
   coinsDoubled: boolean         // rewarded-ad bonus already granted
-  adBreaksUsed: number          // ad breaks already offered in this match (Day 11)
+  adBreaksUsed: number          // the last round whose boundary is used up for interstitials; the final round: leaving the results
+  doubleUsed?: true             // since 0.7.0: a Double Coins ad opened, so it is not offered again
 }
 ```
 
@@ -215,7 +216,7 @@ interface SavedMatch {
 
 **V0.6.0 additions** (A-64), also optional, version still 1: `profile.collectionSeen` (the level when the Collection was last opened),
 `SavedMatch.avatar` (the human's avatar for the whole match; absent: the cat) and `SavedMatch.earned` (what the match has paid: the results
-show it, and Double Coins will add `earned.coins` once). `profile.level` follows from `xp`; code reads `levelOf(xp)`. An equipped item that is
+show it, and Double Coins adds `earned.coins` once). `profile.level` follows from `xp`; code reads `levelOf(xp)`. An equipped item that is
 unknown or not owned counts as the default. A broken record reads as empty. Legacy credit, the table's stale copy and the Double Coins
 contract: [V0.6.0 task](tasks/v0-6-0-progression-economy.md).
 
@@ -267,7 +268,7 @@ Other rules:
 - `profile/duration.ts`: the duration table behind the labels.
 - `ui/analytics.ts` adds in-memory session counts and times, then calls `sendAnalytics` in `platform/bridge.ts`, which
   sends only on a real host and ignores every failure, including a rejected Promise. `commit` applies a step and reports
-  it. Bridge 2.5.1 `storage.set` only queues: it settles once the value is in Bridge's local pending copy, and the
+  it. Bridge 2.5.3 `storage.set` only queues: it settles once the value is in Bridge's local pending copy, and the
   platform gets it on `flush` or within about five seconds. So the first human action is written at once and its event
   waits for `persistNow` (set, then flush, at most three seconds). Events and metrics: `docs/analytics.md`.
 
@@ -309,7 +310,7 @@ Adapt The Merchant's Journey's integration (`src/platform/bridge.ts`, `storage.t
 passed the same requirements. Copy and trim; do not share code between repositories.
 
 - **Bridge**: `@playgama/bridge` pinned to the newest stable release at integration time (2.4.4 in Game #2,
-  December 2026; 2.5.1 in this project from Task 1C), via its Vite plugin in local mode, so `playgama-bridge.js` is the first script. `initBridge`
+  December 2026; 2.5.1 in this project from Task 1C, 2.5.3 since V0.7.0), via its Vite plugin in local mode, so `playgama-bridge.js` is the first script. `initBridge`
   with a timeout; on failure the game runs standalone.
 - **Early compatibility:** the Bridge plugin is in the build from Task 1C, and Task 1D builds the archive and runs
   the Playgama local QA Tool on the Crazy Eights build. Day 11 is then a completion step, not a discovery phase.
@@ -317,12 +318,24 @@ passed the same requirements. Copy and trim; do not share code between repositor
   and write nothing, so a cloud save is never overwritten. Flush before an advertisement.
 - **Lifecycle**: `game_ready` once the title screen accepts input; pause on `PAUSE_STATE_CHANGED`; mute on
   `AUDIO_STATE_CHANGED`, page hidden and ads; recover from ads that never open or never close (Game #2 lesson).
-- **Advertisements**: interstitials are a platform requirement (2.1.2). The provisional placements in
-  product-spec §9 are named placement ids in `playgama-bridge-config.json`, each switchable by a constant. Bridge
-  controls frequency; the game adds no ad timer (a Game #2 finding). Spacing is handled by **placement logic**: one
-  ad per break, none after a rewarded ad at the same break, and each break is marked as used in the save so a
-  reload does not request it again. Final behaviour is reviewed during integration and Sandbox playtests.
-- **Rewarded ad**: double Coins only on the `rewarded` state; closed, failed or unavailable grants nothing.
+- **Advertisements** (A-66): interstitials are a platform requirement (2.1.2). Three parts:
+  - `profile/ad-breaks.ts` (pure): the placement table of product-spec §9, the first-completed-match rule and the markers.
+    `adBreaksUsed` holds the last used round number, so one number covers every boundary of a match. Reopening a summary or
+    result marks it. `recordStep` keeps both markers against the table's older copy.
+  - `platform/ads.ts`: one request at a time. The press takes the lock; then the boundary is written and handed over with
+    `persistNow` (at most three seconds; not confirmed: no ad); then the Bridge is called. The lock ends when the ad has
+    ended **and** the platform has resumed the game on a visible page; then the pending step runs once. While locked the app is
+    `inert`, tables are paused and no sound starts. The platform's own pause, mute and visibility stay in charge.
+  - `ui/ad-flow.ts`: joins both to navigation, `doubleCoins` and analytics.
+- Placement ids go to the Bridge as they are: `round_continue`, `match_exit`, `double_coins`. The config file stays `{}`.
+- **Rewarded ad**: `doubleCoins(save, game, matchId)` runs only on the `rewarded` event of an ad that opened, for exactly the
+  match it was requested for, and changes Coins and `coinsDoubled` in one write. `rewarded` is not the end of an ad.
+- **Known limits.** (1) Bridge events carry no request id. Every request must begin with `loading`, a reward must follow
+  `opened`, and anything else is ignored; a late event of an earlier ad of the same kind that arrives in a fitting order cannot be
+  told apart. (2) A `rewarded` event after `closed` is ignored. (3) The Bridge reports a held-back ad and a missing ad alike, as
+  `failed`. (4) An ad that never ends keeps the game locked until a reload (O-16).
+- **Local ads**: `npm run dev`, then `/?ads`: pretend ads from `src/dev/ad-lab.ts`, absent from builds and refused by
+  `npm run package`.
 - **Layout requirements**: no page scrolling (1.6.3); fits near-square windows (1.6.8, a window shape, not a square
   game area); touch wording on touch devices (1.4.7); nothing relies on Esc (1.5.2); mobile full screen on first
   tap where supported (1.4.1).

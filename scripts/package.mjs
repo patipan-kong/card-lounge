@@ -26,6 +26,7 @@ const invalid = paths.filter(path => !/^[A-Za-z0-9._\-/]+$/.test(path))
 if (invalid.length) throw Error(`Non-Latin file names (requirement 1.3.2): ${invalid.join(', ')}`)
 const forbidden = paths.filter(path => /\.(md|map)$|screenshot|review|mock/i.test(path))
 if (forbidden.length) throw Error(`Development files in dist: ${forbidden.join(', ')}`)
+if (files.some(file => /\.(js|html)$/.test(file) && readFileSync(file, 'utf8').includes('ad-lab'))) throw Error('dist/ contains the pretend ads of src/dev/ad-lab.ts.')
 
 // Every bundled font is Mitr, and its licence goes with it, unchanged.
 const fonts = paths.filter(path => /\.(woff2?|ttf|otf)$/i.test(path))

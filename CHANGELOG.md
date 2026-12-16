@@ -2,6 +2,18 @@
 
 Versions follow decision A-46. Nothing here has been uploaded to Playgama.
 
+## 0.7.0 (release candidate): Minimum Monetization
+
+Waiting for the owner's playtest and an independent review (A-66, [report](docs/tasks/v0-7-0-minimum-monetization.md)).
+No gameplay or economy change: `src/games`, `src/core` and `src/match` are identical to V0.6.0.
+
+- **Interstitials:** on leaving the results, and between the rounds of long formats. None until a first completed match has been left.
+  The Bridge decides how often one is really shown.
+- **Double Coins:** one optional rewarded ad on the results pays the match Coins once more.
+- **Analytics:** five advertisement events.
+- **Playgama Bridge 2.5.3.**
+- **Development:** `/?ads` on the dev server plays pretend ads; it is not in the build.
+
 ## 0.6.0 (16 December 2026): Basic Progression & Economy
 
 Approved by the owner (A-65): human playtest 8/8, independent re-review GO. Tag `v0.6.0`. Not uploaded to Playgama.

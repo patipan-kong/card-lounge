@@ -1,13 +1,17 @@
 // Progression on screen (V0.6.0): the player's plate in the lobby, what a round or match paid, the Collection and the
 // Records. Everything is read from the save; payments themselves are made in profile/settlement.ts.
-import { createContext, useContext, useState, type CSSProperties } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { number, signed, t } from '../i18n/i18n'
+import { useAdActive } from '../platform/ads'
+import { useStorageFailure } from '../platform/storage'
 import type { MessageId } from '../i18n/en'
 import { CHARACTER_NAMES } from '../profile/characters'
 import { AVATARS, CARD_BACKS, equippedAvatar, isEquipped, newItems, owns, sourceOf, type CardBackId, type ItemId } from '../profile/collection'
+import { doubleOffer } from '../profile/ad-breaks'
 import { levelOf, levelStart } from '../profile/economy'
 import { averagePlace, BEST_SCORE, overall, playedIn, recordOf } from '../profile/records'
 import { GAME_FORMATS, getSave, type GameId, type SaveData } from '../profile/save'
+import { canDouble, offerShown, watchToDouble } from './ad-flow'
 import { cardBack, gameIcon, toPortrait } from './art'
 import { Avatar } from './CardView'
 import { Icon } from './Icon'
@@ -92,6 +96,41 @@ export function MatchReward() {
       {earned.levels > 0 && <LevelUp level={earned.level} unlocked={earned.unlocked} />}
     </div>
   )
+}
+
+/** The results' one optional ad: the match Coins once more (A-66). What it shows comes from the save, so a reload shows the same. */
+export function DoubleCoins() {
+  const game = useContext(TableGame), match = useTableMatch()
+  const busy = useAdActive()
+  useStorageFailure()
+  const [missed, setMissed] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const asked = useRef(false)
+  const coins = game ? doubleOffer(getSave(), game) : 0
+  const open = !!game && coins > 0 && canDouble()
+  useEffect(() => { if (open) offerShown(game) }, [open, game])
+  // The ad took the focus from the button, which may be gone now.
+  useEffect(() => {
+    if (busy || !asked.current) return
+    asked.current = false;
+    (box.current?.querySelector('button') ?? box.current?.closest('[role="dialog"]')?.querySelector<HTMLElement>('.modal-actions .primary'))?.focus()
+  }, [busy])
+  if (!game || !match?.earned) return null
+  const base = match.earned.coins
+  const total = <span className="double-total">{t('double.total', { count: number(base * 2) })}</span>
+  const watch = () => {
+    asked.current = true
+    setMissed(false)
+    void watchToDouble(game)?.then(outcome => setMissed(outcome !== 'shown'))
+  }
+  const content = match.coinsDoubled ? <><b className="double-claimed"><Coin />{t('double.claimed', { count: number(base) })}</b>{total}</>
+    : asked.current && busy ? <button type="button" className="double-button" disabled>{t('double.loading')}</button>
+    : match.doubleUsed ? <span>{t('double.noBonus', { count: number(base) })}</span>
+    : open && <>
+      <button type="button" className="double-button" disabled={busy} onClick={watch}><Icon name="play" />{t('double.watch', { count: number(coins) })}</button>
+      {missed ? <span>{t('double.unavailable')}</span> : total}
+    </>
+  return <div className="double-coins" role="status" ref={box}>{content}</div>
 }
 
 export function Collection({ save, fresh, onBuy, onEquip, onClose }: {

@@ -2,6 +2,7 @@
 // first script in index.html; main.tsx initialises it before anything renders (SDK required step 2). Outside a host
 // the SDK runs its `mock` platform; if the script is missing or initialisation fails, the game runs standalone.
 import { useSyncExternalStore } from 'react'
+import { watchAds } from './ads'
 
 type Callback<T> = (value: T) => void
 
@@ -13,7 +14,21 @@ export interface BridgeLike {
   /** Custom game events. Absent in older SDKs. */
   analytics?: { send(name: string, data?: Record<string, string | number | boolean>): unknown }
   setGameLoadingProgress?(percent: number): void
-  EVENT_NAME: { AUDIO_STATE_CHANGED: string; PAUSE_STATE_CHANGED: string }
+  EVENT_NAME: {
+    AUDIO_STATE_CHANGED: string; PAUSE_STATE_CHANGED: string
+    INTERSTITIAL_STATE_CHANGED?: string; REWARDED_STATE_CHANGED?: string
+  }
+  /** Advertisements; used only by ads.ts. */
+  advertisement?: {
+    readonly isInterstitialSupported: boolean
+    readonly isRewardedSupported: boolean
+    /** The latest state: `loading`, `opened`, `rewarded` (rewarded ads), `closed` or `failed`; null before the first ad. */
+    readonly interstitialState: string | null
+    readonly rewardedState: string | null
+    showInterstitial(placement?: string): void
+    showRewarded(placement?: string): void
+    on(event: string, callback: Callback<string>): void
+  }
   platform: {
     readonly id: string
     readonly language: string
@@ -61,6 +76,7 @@ export async function initBridge(candidate: BridgeLike | undefined = (globalThis
   }
   bridge = candidate
   watchPlatformState(candidate)
+  watchAds(candidate)
   return candidate
 }
 
@@ -71,7 +87,7 @@ export function reportLoadingProgress(percent: number) {
 
 /** Sends one custom event on a real host. Analytics must never interrupt the game, so every failure is ignored. */
 export function sendAnalytics(name: string, data: Record<string, string | number | boolean>) {
-  // 2.5.1 returns nothing; a version that returns a Promise must not surface its rejection.
+  // 2.5.3 returns nothing; a version that returns a Promise must not surface its rejection.
   try { if (hosted()) Promise.resolve(bridge?.analytics?.send(name, data)).catch(() => {}) } catch { /* optional */ }
 }
 

@@ -14,9 +14,11 @@ import { newSumTenMatch } from '../match/sum-ten'
 import { newSavedMatch } from '../match/session'
 import { aboutMinutes, LOBBY_MINUTES } from '../profile/duration'
 import { buyItem, equipItem, equippedAvatar, equippedBack, markCollectionSeen, newItems, sourceOf, type ItemId } from '../profile/collection'
+import { spendBreak } from '../profile/ad-breaks'
 import { levelOf } from '../profile/economy'
 import type { HumanAction } from '../profile/guidance'
 import { configOf, dismissResult, homeAction, inProgress, isNewPlayer, matchData, recordStep, startMatch as startInSave, touched } from '../profile/journey'
+import { useAdActive } from '../platform/ads'
 import { reportGameReady, usePageHidden, usePlatformState } from '../platform/bridge'
 import { useStorageFailure } from '../platform/storage'
 import {
@@ -92,6 +94,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const platform = usePlatformState()
   const hidden = usePageHidden()
+  const adActive = useAdActive()
   const storageFailed = useStorageFailure()
   const save = getSave()
   const settings = save.profile.settings
@@ -172,8 +175,9 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
     if (!saved) return
     forgetStart()
     if (inProgress(saved)) track(['match_resumed', { ...matchData(getSave(), configOf(saved)), source, round: saved.state.round.number }])
-    updateSave(s => touched(s, next), true)
-    openTable(saved)
+    // A summary or result reopened from the save is an old boundary: no ad follows it (A-66).
+    updateSave(s => spendBreak(touched(s, next), next), true)
+    openTable(getSave().matches[next]!)
   }
 
   const home = homeAction(save)
@@ -201,7 +205,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   }
 
   const tableProps = {
-    speed: settings.speed, language, sfx: settings.sfx, externalPause: platform.paused || hidden,
+    speed: settings.speed, language, sfx: settings.sfx, externalPause: platform.paused || hidden || adActive,
     onSpeed: changeSpeed, onLanguage: changeLanguage, onSfx: changeSfx, onLeave: leaveTable, onPlayAgain: (format: AnyFormat) => playAgain({ game, format }), onFinish: finishMatch,
   }
 
@@ -280,7 +284,8 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
 
   return (
     <LanguageContext.Provider value={language}>
-      <div className="app" data-screen={screen} data-game={screen === 'title' ? undefined : game}
+      {/* `inert`: while an ad is on its way or on screen, nothing here takes a press, a key or the focus. */}
+      <div className="app" inert={adActive} data-screen={screen} data-game={screen === 'title' ? undefined : game}
         style={{ '--card-back': `url("${cardBack(equippedBack(save.profile))}")` } as CSSProperties}>
         <div className="lounge" aria-hidden="true" />
         {content}
@@ -308,6 +313,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
           </Modal>
         )}
       </div>
+      {adActive && <p className="ad-wait" role="status">{t('ad.wait')}</p>}
     </LanguageContext.Provider>
   )
 }

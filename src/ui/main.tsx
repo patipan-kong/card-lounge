@@ -17,7 +17,8 @@ import { initSound } from './sound'
 // Startup order (Playgama SDK required steps 2–4): the Bridge initialises first, the saved progress loads through it,
 // and only then does the game render. Without the Bridge the game starts at once in standalone mode.
 async function boot() {
-  const bridge = await initBridge()
+  // Pretend ads for local tests (/?ads); the whole branch is absent from a build.
+  const bridge = await initBridge(import.meta.env.DEV ? (await import('../dev/ad-lab')).labBridge() : undefined)
   await initStorage(bridge)
   checkBrowserStorage()
   const notice = loadSave()

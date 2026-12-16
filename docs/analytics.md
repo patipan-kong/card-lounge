@@ -32,8 +32,16 @@ Common data on match events: `game`, `format`, `players` (3–6), `speed` (`norm
 | `level_up` | A payment raises the level; one event however many levels | `level` (reached), `game` |
 | `collection_opened` | The Collection is opened from the lobby | `level`, `coins`, `new_items` (unseen level items) |
 | `item_purchased` | An item is bought | `item`, `price`, `level` |
+| `ad_opportunity` | The player goes on from a boundary where an interstitial may come up (A-66) | `placement` (`round_continue`, `match_exit`), `game`, `format`, `result`: `requested`, `first_match` (protected), `used` (a rewarded ad was requested there, or it was reopened from the save), `unavailable` |
+| `reward_offer_shown` | The Double Coins offer appears, once per match and session | `game`, `format`, `coins` (the bonus), `first_match` |
+| `reward_offer_clicked` | Its button is pressed; again for a retry | as above |
+| `reward_granted` | The bonus is added to the Coins | as above |
+| `ad_unavailable` | An ad could not be requested, or a rewarded ad ended before it opened | `placement`, `game`, `reason`: `unsupported`, `unsaved`, `ignored`, `error`, `failed` (rewarded only) |
 
-- The last three, since V0.6.0, carry only the data listed. Rewards for matches kept from V0.5.1 are paid when the game loads and can send `level_up` then.
+- The last eight carry only the data listed. `first_match` on the reward events means the first **completed** match.
+- **Not a fault:** an interstitial that ends as `failed` is no `ad_unavailable`: the Bridge uses the same state when it only holds an ad
+  back. It records `advertisement_interstitial_failed` itself.
+- `level_up`, `collection_opened` and `item_purchased` exist since V0.6.0, the advertisement events since V0.7.0. Rewards for matches kept from V0.5.1 are paid when the game loads and can send `level_up` then.
 - **Not a first action:** starting a match, AI turns, rejected actions, President's automatic pass, confirming a summary,
   and rearranging an Old Maid hand.
 - `first_match` means the player had never started a match in any game, including in older versions.
@@ -63,9 +71,14 @@ Count unique **sessions** unless stated.
 | Cross-game engagement | `match_started` with `session_games` ≥ 2 ÷ `match_started` |
 | Onboarding completion, skip | `onboarding_completed`, `onboarding_skipped` ÷ `onboarding_started`, per game, by users |
 | Session duration | Bridge session measurements |
+| Interstitial show rate | Bridge `advertisement_interstitial_opened` ÷ `ad_opportunity` with `requested`, per `placement` (events) |
+| Double Coins interest | `reward_offer_clicked` ÷ `reward_offer_shown` |
+| Double Coins completion | Bridge `advertisement_rewarded_rewarded` ÷ `advertisement_rewarded_opened` (events) |
+| Reward delivery | `reward_granted` ÷ Bridge `advertisement_rewarded_rewarded` (events); should be close to 100% |
+| Replay after results | `match_started` with `source` = `results` ÷ `match_completed`, with and without an ad. A comparison, not a cause |
 
 Onboarding completion in Crazy Eights depends on the cards: a player learns the 8 and the draw only when they come up, so
-completion may take more than one match. The 2.5.1 adapter sends nothing on localhost, so local tests use a stub Bridge.
+completion may take more than one match. The adapter sends nothing on localhost, so local tests use a stub Bridge.
 
 ## To verify in the Sandbox
 
@@ -74,7 +87,8 @@ completion may take more than one match. The 2.5.1 adapter sends nothing on loca
 3. Which session and play-time fields the Bridge supplies.
 
 4. How long the platform takes to confirm a save on a live host, and that an interrupted session restores the first action.
-   Local checks read the 2.5.1 source and use mocked platform storage.
+   Local checks read the Bridge source and use mocked platform storage.
+5. Advertisement events: names, `placement`, and which failures only mean that the Bridge held an ad back.
 
 Not implemented: the `performance_sample` event that Playgama's telemetry guide recommends (not a publication gate, and
 outside the V0.5.0 brief); `level_started` and `level_completed` platform messages, which the Bridge would record beside

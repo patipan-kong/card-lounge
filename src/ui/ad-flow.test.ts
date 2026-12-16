@@ -1,0 +1,296 @@
+// Advertisements and the save together (A-66): where a break may come up, the first completed match, Double Coins exactly
+// once, and what stays after a reload. The Bridge is pretended; real ads are checked in the Sandbox.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { stepAI as stepCrazyEights } from '../match/controller'
+import { heartsDriver, newHeartsMatch, stepAI as stepHearts } from '../match/hearts'
+import { newOldMaidMatch, oldMaidDriver, stepAI as stepOldMaid } from '../match/old-maid'
+import { newPresidentMatch, presidentDriver, stepAI as stepPresident } from '../match/president'
+import { crazyEightsDriver, newSavedMatch, type Driver } from '../match/session'
+import { newSumTenMatch, stepAI as stepSumTen, sumTenDriver } from '../match/sum-ten'
+import { adActive, resetAds } from '../platform/ads'
+import { initBridge, resetBridge, type BridgeLike } from '../platform/bridge'
+import { initStorage, readKey, resetStorage } from '../platform/storage'
+import { breakAt, doubleOffer, spendBreak, spendOffer } from '../profile/ad-breaks'
+import { dismissResult, recordStep, startMatch } from '../profile/journey'
+import { overall } from '../profile/records'
+import { defaultSave, GAME_FORMATS, GAME_IDS, getSave, parseSave, resetSave, type AnyMatch, type GameId, type MatchConfig, type SaveData } from '../profile/save'
+import { doubleCoins, roundOver } from '../profile/settlement'
+import { canDouble, offerShown, resetAdFlow, takeBreak, watchToDouble } from './ad-flow'
+
+function create({ game, format, playerCount = 4 }: MatchConfig, seed: number): AnyMatch {
+  switch (game) {
+    case 'crazy-eights': return newSavedMatch(format as 'quick', seed).match
+    case 'president': return newPresidentMatch(format as 'quick', seed).match
+    case 'hearts':
+    case 'hearts-deluxe': return newHeartsMatch(format as 'quick', seed, game).match
+    case 'sum-ten': return newSumTenMatch({ format: format as 'standard', playerCount }, seed)
+    case 'old-maid': return newOldMaidMatch({ format: format as 'standard', playerCount }, seed)
+  }
+}
+const GAMES = {
+  'crazy-eights': [crazyEightsDriver, stepCrazyEights], president: [presidentDriver, stepPresident], hearts: [heartsDriver, stepHearts],
+  'hearts-deluxe': [heartsDriver, stepHearts], 'sum-ten': [sumTenDriver, stepSumTen], 'old-maid': [oldMaidDriver, stepOldMaid],
+} as unknown as Record<GameId, [Driver<AnyMatch, { type: string }, unknown>, (state: AnyMatch['state']) => { action: { type: string } }]>
+
+/** Plays on with the table's own copy of the match, which never hears about ads. `at` sees the save at every summary. */
+function play(save: SaveData, game: GameId, { at = (current: SaveData): SaveData => current, stop = (_: AnyMatch): boolean => false } = {}) {
+  const [driver, choose] = GAMES[game]
+  let table = save.matches[game]!
+  while (table.state.phase !== 'matchOver' && !stop(table)) {
+    const summary = roundOver(table)
+    const ai = !summary && driver.aiToAct(table)
+    const action = ai ? null : summary ? { type: table.state.phase === 'handOver' ? 'nextHand' : 'nextRound' } : choose(table.state).action
+    table = (ai ? driver.aiStep(table) : driver.humanAction(table, action!)).match
+    save = recordStep(save, game, table, action as never).save
+    if (roundOver(table)) save = at(save)
+  }
+  return save
+}
+const QUICK: MatchConfig = { game: 'crazy-eights', format: 'quick' }, LONG: MatchConfig = { game: 'crazy-eights', format: 'extended' }
+const start = (config: MatchConfig, save: SaveData, seed = 11) => startMatch(save, create(config, seed), 'setup').save
+const finish = (config: MatchConfig, save = defaultSave(), seed = 11) => play(start(config, save, seed), config.game)
+/** A player who has completed and left a first match. */
+const VETERAN = dismissResult(finish({ game: 'sum-ten', format: 'standard' }), 'sum-ten')
+const reloaded = (save: SaveData) => parseSave(JSON.stringify(save)).save
+const without = ({ coins: _, ...profile }: SaveData['profile']) => profile
+
+describe('where an interstitial may come up', () => {
+  const ROUNDS = ['crazy-eights extended', 'old-maid extended', 'president extended', 'hearts standard', 'hearts classic', 'hearts-deluxe standard', 'hearts-deluxe extended']
+  const configs = GAME_IDS.flatMap(game => GAME_FORMATS[game].map((format): MatchConfig => ({ game, format })))
+  it.each([...configs, { game: 'old-maid', format: 'extended', playerCount: 3 }, { game: 'old-maid', format: 'standard', playerCount: 6 }] as MatchConfig[])(
+    '$game $format $playerCount: once at each approved boundary', config => {
+      const { game } = config
+      let rounds = 0, asked = 0
+      const end = play(start(config, VETERAN), game, { at: save => {
+        if (save.matches[game]!.state.phase === 'matchOver') {
+          expect(breakAt(save, game, 'round_continue')).toBeNull()
+          return save
+        }
+        rounds++
+        expect(breakAt(save, game, 'match_exit')).toBeNull()
+        if (breakAt(save, game, 'round_continue') !== 'open') return save
+        asked++
+        const spent = reloaded(spendBreak(save, game))
+        expect(breakAt(spent, game, 'round_continue')).toBe('used')
+        return spent
+      } })
+      expect(rounds).toBeGreaterThan(0)
+      expect(asked).toBe(ROUNDS.includes(`${game} ${config.format}`) ? rounds : 0)
+      expect(breakAt(end, game, 'match_exit')).toBe('open')
+      expect(breakAt(reloaded(spendBreak(end, game)), game, 'match_exit')).toBe('used')
+    })
+  it('nothing during play, and nothing to use up there', () => {
+    const save = start(LONG, VETERAN)
+    expect([breakAt(save, 'crazy-eights', 'round_continue'), breakAt(save, 'crazy-eights', 'match_exit'), breakAt(save, 'hearts', 'match_exit')]).toEqual([null, null, null])
+    expect(spendBreak(save, 'crazy-eights')).toBe(save)
+  })
+})
+
+describe('until the first completed match has been left', () => {
+  const at = (save: SaveData, placement: 'round_continue' | 'match_exit' = 'match_exit') => breakAt(save, 'crazy-eights', placement)
+  it('protects its rounds and its results, then no longer', () => {
+    const first = play(start(LONG, defaultSave()), 'crazy-eights', { at: save => {
+      if (save.matches['crazy-eights']!.state.phase !== 'matchOver') expect(at(save, 'round_continue')).toBe('first_match')
+      return save
+    } })
+    expect(at(first)).toBe('first_match')
+    expect(at(finish(QUICK, first, 5))).toBe('open')
+  })
+  it('a match given up does not count: the next one is still protected', () => {
+    const second = start(QUICK, start(QUICK, defaultSave()), 5)
+    expect(overall(second)).toMatchObject({ played: 0, abandoned: 1 })
+    expect(second.matches['crazy-eights']!.track!.first).toBe(false)
+    expect(at(play(second, 'crazy-eights'))).toBe('first_match')
+  })
+  it('with two matches under way, the one completed first is the protected one', () => {
+    let save = play(start(LONG, defaultSave()), 'crazy-eights', { stop: roundOver }) // started first, left after a round
+    expect(at(save, 'round_continue')).toBe('first_match')
+    save = finish({ game: 'sum-ten', format: 'standard' }, save)
+    expect(breakAt(save, 'sum-ten', 'match_exit')).toBe('first_match')
+    expect(at(save, 'round_continue')).toBe('open')
+  })
+})
+
+describe('doubleCoins', () => {
+  const won = finish(QUICK), { id, earned } = won.matches['crazy-eights']!
+  it('adds exactly the match Coins once and touches nothing else, also after a reload', () => {
+    const paid = doubleCoins(won, 'crazy-eights', id)
+    expect(paid.profile.coins).toBe(won.profile.coins + earned!.coins)
+    expect(without(paid.profile)).toEqual(without(won.profile))
+    expect(paid.records).toEqual(won.records)
+    expect(paid.matches['crazy-eights']).toEqual({ ...won.matches['crazy-eights'], coinsDoubled: true })
+    expect(doubleCoins(paid, 'crazy-eights', id)).toBe(paid)
+    const again = reloaded(paid)
+    expect(doubleCoins(again, 'crazy-eights', id)).toBe(again)
+    expect(doubleOffer(again, 'crazy-eights')).toBe(0)
+  })
+  it('refuses another match, an unfinished one, an unpaid one and an empty slot', () => {
+    const replaced = start(QUICK, won, 5), other = finish(QUICK, won, 5)
+    for (const save of [replaced, other]) expect(doubleCoins(save, 'crazy-eights', id)).toBe(save)
+    expect(doubleCoins(replaced, 'crazy-eights', replaced.matches['crazy-eights']!.id)).toBe(replaced)
+    const unpaid = { ...won, matches: { 'crazy-eights': { ...won.matches['crazy-eights']!, matchRewarded: false } } }
+    expect(doubleCoins(unpaid, 'crazy-eights', id)).toBe(unpaid)
+    expect(doubleCoins(won, 'hearts', id)).toBe(won)
+  })
+  it('a late step from the table cannot take the markers back', () => {
+    const marked = spendOffer(spendBreak(doubleCoins(won, 'crazy-eights', id), 'crazy-eights'), 'crazy-eights', id)
+    expect(recordStep(marked, 'crazy-eights', won.matches['crazy-eights']!, null).save).toEqual(marked)
+  })
+})
+
+it('a V0.6.0 save with all six games loads unchanged, and a broken new marker costs only itself', () => {
+  const played = GAME_IDS.reduce((save, game, index) => {
+    const config = { game, format: GAME_FORMATS[game].at(-1)! }
+    return play(start(config, save, 20 + index), game, { stop: match => match.state.round.number >= 2 && !roundOver(match) })
+  }, VETERAN)
+  expect(Object.keys(played.matches)).toHaveLength(6)
+  // The learned tips of a game come back in their own order, as before; nothing else moves.
+  const { guides, ...profile } = played.profile, loaded = parseSave(JSON.stringify(played))
+  expect(loaded).toMatchObject({ notice: 'none', writable: true, save: { profile } })
+  expect([loaded.save.matches, loaded.save.records]).toEqual([played.matches, played.records])
+  expect(Object.keys(loaded.save.profile.guides!).sort()).toEqual(Object.keys(guides!).sort())
+  const broken = JSON.parse(JSON.stringify(played))
+  broken.matches.hearts.doubleUsed = 'yes'
+  expect(parseSave(JSON.stringify(broken)).save).toEqual(loaded.save)
+})
+
+describe('the flow with a host', () => {
+  let sent: [string, Record<string, unknown>][], shows: string[]
+  let emit: (kind: 'interstitial' | 'rewarded', ...next: string[]) => void
+  const settled = () => new Promise(resolve => setTimeout(resolve))
+  const named = (name: string) => sent.filter(([event]) => event === name).map(([, data]) => data)
+  async function host(set = () => Promise.resolve()) {
+    sent = []
+    shows = []
+    const states: Record<string, string | null> = { interstitial: null, rewarded: null }
+    const handlers: Record<string, (value: string) => void> = {}
+    const on = (event: string, handler: (value: string) => void) => { handlers[event] = handler }
+    emit = (kind, ...next) => { for (const state of next) { states[kind] = state; handlers[kind](state) } }
+    const bridge = {
+      initialize: () => Promise.resolve(),
+      EVENT_NAME: { AUDIO_STATE_CHANGED: 'a', PAUSE_STATE_CHANGED: 'p', INTERSTITIAL_STATE_CHANGED: 'interstitial', REWARDED_STATE_CHANGED: 'rewarded' },
+      platform: { id: 'playgama', language: 'en', isAudioEnabled: true, isPaused: false, sendMessage: () => Promise.resolve(), on },
+      advertisement: {
+        isInterstitialSupported: true, isRewardedSupported: true, on,
+        get interstitialState() { return states.interstitial }, get rewardedState() { return states.rewarded },
+        showInterstitial: (placement: string) => { shows.push(placement); emit('interstitial', 'loading') },
+        showRewarded: (placement: string) => { shows.push(placement); emit('rewarded', 'loading') },
+      },
+      analytics: { send: (name: string, data: Record<string, unknown>) => { sent.push([name, data]) } },
+      storage: { get: () => Promise.resolve([null]), set }, device: { type: 'desktop' },
+    } as unknown as BridgeLike
+    await initBridge(bridge)
+    await initStorage(bridge)
+  }
+  const stored = () => parseSave(readKey('card-lounge/save')).save
+  const results = finish(QUICK, VETERAN), bonus = results.matches['crazy-eights']!.earned!.coins
+  beforeEach(async () => { await host(); resetSave(results) })
+  afterEach(() => { resetBridge(); resetAds(); resetAdFlow(); resetStorage(); resetSave() })
+
+  it('leaving the results: marked in storage before the request, one ad, and the way on exactly once', async () => {
+    const go = vi.fn()
+    takeBreak('crazy-eights', 'match_exit', go)
+    takeBreak('crazy-eights', 'match_exit', go) // a double press
+    expect(shows).toEqual([])
+    expect(breakAt(stored(), 'crazy-eights', 'match_exit')).toBe('used')
+    await settled()
+    expect(shows).toEqual(['match_exit'])
+    emit('interstitial', 'opened')
+    await settled()
+    expect(go).not.toHaveBeenCalled()
+    emit('interstitial', 'closed', 'failed', 'closed')
+    await settled()
+    expect(go).toHaveBeenCalledOnce()
+    expect(sent).toEqual([['ad_opportunity', { placement: 'match_exit', game: 'crazy-eights', format: 'quick', result: 'requested' }]])
+  })
+  it('an ad the Bridge holds back goes on at once and is no technical failure', async () => {
+    const go = vi.fn()
+    takeBreak('crazy-eights', 'match_exit', go)
+    await settled()
+    emit('interstitial', 'failed')
+    await settled()
+    expect(go).toHaveBeenCalledOnce()
+    expect(named('ad_unavailable')).toEqual([])
+  })
+  it('a first match, an unapproved boundary and a newer stored save go on without a request', async () => {
+    const go = vi.fn()
+    resetSave(finish(QUICK))
+    takeBreak('crazy-eights', 'match_exit', go)
+    resetSave(play(start(QUICK, VETERAN), 'crazy-eights', { stop: roundOver }))
+    takeBreak('crazy-eights', 'round_continue', go)
+    resetSave(results, false)
+    takeBreak('crazy-eights', 'match_exit', go)
+    expect(go).toHaveBeenCalledTimes(3)
+    expect(canDouble()).toBe(false)
+    await settled()
+    expect(shows).toEqual([])
+    expect(named('ad_opportunity').map(data => data.result)).toEqual(['first_match', 'unavailable'])
+    expect(named('ad_unavailable')).toEqual([{ placement: 'match_exit', game: 'crazy-eights', reason: 'unsaved' }])
+  })
+  it('failing storage stops the ad, not the player', async () => {
+    await host(() => Promise.reject(Error('offline')))
+    const go = vi.fn()
+    takeBreak('crazy-eights', 'match_exit', go)
+    await settled()
+    expect([go.mock.calls.length, shows.length, canDouble()]).toEqual([1, 0, false])
+  })
+  it('a reward is paid on `rewarded`, stored, reported once, and replaces the interstitial', async () => {
+    offerShown('crazy-eights')
+    offerShown('crazy-eights')
+    const watching = watchToDouble('crazy-eights')!
+    expect(watchToDouble('crazy-eights')).toBeNull()
+    await settled()
+    emit('rewarded', 'opened')
+    expect(getSave().profile.coins).toBe(results.profile.coins)
+    emit('rewarded', 'rewarded')
+    expect(stored().profile.coins).toBe(results.profile.coins + bonus)
+    expect(adActive()).toBe(true)
+    emit('rewarded', 'closed', 'rewarded')
+    expect(await watching).toBe('shown')
+    expect(getSave().profile.coins).toBe(results.profile.coins + bonus)
+    expect(without(getSave().profile)).toEqual(without(results.profile))
+    expect(getSave().records).toEqual(results.records)
+    const go = vi.fn()
+    takeBreak('crazy-eights', 'match_exit', go)
+    expect(go).toHaveBeenCalledOnce()
+    expect(shows).toEqual(['double_coins'])
+    expect(sent.map(([name]) => name)).toEqual(['reward_offer_shown', 'reward_offer_clicked', 'reward_granted', 'ad_opportunity'])
+    expect(named('reward_granted')[0]).toEqual({ game: 'crazy-eights', format: 'quick', coins: bonus, first_match: false })
+  })
+  it('failed before it opened: nothing paid, the offer stays, and still no interstitial', async () => {
+    const watching = watchToDouble('crazy-eights')!
+    await settled()
+    emit('rewarded', 'failed')
+    expect(await watching).toBe('failed')
+    expect(getSave().profile.coins).toBe(results.profile.coins)
+    expect(doubleOffer(stored(), 'crazy-eights')).toBe(bonus)
+    expect(breakAt(stored(), 'crazy-eights', 'match_exit')).toBe('used')
+    expect(named('ad_unavailable')).toEqual([{ placement: 'double_coins', game: 'crazy-eights', reason: 'failed' }])
+    const again = watchToDouble('crazy-eights')!
+    await settled()
+    emit('rewarded', 'opened', 'rewarded', 'closed')
+    await again
+    expect(getSave().profile.coins).toBe(results.profile.coins + bonus)
+  })
+  it.each(['closed', 'failed'])('opened, then %s without a reward: nothing paid and the offer is used up, also after a reload', async ending => {
+    const watching = watchToDouble('crazy-eights')!
+    await settled()
+    emit('rewarded', 'opened')
+    expect(doubleOffer(stored(), 'crazy-eights')).toBe(0)
+    emit('rewarded', ending)
+    await watching
+    expect(getSave().profile.coins).toBe(results.profile.coins)
+    expect(getSave().matches['crazy-eights']!.coinsDoubled).toBe(false)
+    expect(watchToDouble('crazy-eights')).toBeNull()
+  })
+  it('a reward for a match that has been replaced pays nothing', async () => {
+    void watchToDouble('crazy-eights')
+    await settled()
+    emit('rewarded', 'opened')
+    const replaced = start(QUICK, getSave(), 5)
+    resetSave(replaced)
+    emit('rewarded', 'rewarded', 'closed')
+    expect(getSave()).toEqual(replaced)
+    expect(named('reward_granted')).toEqual([])
+  })
+})

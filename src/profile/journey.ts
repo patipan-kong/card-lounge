@@ -129,8 +129,9 @@ export function recordStep(save: SaveData, game: GameId, match: AnyMatch, action
       next = { ...next, profile: { ...next.profile, lastCompleted: configOf(match) } }
     }
   }
-  // The table's copy knows nothing of payments either: the saved match alone says what has been paid.
-  const paid = { roundsRewarded: before.roundsRewarded, matchRewarded: before.matchRewarded, coinsDoubled: before.coinsDoubled, ...(before.earned ? { earned: before.earned } : {}) }
+  // The table's copy knows nothing of payments and advertisements either: the saved match alone says what is used up.
+  const paid = { roundsRewarded: before.roundsRewarded, matchRewarded: before.matchRewarded, coinsDoubled: before.coinsDoubled,
+    adBreaksUsed: before.adBreaksUsed, ...(before.doubleUsed ? { doubleUsed: before.doubleUsed } : {}), ...(before.earned ? { earned: before.earned } : {}) }
   const settled = payMatches(withMatch(next, game, { ...match, ...paid, ...(track ? { track } : {}) } as AnyMatch), [game])
   return { save: settled.save, events: [...events, ...settled.events] }
 }
