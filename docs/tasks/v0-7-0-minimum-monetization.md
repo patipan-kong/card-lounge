@@ -13,8 +13,8 @@ Owner's hybrid specification of 16 December 2026 (A-66). Branch `feat/v0.7.0-min
 | Browser, mocked SDK events | Pass: 1366×768 English Normal, 360×640 Thai Fast, 640×360 English Fast; results layout in both languages at all three sizes |
 | Playgama QA Tool, real Bridge 2.5.3, headless desktop Chrome | Pass: reward, cancellation and interstitial |
 | Physical phone, Sandbox | Not done |
-| Artifact | `card-lounge-playgama-0.7.0.zip`, 2,036,536 bytes |
-| SHA-256 | `ca0fc2b0ecaa23c119bc9608b96b25b8bb62ba9269ef15f03f995239efd7e0ca` |
+| Artifact | `card-lounge-playgama-0.7.0.zip`, 2,036,552 bytes |
+| SHA-256 | `f348fe3367f24d1d156488d43902f41c5837362ae72fed16ebd996b61f296428` |
 
 `src/games`, `src/core`, `src/match` and `src/profile/economy.ts` are identical to V0.6.0. No new dependency; save version still 1.
 

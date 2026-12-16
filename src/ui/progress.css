@@ -94,6 +94,7 @@
 .double-coins { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; font-size: 14px; color: var(--brown); text-align: center; }
 .double-coins:empty { display: none; }
 .app .double-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 18px; border-color: #f0a31a; background: linear-gradient(#fff6d6, #ffe08a); color: #6a2c0a; font-size: 16px; }
+.app .double-button:disabled { opacity: 0.65; }
 .double-button .icon { width: 1.1em; height: 1.1em; }
 .double-total { font-weight: 600; }
 .double-claimed { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: #2d7a35; }
@@ -114,6 +115,6 @@
   .app .results .modal-actions:has(.double-coins:not(:empty)) > button { flex: 0 0 auto; padding-inline: 14px; }
 }
 /* Shown only when the ad keeps the player waiting; the Double Coins button says so itself. */
-.app:has(.double-button:disabled) + .ad-wait { display: none; }
+.app:has(.double-button.loading) + .ad-wait { display: none; }
 .ad-wait { position: fixed; z-index: 60; left: 50%; top: max(16px, env(safe-area-inset-top)); transform: translateX(-50%); margin: 0; padding: 8px 18px; border-radius: 99px; background: rgba(50, 22, 30, 0.88); color: #fff; font-size: 15px; animation: ad-wait 0.2s 0.7s both; }
 @keyframes ad-wait { from { opacity: 0; } }

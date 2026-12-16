@@ -124,7 +124,7 @@ export function DoubleCoins() {
     void watchToDouble(game)?.then(outcome => setMissed(outcome !== 'shown'))
   }
   const content = match.coinsDoubled ? <><b className="double-claimed"><Coin />{t('double.claimed', { count: number(base) })}</b>{total}</>
-    : asked.current && busy ? <button type="button" className="double-button" disabled>{t('double.loading')}</button>
+    : asked.current && busy ? <button type="button" className="double-button loading" disabled>{t('double.loading')}</button>
     : match.doubleUsed ? <span>{t('double.noBonus', { count: number(base) })}</span>
     : open && <>
       <button type="button" className="double-button" disabled={busy} onClick={watch}><Icon name="play" />{t('double.watch', { count: number(coins) })}</button>
