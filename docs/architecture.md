@@ -322,8 +322,10 @@ passed the same requirements. Copy and trim; do not share code between repositor
   - `profile/ad-breaks.ts` (pure): the placement table of product-spec §9, the first-completed-match rule and the markers.
     `adBreaksUsed` holds the last used round number, so one number covers every boundary of a match. Reopening a summary or
     result marks it. `recordStep` keeps both markers against the table's older copy.
-  - `platform/ads.ts`: one request at a time. The press takes the lock; then the boundary is written and handed over with
-    `persistNow` (at most three seconds; not confirmed: no ad); then the Bridge is called. The lock ends when the ad has
+  - `platform/ads.ts`: one request at a time. The press takes the lock; then the save is handed over with `persistNow`
+    (at most three seconds; not confirmed: no ad); then, if the game is neither paused nor hidden, the Bridge is called. A press
+    while paused or hidden does nothing. An interstitial uses up its boundary before the save; a rewarded ad only when the Bridge
+    is called, so a skipped one leaves the offer and the interstitial of leaving as they were. The lock ends when the ad has
     ended **and** the platform has resumed the game on a visible page; then the pending step runs once. While locked the app is
     `inert`, tables are paused and no sound starts. The platform's own pause, mute and visibility stay in charge.
   - `ui/ad-flow.ts`: joins both to navigation, `doubleCoins` and analytics.

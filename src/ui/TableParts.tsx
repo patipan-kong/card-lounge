@@ -287,7 +287,7 @@ export function Results({ opponents, scores, placements, note, paused, onPlayAga
       </ol>
       <p className="note">{note}</p>
       <div className="modal-actions">
-        <DoubleCoins />
+        <DoubleCoins paused={paused} />
         <button type="button" disabled={paused} onClick={() => takeBreak(game, 'match_exit', onMenu)}>{t('results.menu')}</button>
         <button type="button" className="primary" disabled={paused} onClick={() => takeBreak(game, 'match_exit', onPlayAgain)}>{t('results.playAgain')}</button>
       </div>

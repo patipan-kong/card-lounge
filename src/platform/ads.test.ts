@@ -78,6 +78,40 @@ describe('one request at a time', () => {
   })
 })
 
+describe('paused or hidden before the Bridge is called', () => {
+  it('a press then is refused, without a save or a lock', () => {
+    const save = vi.fn(saved)
+    host.pause(true)
+    expect(requestAd('rewarded', 'double_coins', save)).toBeNull()
+    host.pause(false)
+    vi.stubGlobal('document', Object.assign(new EventTarget(), { hidden: true }))
+    expect(requestAd('interstitial', 'match_exit', save)).toBeNull()
+    expect(save).not.toHaveBeenCalled()
+    expect(adActive()).toBe(false)
+  })
+  it('during the save: no call, and the lock ends once, when the game is both resumed and visible', async () => {
+    const page = Object.assign(new EventTarget(), { hidden: false })
+    vi.stubGlobal('document', page)
+    const done = vi.fn(), onRequested = vi.fn()
+    void requestAd('interstitial', 'match_exit', async () => { host.pause(true); page.hidden = true; return true }, { onRequested })!.then(done)
+    await settled()
+    host.pause(false)
+    await settled()
+    expect([done.mock.calls.length, adActive()]).toEqual([0, true])
+    page.hidden = false
+    page.dispatchEvent(new Event('visibilitychange'))
+    page.dispatchEvent(new Event('visibilitychange'))
+    await settled()
+    expect(done).toHaveBeenCalledExactlyOnceWith('paused')
+    expect(onRequested).not.toHaveBeenCalled()
+    expect(host.shows).toEqual([])
+    expect(adActive()).toBe(false)
+    void requestAd('interstitial', 'match_exit', saved, { onRequested })
+    await settled()
+    expect([host.shows.length, onRequested.mock.calls.length]).toEqual([1, 1])
+  })
+})
+
 describe('endings', () => {
   it('a failure during the call, as when the Bridge holds an ad back', async () => {
     await use({ onShow: kind => host.emit(kind, 'loading', 'failed') })
@@ -164,9 +198,10 @@ describe('with an ad on its way', () => {
     expect(adActive()).toBe(false)
   })
   it('and only on a visible page', async () => {
-    const page = Object.assign(new EventTarget(), { hidden: true })
+    const page = Object.assign(new EventTarget(), { hidden: false })
     vi.stubGlobal('document', page)
     const done = await ask()
+    page.hidden = true
     host.emit('interstitial', 'opened', 'closed')
     await settled()
     expect(done).not.toHaveBeenCalled()

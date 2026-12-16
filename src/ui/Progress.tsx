@@ -99,7 +99,7 @@ export function MatchReward() {
 }
 
 /** The results' one optional ad: the match Coins once more (A-66). What it shows comes from the save, so a reload shows the same. */
-export function DoubleCoins() {
+export function DoubleCoins({ paused }: { paused: boolean }) {
   const game = useContext(TableGame), match = useTableMatch()
   const busy = useAdActive()
   useStorageFailure()
@@ -111,23 +111,25 @@ export function DoubleCoins() {
   useEffect(() => { if (open) offerShown(game) }, [open, game])
   // The ad took the focus from the button, which may be gone now.
   useEffect(() => {
-    if (busy || !asked.current) return
+    if (busy || paused || !asked.current) return
     asked.current = false;
     (box.current?.querySelector('button') ?? box.current?.closest('[role="dialog"]')?.querySelector<HTMLElement>('.modal-actions .primary'))?.focus()
-  }, [busy])
+  }, [busy, paused])
   if (!game || !match?.earned) return null
   const base = match.earned.coins
   const total = <span className="double-total">{t('double.total', { count: number(base * 2) })}</span>
   const watch = () => {
+    const watching = watchToDouble(game)
+    if (!watching) return
     asked.current = true
     setMissed(false)
-    void watchToDouble(game)?.then(outcome => setMissed(outcome !== 'shown'))
+    void watching.then(outcome => setMissed(outcome !== 'shown'))
   }
   const content = match.coinsDoubled ? <><b className="double-claimed"><Coin />{t('double.claimed', { count: number(base) })}</b>{total}</>
     : asked.current && busy ? <button type="button" className="double-button loading" disabled>{t('double.loading')}</button>
     : match.doubleUsed ? <span>{t('double.noBonus', { count: number(base) })}</span>
     : open && <>
-      <button type="button" className="double-button" disabled={busy} onClick={watch}><Icon name="play" />{t('double.watch', { count: number(coins) })}</button>
+      <button type="button" className="double-button" disabled={busy || paused} onClick={watch}><Icon name="play" />{t('double.watch', { count: number(coins) })}</button>
       {missed ? <span>{t('double.unavailable')}</span> : total}
     </>
   return <div className="double-coins" role="status" ref={box}>{content}</div>

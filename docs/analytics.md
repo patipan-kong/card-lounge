@@ -32,13 +32,16 @@ Common data on match events: `game`, `format`, `players` (3–6), `speed` (`norm
 | `level_up` | A payment raises the level; one event however many levels | `level` (reached), `game` |
 | `collection_opened` | The Collection is opened from the lobby | `level`, `coins`, `new_items` (unseen level items) |
 | `item_purchased` | An item is bought | `item`, `price`, `level` |
-| `ad_opportunity` | The player goes on from a boundary where an interstitial may come up (A-66) | `placement` (`round_continue`, `match_exit`), `game`, `format`, `result`: `requested`, `first_match` (protected), `used` (a rewarded ad was requested there, or it was reopened from the save), `unavailable` |
+| `ad_opportunity` | The player goes on from a boundary where an interstitial may come up (A-66) | `placement` (`round_continue`, `match_exit`), `game`, `format`, `result`: `requested` (the Bridge was called), `first_match` (protected), `used` (a rewarded ad was requested there, or it was reopened from the save), `unavailable` (skipped by the game, without a call; the reason is in `ad_unavailable`) |
 | `reward_offer_shown` | The Double Coins offer appears, once per match and session | `game`, `format`, `coins` (the bonus), `first_match` |
 | `reward_offer_clicked` | Its button is pressed; again for a retry | as above |
 | `reward_granted` | The bonus is added to the Coins | as above |
-| `ad_unavailable` | An ad could not be requested, or a rewarded ad ended before it opened | `placement`, `game`, `reason`: `unsupported`, `unsaved`, `ignored`, `error`, `failed` (rewarded only) |
+| `ad_unavailable` | An ad could not be requested, or a rewarded ad ended before it opened | `placement`, `game`, `reason`: `unsupported`, `unsaved`, `paused` (paused or hidden before the call), `ignored`, `error`, `failed` (rewarded only) |
 
 - The last eight carry only the data listed. `first_match` on the reward events means the first **completed** match.
+- **Requests are counted at the call.** `requested` is sent when the Bridge's show function is called, not at the press. If
+  that call is ignored or throws, `ad_unavailable` follows it. A save that is not confirmed, a pause and a hidden page come before the call and
+  count as `unavailable`.
 - **Not a fault:** an interstitial that ends as `failed` is no `ad_unavailable`: the Bridge uses the same state when it only holds an ad
   back. It records `advertisement_interstitial_failed` itself.
 - `level_up`, `collection_opened` and `item_purchased` exist since V0.6.0, the advertisement events since V0.7.0. Rewards for matches kept from V0.5.1 are paid when the game loads and can send `level_up` then.

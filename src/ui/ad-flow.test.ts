@@ -13,7 +13,7 @@ import { initStorage, readKey, resetStorage } from '../platform/storage'
 import { breakAt, doubleOffer, spendBreak, spendOffer } from '../profile/ad-breaks'
 import { dismissResult, recordStep, startMatch } from '../profile/journey'
 import { overall } from '../profile/records'
-import { defaultSave, GAME_FORMATS, GAME_IDS, getSave, parseSave, resetSave, type AnyMatch, type GameId, type MatchConfig, type SaveData } from '../profile/save'
+import { defaultSave, GAME_FORMATS, GAME_IDS, getSave, parseSave, resetSave, updateSave, type AnyMatch, type GameId, type MatchConfig, type SaveData } from '../profile/save'
 import { doubleCoins, roundOver } from '../profile/settlement'
 import { canDouble, offerShown, resetAdFlow, takeBreak, watchToDouble } from './ad-flow'
 
@@ -157,15 +157,17 @@ it('a V0.6.0 save with all six games loads unchanged, and a broken new marker co
 describe('the flow with a host', () => {
   let sent: [string, Record<string, unknown>][], shows: string[]
   let emit: (kind: 'interstitial' | 'rewarded', ...next: string[]) => void
+  let pause: (value: boolean) => void
   const settled = () => new Promise(resolve => setTimeout(resolve))
   const named = (name: string) => sent.filter(([event]) => event === name).map(([, data]) => data)
-  async function host(set = () => Promise.resolve()) {
+  async function host(set = () => Promise.resolve(), flush = () => Promise.resolve(), send = (_: string) => {}) {
     sent = []
     shows = []
     const states: Record<string, string | null> = { interstitial: null, rewarded: null }
-    const handlers: Record<string, (value: string) => void> = {}
-    const on = (event: string, handler: (value: string) => void) => { handlers[event] = handler }
-    emit = (kind, ...next) => { for (const state of next) { states[kind] = state; handlers[kind](state) } }
+    const handlers: Record<string, (value: never) => void> = {}
+    const on = (event: string, handler: (value: never) => void) => { handlers[event] = handler }
+    emit = (kind, ...next) => { for (const state of next) { states[kind] = state; handlers[kind](state as never) } }
+    pause = value => handlers.p(value as never)
     const bridge = {
       initialize: () => Promise.resolve(),
       EVENT_NAME: { AUDIO_STATE_CHANGED: 'a', PAUSE_STATE_CHANGED: 'p', INTERSTITIAL_STATE_CHANGED: 'interstitial', REWARDED_STATE_CHANGED: 'rewarded' },
@@ -176,8 +178,8 @@ describe('the flow with a host', () => {
         showInterstitial: (placement: string) => { shows.push(placement); emit('interstitial', 'loading') },
         showRewarded: (placement: string) => { shows.push(placement); emit('rewarded', 'loading') },
       },
-      analytics: { send: (name: string, data: Record<string, unknown>) => { sent.push([name, data]) } },
-      storage: { get: () => Promise.resolve([null]), set }, device: { type: 'desktop' },
+      analytics: { send: (name: string, data: Record<string, unknown>) => { sent.push([name, data]); send(name) } },
+      storage: { get: () => Promise.resolve([null]), set, flush }, device: { type: 'desktop' },
     } as unknown as BridgeLike
     await initBridge(bridge)
     await initStorage(bridge)
@@ -185,7 +187,7 @@ describe('the flow with a host', () => {
   const stored = () => parseSave(readKey('card-lounge/save')).save
   const results = finish(QUICK, VETERAN), bonus = results.matches['crazy-eights']!.earned!.coins
   beforeEach(async () => { await host(); resetSave(results) })
-  afterEach(() => { resetBridge(); resetAds(); resetAdFlow(); resetStorage(); resetSave() })
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); resetBridge(); resetAds(); resetAdFlow(); resetStorage(); resetSave() })
 
   it('leaving the results: marked in storage before the request, one ad, and the way on exactly once', async () => {
     const go = vi.fn()
@@ -233,6 +235,103 @@ describe('the flow with a host', () => {
     takeBreak('crazy-eights', 'match_exit', go)
     await settled()
     expect([go.mock.calls.length, shows.length, canDouble()]).toEqual([1, 0, false])
+    expect(named('ad_opportunity').map(data => data.result)).toEqual(['unavailable'])
+    expect(named('ad_unavailable').map(data => data.reason)).toEqual(['unsaved'])
+  })
+
+  /** A platform that confirms the save only when the test says so. */
+  async function slowHost() {
+    let confirm = () => {}
+    await host(undefined, () => new Promise<void>(resolve => { confirm = resolve }))
+    resetSave(results)
+    return async () => { confirm(); await settled() }
+  }
+  function stubPage() {
+    const page = Object.assign(new EventTarget(), { hidden: false })
+    vi.stubGlobal('document', page)
+    return (hidden: boolean) => { page.hidden = hidden; page.dispatchEvent(new Event('visibilitychange')) }
+  }
+  it('paused or hidden: no press does anything, and both ways are open again afterwards', async () => {
+    const hide = stubPage(), go = vi.fn()
+    for (const [off, on] of [[() => pause(true), () => pause(false)], [() => hide(true), () => hide(false)]]) {
+      off()
+      expect(watchToDouble('crazy-eights')).toBeNull()
+      takeBreak('crazy-eights', 'match_exit', go)
+      on()
+    }
+    await settled()
+    expect([go.mock.calls.length, shows.length, sent.length, adActive()]).toEqual([0, 0, 0, false])
+    expect(getSave()).toEqual(results)
+    takeBreak('crazy-eights', 'match_exit', go)
+    await settled()
+    expect(shows).toEqual(['match_exit'])
+  })
+  it('a platform pause while the save before a rewarded ad is confirmed: no request, the offer and the way out stay as they were', async () => {
+    const confirm = await slowHost()
+    updateSave(save => save, false) // a change still waiting to be written
+    const watching = watchToDouble('crazy-eights')!
+    await settled()
+    pause(true)
+    await confirm()
+    expect([shows.length, adActive()]).toEqual([0, true])
+    pause(false)
+    expect(await watching).toBe('paused')
+    expect(adActive()).toBe(false)
+    expect(doubleOffer(stored(), 'crazy-eights')).toBe(bonus)
+    // No ad was requested, so leaving still has its interstitial.
+    expect(breakAt(stored(), 'crazy-eights', 'match_exit')).toBe('open')
+    expect(named('ad_unavailable')).toEqual([{ placement: 'double_coins', game: 'crazy-eights', reason: 'paused' }])
+    const again = watchToDouble('crazy-eights')!
+    await settled()
+    await confirm()
+    expect(shows).toEqual(['double_coins'])
+    expect(breakAt(stored(), 'crazy-eights', 'match_exit')).toBe('used')
+    emit('rewarded', 'opened', 'rewarded', 'closed')
+    expect(await again).toBe('shown')
+    expect(getSave().profile.coins).toBe(results.profile.coins + bonus)
+  })
+  it.each(['hidden', 'paused'])('%s while the save before an interstitial is confirmed: no request, and the way on exactly once afterwards', async how => {
+    const confirm = await slowHost(), hide = stubPage(), go = vi.fn()
+    const hold = how === 'hidden' ? hide : pause
+    takeBreak('crazy-eights', 'match_exit', go)
+    await settled()
+    hold(true)
+    await confirm()
+    expect([go.mock.calls.length, shows.length]).toEqual([0, 0])
+    hold(false)
+    hold(false)
+    await settled()
+    expect([go.mock.calls.length, shows.length, adActive()]).toEqual([1, 0, false])
+    expect(breakAt(stored(), 'crazy-eights', 'match_exit')).toBe('used')
+    expect(named('ad_opportunity').map(data => data.result)).toEqual(['unavailable'])
+    expect(named('ad_unavailable')).toEqual([{ placement: 'match_exit', game: 'crazy-eights', reason: 'paused' }])
+  })
+  it('a save that is not confirmed in time is no request', async () => {
+    await slowHost()
+    vi.useFakeTimers()
+    const go = vi.fn()
+    takeBreak('crazy-eights', 'match_exit', go)
+    expect(named('ad_opportunity')).toEqual([])
+    await vi.advanceTimersByTimeAsync(3000)
+    expect([go.mock.calls.length, shows.length]).toEqual([1, 0])
+    expect(named('ad_opportunity').map(data => data.result)).toEqual(['unavailable'])
+    expect(named('ad_unavailable').map(data => data.reason)).toEqual(['unsaved'])
+  })
+  it('analytics that throws stops neither the ad, the way on nor the reward', async () => {
+    await host(undefined, undefined, () => { throw Error('analytics') })
+    resetSave(results)
+    const watching = watchToDouble('crazy-eights')!
+    await settled()
+    emit('rewarded', 'opened', 'rewarded', 'closed')
+    expect(await watching).toBe('shown')
+    expect(getSave().profile.coins).toBe(results.profile.coins + bonus)
+    resetSave(results)
+    const go = vi.fn()
+    takeBreak('crazy-eights', 'match_exit', go)
+    await settled()
+    emit('interstitial', 'opened', 'closed')
+    await settled()
+    expect([go.mock.calls.length, shows]).toEqual([1, ['double_coins', 'match_exit']])
   })
   it('a reward is paid on `rewarded`, stored, reported once, and replaces the interstitial', async () => {
     offerShown('crazy-eights')

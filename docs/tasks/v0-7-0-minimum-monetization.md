@@ -4,17 +4,17 @@ Owner's hybrid specification of 16 December 2026 (A-66). Branch `feat/v0.7.0-min
 
 ## Status
 
-**Release candidate, waiting for the owner's playtest and an independent review.** Not merged, not tagged, not uploaded.
+**Release candidate, corrected after the independent review; waiting for the incremental re-review and the owner's acceptance.** Not merged, not tagged, not uploaded.
 
 | Check | Result |
 | --- | --- |
-| Automated tests | 606 of 606 (555 before, 51 new) |
+| Automated tests | 614 of 614 (555 before, 59 new) |
 | Type check, production build | Pass |
 | Browser, mocked SDK events | Pass: 1366×768 English Normal, 360×640 Thai Fast, 640×360 English Fast; results layout in both languages at all three sizes |
 | Playgama QA Tool, real Bridge 2.5.3, headless desktop Chrome | Pass: reward, cancellation and interstitial |
 | Physical phone, Sandbox | Not done |
-| Artifact | `card-lounge-playgama-0.7.0.zip`, 2,036,552 bytes |
-| SHA-256 | `f348fe3367f24d1d156488d43902f41c5837362ae72fed16ebd996b61f296428` |
+| Artifact | `card-lounge-playgama-0.7.0.zip`, 2,036,635 bytes |
+| SHA-256 | `aeba44fc2ad2056d25941ed643fe69e6e6ae12c398e1f317269578a771cebc85` (built twice with the same result; the reviewed build was `f348fe33…`) |
 
 `src/games`, `src/core`, `src/match` and `src/profile/economy.ts` are identical to V0.6.0. No new dependency; save version still 1.
 
@@ -34,6 +34,28 @@ limits: [architecture](../architecture.md), Playgama integration. Events and met
 **Saved markers.** `adBreaksUsed`, unused until now, holds the last round whose boundary is used up. One optional field is new:
 `doubleUsed`, set when a Double Coins ad opens. `coinsDoubled` alone says that the bonus was paid. So a request that failed early
 suppresses the interstitial, keeps the retry, and pays nothing.
+
+## Review corrections (16 December 2026)
+
+Independent review of `814c1d5`: CONDITIONAL GO, one P2 and one P3. Both are corrected.
+
+- **P2-01, an ad could be requested while paused or hidden.** The offer is now disabled together with the other result buttons. A press
+  while paused or hidden does nothing. The state is read again after the save and directly before the Bridge is called; if the game is paused
+  or hidden then, no ad is requested, and the game waits until it can be played. The offer stays for another try, and an interstitial's way on
+  runs once. A rewarded ad that was never requested no longer takes the place of the interstitial.
+- **P3-01, `requested` was sent before the save.** It is now sent when the Bridge is called. An unconfirmed save, a pause and a hidden page
+  are reported as `unavailable`, with the reason in `ad_unavailable` (new reason `paused`).
+
+Reproduced in both production builds with a mocked SDK (after: at 1366×768 and 360×640):
+
+| Case | `814c1d5` | Corrected |
+| --- | --- | --- |
+| Double Coins pressed while paused | enabled, 1 SDK call | disabled, 0 calls |
+| Paused during the save before a rewarded ad | 1 call | 0 calls; retry after the resume pays once |
+| Hidden during the save before an interstitial | 1 call, `requested` | 0 calls, `unavailable` (`paused`); one new match once visible |
+| Save not confirmed in 3 seconds | 0 calls, `requested` | 0 calls, `unavailable` (`unsaved`) |
+
+The QA Tool check above was made with `814c1d5` and was not repeated.
 
 ## Choices made where the specification left room
 

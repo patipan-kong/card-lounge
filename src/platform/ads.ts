@@ -13,8 +13,9 @@ import { activeBridge, currentPlatformState, hosted, onPlatformState, type Bridg
 export type AdKind = 'interstitial' | 'rewarded'
 export type AdPlacement = 'round_continue' | 'match_exit' | 'double_coins'
 /** `shown`: it opened. `failed`: the Bridge ended the request before that, also when it only held the ad back. The others
- * never became a request: the save was not safe, the Bridge ignored the call, or the call threw. */
-export type AdOutcome = 'shown' | 'failed' | 'unsaved' | 'ignored' | 'error'
+ * never became an ad: the save was not safe, the game was paused or hidden by the time it was, the Bridge ignored the call
+ * (or another ad was running), or the call threw. */
+export type AdOutcome = 'shown' | 'failed' | 'unsaved' | 'paused' | 'ignored' | 'error'
 
 interface Request {
   kind: AdKind
@@ -24,10 +25,13 @@ interface Request {
   opened: boolean
   rewarded: boolean
   ended: boolean
+  /** The Bridge is being called now: before any of its events, and never for a request that was skipped. */
+  onRequested?: () => void
   onOpened?: () => void
   onRewarded?: () => void
   end: (outcome: AdOutcome) => void
 }
+type Hooks = Pick<Request, 'onRequested' | 'onOpened' | 'onRewarded'>
 
 let locked = false
 let request: Request | null = null
@@ -91,15 +95,17 @@ export function watchAds(bridge: BridgeLike) {
   } catch (error) { console.warn('Advertisement events unavailable.', error) }
 }
 
-/** The platform has resumed the game and the page is visible. The Bridge reports the end of an ad just before it resumes,
+/** The platform is not holding the game, and the page is visible. Read live: what React last drew may be older. */
+export const canPlay = () => !currentPlatformState().paused && !globalThis.document?.hidden
+
+/** Waits until the game can be played. The Bridge reports the end of an ad just before it resumes,
  * and a window that lost the focus to an ad stays paused until it has it back. */
 function playable(): Promise<void> {
-  const ready = () => !currentPlatformState().paused && !globalThis.document?.hidden
   return new Promise(resolve => {
     queueMicrotask(() => {
-      if (ready()) return resolve()
+      if (canPlay()) return resolve()
       const check = () => {
-        if (!ready()) return
+        if (!canPlay()) return
         stop()
         globalThis.document?.removeEventListener('visibilitychange', check)
         resolve()
@@ -110,14 +116,17 @@ function playable(): Promise<void> {
   })
 }
 
-function show(kind: AdKind, placement: AdPlacement, hooks: Pick<Request, 'onOpened' | 'onRewarded'>): Promise<AdOutcome> {
+function show(kind: AdKind, placement: AdPlacement, hooks: Hooks): Promise<AdOutcome> {
   return new Promise(resolve => {
+    // Saving takes time, and the platform may have paused the game since the press.
+    if (!canPlay()) return resolve('paused')
     const ads = sdk()
     if (!ads) return resolve('ignored')
     const busy = (['interstitial', 'rewarded'] as const).find(other => running(stateOf(other)))
     const current: Request = { kind: busy ?? kind, foreign: !!busy, loading: false, opened: false, rewarded: false, ended: false, ...hooks, end: resolve }
     request = current
     if (busy) return
+    hooks.onRequested?.()
     try {
       if (kind === 'rewarded') ads.showRewarded(placement)
       else ads.showInterstitial(placement)
@@ -137,12 +146,12 @@ function show(kind: AdKind, placement: AdPlacement, hooks: Pick<Request, 'onOpen
 }
 
 /**
- * Requests one ad. Returns null when a request is already active, otherwise a promise of how it ended, resolved exactly once
- * and only when the game may go on. `save` runs after the lock is taken; without a confirmed save no ad is shown.
+ * Requests one ad. Returns null when a request is already active or the game is paused or hidden, otherwise a
+ * promise of how it ended, resolved exactly once and only when the game may go on. `save` runs after the lock is taken; without a confirmed save no ad is shown.
  */
 export function requestAd(kind: AdKind, placement: AdPlacement, save: () => Promise<boolean>,
-  hooks: Pick<Request, 'onOpened' | 'onRewarded'> = {}): Promise<AdOutcome> | null {
-  if (locked) return null
+  hooks: Hooks = {}): Promise<AdOutcome> | null {
+  if (locked || !canPlay()) return null
   setLocked(true)
   return (async () => {
     const recheck = () => reconcile()

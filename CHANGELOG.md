@@ -4,7 +4,7 @@ Versions follow decision A-46. Nothing here has been uploaded to Playgama.
 
 ## 0.7.0 (release candidate): Minimum Monetization
 
-Waiting for the owner's playtest and an independent review (A-66, [report](docs/tasks/v0-7-0-minimum-monetization.md)).
+Corrected after the independent review; waiting for the incremental re-review and the owner's acceptance (A-66, [report](docs/tasks/v0-7-0-minimum-monetization.md)).
 No gameplay or economy change: `src/games`, `src/core` and `src/match` are identical to V0.6.0.
 
 - **Interstitials:** on leaving the results, and between the rounds of long formats. None until a first completed match has been left.
