@@ -196,13 +196,13 @@ export function PresidentTable(props: TableProps<PresidentMatch, Action, Format>
           </div>
         </div>
 
-        <div className="me">
+        <div className={`me ${giving ? 'giving' : ''}`}>
           <div className={`prompt ${myTurn ? 'mine' : ''}`}>
             <span className="prompt-text"><Prompt game="president" tip={tip}>{prompt}{aiActing && !hurrying ? <small> {touchInput() ? t('prompt.tapToSpeed') : t('prompt.clickToSpeed')}</small> : null}</Prompt></span>
             {myTurn && !onlyPass && (
               <span className="prompt-actions">
                 {giving
-                  ? <button type="button" className="primary" disabled={paused || selected.length !== giveCount} onClick={event => { event.stopPropagation(); give() }}>{t('pr.action.give')}</button>
+                  ? <button type="button" className="primary" disabled={paused || selected.length !== giveCount} onClick={event => { event.stopPropagation(); give() }}>{t('pr.action.give')} ({number(selected.length)}/{number(giveCount)})</button>
                   : <button type="button" className={selectedCut ? 'primary cut' : 'primary'} disabled={paused || !legalPlay} onClick={event => { event.stopPropagation(); playSelected() }}>{selectedCut ? `✂ ${t('pr.action.cut')}` : t('pr.action.play')}</button>}
                 {altCut && <button type="button" className="cut" disabled={paused} onClick={event => { event.stopPropagation(); playSelected(altCut) }}>✂ {t('pr.action.cut')}</button>}
                 {canPass && <button type="button" disabled={paused} onClick={event => { event.stopPropagation(); act({ type: 'pass', seat: 0 }) }}>{t('action.pass')}</button>}
@@ -212,7 +212,7 @@ export function PresidentTable(props: TableProps<PresidentMatch, Action, Format>
           <MyInfo mood={moods[0]} score={points(0)} status={seatStatus(view, 0)} bubble={bubbles[0]} className={view.finished.includes(0) ? 'out' : ''}
             anchor={element => { anchors.current[0] = element }} />
           <Hand cards={hand} playable={playable} selected={new Set(selected)} myTurn={myTurn} blocked={paused || onlyPass}
-            onCard={onCard} handRef={handRef} classFor={card => [received.has(card) && view.played.length === 0 ? 'received' : '', myTurn && cutRanks.has(rankOf(card)) ? 'can-cut' : '', myTurn && counterRanks.has(rankOf(card)) ? 'can-counter' : ''].join(' ').trim()} />
+            onCard={onCard} handRef={handRef} className={giving ? 'give-hand' : ''} classFor={card => [received.has(card) && view.played.length === 0 ? 'received' : '', myTurn && cutRanks.has(rankOf(card)) ? 'can-cut' : '', myTurn && counterRanks.has(rankOf(card)) ? 'can-counter' : ''].join(' ').trim()} />
         </div>
       </TableFrame>
 

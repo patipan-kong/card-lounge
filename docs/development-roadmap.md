@@ -28,7 +28,7 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | 0.5.0 | Conversion & Engagement: Play Now, lobby, guidance, repeat play, analytics | Complete (16 December 2026): review GO, merged, tag `v0.5.0` ([report](tasks/v0-5-0-conversion-engagement.md)) |
 | 0.5.1-A | Casual Anime redesign: production artwork and shared visual system (A-58) | Done |
 | 0.5.1-B | Vertical slice: lobby, setup, Crazy Eights table and results | Done; lobby and table direction approved (A-61) |
-| 0.5.1-C | The other five tables, setup polish, animation, sound effects, results | Implemented; independent review, then the **final Human Playtest Gate** ([report](tasks/v0-5-1-casual-anime-redesign.md)) |
+| 0.5.1-C | The other five tables, setup polish, animation, sound effects, results | Implemented, review findings fixed; re-review, then the **final Human Playtest Gate** ([report](tasks/v0-5-1-casual-anime-redesign.md)) |
 | 0.6.0 | Basic Progression & Economy (D-01, D-02, D-07) | Not started |
 | 0.7.0 | Minimum Monetization (D-04, O-12) | Not started |
 | 0.8.0 | Final Polish, background music & Sandbox RC; upload only with owner approval | Not started |

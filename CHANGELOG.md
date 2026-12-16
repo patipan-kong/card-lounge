@@ -25,6 +25,9 @@ Not merged, tagged or uploaded. No gameplay change: `src/games`, `src/core` and 
     passing target is marked, and the three Deluxe bonuses have their own banner.
 - **Setup:** each format has its own small card picture, and a clearer selected state.
 - **Movement:** dealing, playing, drawing, passing and trick taking use one shared, short set of animations; none delays a turn.
+- **Review fixes:** cards can be pressed while they are dealt; a roomier card exchange in President on phones; sound stops at once when
+  switched off; no flying cards left over the lobby; no sideways scrolling in the lobby; Settings button named for screen readers;
+  the Mitr licence is in the archive.
 - **Sound effects:** eight original sounds made in code, with an On / Off setting (`docs/audio-manifest.md`). No music yet.
 - **Durations:** the Extended formats of Sum Ten (about 6 min) and President (about 13 min) follow the approved ranges.
 

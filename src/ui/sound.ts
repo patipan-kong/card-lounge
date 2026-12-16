@@ -31,6 +31,13 @@ let context: AudioContext | null = null
 let output: GainNode | null = null
 let noise: AudioBuffer | null = null
 let lastCard = -Infinity
+/** Everything sounding or scheduled. */
+const active = new Set<{ sound: Sound; stop: () => void }>()
+/** Changes when all sound is cut, so a sound still waiting for the audio to wake is dropped, not played late. */
+let cuts = 0
+let gameCuts = 0
+/** Suspended by us. The context's own state follows a moment later, so it cannot be asked. */
+let asleep = false
 
 /** The player's setting, the platform's mute and pause, and page visibility must all allow it. */
 const allowed = () => {
@@ -38,11 +45,22 @@ const allowed = () => {
   return getSave().profile.settings.sfx && platform.audioEnabled && !platform.paused && !globalThis.document?.hidden
 }
 
-/** Cuts off whatever is sounding, so nothing is left to finish when the game comes back. */
-function silence() {
+function stop(which: (sound: Sound) => boolean) {
+  for (const voice of active) if (which(voice.sound)) voice.stop()
+}
+
+/** The game itself pauses for a menu: its sounds stop, only the press that opened the menu may finish. */
+export function stopGameSounds() {
+  gameCuts++
+  stop(sound => sound !== 'tap')
+}
+
+/** Cuts off whatever is sounding or scheduled, so nothing is left to finish when the sound comes back. */
+export function stopSound() {
+  cuts++
+  asleep = true
+  stop(() => true)
   try {
-    output?.disconnect()
-    output = null
     void context?.suspend().catch(() => {})
   } catch { /* sound is optional */ }
 }
@@ -87,7 +105,12 @@ function start(audio: AudioContext, sound: Sound) {
     }
     pitch.setValueAtTime(from, begin)
     pitch.exponentialRampToValueAtTime(to, end)
-    source.onended = () => level.disconnect()
+    const voice = { sound, stop: () => {
+      active.delete(voice)
+      try { level.disconnect(); source.stop() } catch { /* sound is optional */ }
+    } }
+    active.add(voice)
+    source.onended = () => { active.delete(voice); level.disconnect() }
     source.start(begin)
     source.stop(end)
   }
@@ -101,10 +124,23 @@ export function sfx(sound: Sound) {
       if (now - lastCard < CARD_GAP_MS) return
       lastCard = now
     }
-    if (audio.state === 'running') start(audio, sound)
+    if (audio.state === 'running' && !asleep) start(audio, sound)
     // Just unlocked or back from a pause: play it only if the audio wakes while the sound still matches the action.
-    else audio.resume().then(() => { if (performance.now() - now < 250 && allowed()) start(audio, sound) }).catch(() => {})
+    else {
+      const cut = gameCuts
+      wake(audio, () => { if ((sound === 'tap' || cut === gameCuts) && performance.now() - now < 250 && allowed()) start(audio, sound) })
+    }
   } catch { /* sound is optional */ }
+}
+
+/** Resumes the audio, then runs `then` unless all sound was cut in the meantime. */
+function wake(audio: AudioContext, then = () => {}) {
+  const cut = cuts
+  void audio.resume().then(() => {
+    if (cut !== cuts) return
+    asleep = false
+    then()
+  }).catch(() => {})
 }
 
 /** Browsers allow audio only after the player acts, so the context is created on the first press. */
@@ -112,7 +148,7 @@ export function unlockSound() {
   try {
     if (!allowed()) return
     context ??= new AudioContext()
-    if (context.state !== 'running') void context.resume().catch(() => {})
+    if (context.state !== 'running' || asleep) wake(context)
   } catch { /* sound is optional */ }
 }
 
@@ -121,9 +157,9 @@ export function initSound(page: Document = document) {
   // Cards, and the buttons that move them, have their own sound. Captured, as table buttons stop their clicks.
   page.addEventListener('click', event => {
     const button = (event.target as Element | null)?.closest?.('button')
-    if (button && !button.matches('.card, .stock, .prompt-actions button')) sfx('tap')
+    if (button && !button.matches('.card, .stock, .prompt-actions button, [data-silent] button')) sfx('tap')
   }, true)
-  const hush = () => { if (!allowed()) silence() }
+  const hush = () => { if (!allowed()) stopSound() }
   page.addEventListener('visibilitychange', hush)
   onPlatformState(hush)
 }
@@ -132,4 +168,6 @@ export function initSound(page: Document = document) {
 export function resetSound() {
   context = output = noise = null
   lastCard = -Infinity
+  asleep = false
+  active.clear()
 }

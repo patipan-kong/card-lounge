@@ -23,6 +23,7 @@ for it on 16 December 2026, and belong to it like the rest of the source code. T
 - **Silence:** off, platform mute, platform pause or a hidden page stop all sound at once, including one that is sounding. Nothing is queued
   for later. The next press after coming back wakes the audio again.
 - **Fast speed:** card sounds within 110 ms of each other merge into one.
+- **Menus:** opening a menu stops the game's sounds; only the press that opened it may finish. Switching off makes no sound itself.
 - **Failure:** missing or broken audio is ignored; the game never waits for a sound.
 
-Tests: `src/ui/sound.test.ts`. Still to check in V0.8.0: music, and sound on the live platform, with its advertisements and on real phones.
+Tests: `src/ui/sound.test.ts`. To listen to each sound: `npm run dev`, then `/sound-preview.html` (not in the build). Still to check in V0.8.0: music, and sound on the live platform, with its advertisements and on real phones.

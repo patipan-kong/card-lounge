@@ -4,7 +4,8 @@ Owner brief of 16 December 2026 (A-58, A-59). Branch `feature/v0.5.1-casual-anim
 
 ## Status
 
-**Milestones A, B and C are implemented** (Claude; artwork by Codex) and wait for an independent review, then the **final Human Playtest Gate**.
+**Milestones A, B and C are implemented** (Claude; artwork by Codex). The independent review of
+`f1a5edb` was a CONDITIONAL GO (no P0 or P1); its [seven findings](#review-fixes) are fixed. Waiting for the Codex re-review and the **final Human Playtest Gate**.
 Not merged, tagged or uploaded. The build shows version 0.5.1 (the Bridge takes plain x.y.z numbers only); it is a playtest build, not a release.
 
 **Refinement after the owner's review of `5c8b4ae` (A-60):** done in `a9659fb`; lobby approved, setup to be polished only (A-61).
@@ -46,6 +47,25 @@ because the first versions did not match the character sheets (Leo's hair colour
 
 Screenshots: `docs/art/v0.5.1/built-*.webp`.
 
+## Review fixes
+
+Each finding was first reproduced on the reviewed build, then checked with the same script on the new one.
+
+| Finding | Resolution | Source | Before → after |
+| --- | --- | --- | --- |
+| P2-01 Deal blocks cards | Only copies fly, in one `inert` layer. The real cards stand at their place from the first frame, transparent until their copy lands. Timing unchanged; nothing moves with reduced motion. | `ui/TableParts.tsx` (`FlyerLayer`, `animateFrom`, `flyBack`) | Seed 17, 360×640, Normal and Fast: 3 of the enabled cards covered during the deal, a tap missed → all reachable in every frame, a tap during the deal plays the card |
+| P2-02 President exchange | While giving: two rows on a phone in portrait, one full-width row in short landscape. Selected cards are gold with a ✓; the button counts (1/2). Order, rules and selection unchanged. Other hands keep their layout; the label "10" is set slightly tighter everywhere. | `ui/president.css` (`.giving`), `Hand` in `ui/TableParts.tsx` | Seeds 2 and 4, 14–15 cards, 360×640: 19–20 px per card, 10♠ cut off → 39–46 px, every rank and suit visible. 640×360: 24–26 → 39–42 px |
+| P2-03 Sound cutoff | Off stops every sounding and scheduled voice and makes no tap. A menu stops the game's sounds. A sound still waiting is dropped, never played late. | `ui/sound.ts`, `ui/App.tsx` | 4 voices after Off and one new → 0 and 0 |
+| P2-04 Mitr licence | The build writes `licenses/Mitr-OFL.txt`; packaging stops if it is missing or changed, or if an unlicensed font appears. | `vite.config.ts`, `scripts/package.mjs` | Absent → present, identical to `src/assets/fonts/OFL.txt`, covers all four font files |
+| P3-01 Settings button | Localised name; closing the last dialog returns focus to its opener. | `ui/App.tsx`, `returnFocus` in `ui/Overlays.tsx` | No name, focus lost → "Settings" / Thai name, focus back on the button |
+| P3-02 Stale flying cards | The layer belongs to the table, so it leaves with it; its animations are cancelled. | as P2-01 | 3 cards over the lobby → 0, in six games and both speeds; also Play Again and quick switching |
+| P3-03 Lobby overflow | The table edge is exactly as wide as the screen. | `ui/lobby.css` | 26–43 px sideways scroll → 0; vertical scrolling kept |
+
+Regression tests: `TableParts.test.ts`, `sound.test.ts`, `Overlays.test.ts`. Ten new tests; all ten fail on `f1a5edb`.
+For listening only, not in the build: `npm run dev`, then `/sound-preview.html`. The sounds themselves are unchanged.
+
+Screenshots: `built-president-exchange-*.webp`, and `before-president-exchange-360x640-th.webp`.
+
 ## Differences from the brief and the concepts
 
 - **Records:** the game has no Records screen yet (V0.6.0), so no button is shown. Settings is new and holds the language and speed controls.
@@ -58,7 +78,7 @@ Screenshots: `docs/art/v0.5.1/built-*.webp`.
 
 ## Verification
 
-- `npm test`: 449 tests in 32 files pass (nine new: sound, moves, expressions). Type check and production build pass. The long simulations were
+- `npm test`: 459 tests in 33 files pass. Type check and production build pass. The long simulations were
   not run: no gameplay code changed.
 - **Gameplay Freeze:** `git diff v0.5.0 -- src/games src/core src/match src/platform src/profile/save.ts src/profile/journey.ts src/profile/guidance.ts src/ui/analytics.ts src/ui/useMatch.ts`
   is empty. The save format is unchanged; `settings.sfx` was already in it.
@@ -76,14 +96,15 @@ Screenshots: `docs/art/v0.5.1/built-*.webp`.
 | --- | --- | --- | --- |
 | Illustrations (WebP) | 0 | 1.61 MB | 1.61 MB |
 | Audio files | 0 | 0 | 0 |
-| Build, unpacked | 0.80 MB | 2.51 MB | 2.52 MB |
-| Upload archive | 0.23 MB | 1.92 MB | 1.92 MB |
+| Build, unpacked | 0.80 MB | 2.51 MB | 2.53 MB |
+| Upload archive | 0.23 MB | 1.92 MB | 1.93 MB |
 
 ## Limitations
 
 - Not tested on a real phone (Galaxy S24), Safari, Firefox or Edge. Nobody has listened to the sounds yet: they were checked by behaviour, not by ear.
   The Thai wording has not been checked by a native reader.
-- In President the hand briefly holds 14 or 15 cards during an exchange; at 360 px about 20 to 22 px of each card is then visible.
+- All touch checks are emulated. Whether the President exchange is comfortable on a real phone is for the owner to decide.
+- The normal 13-card hands of President and Hearts keep one row, about 22 px per card at 360 px.
 - In Hearts Deluxe the header has no speed button on screens up to 400 px wide; the speed is in the menu.
 - With many saved matches the lobby scrolls inside itself on a small phone, as in V0.5.0. Skip tips is 32 to 36 px high.
 - Still open before the Sandbox RC: background music (V0.8.0), the public token and live analytics (O-11), live storage timing, sound on the live platform,
@@ -97,10 +118,10 @@ Desktop and Galaxy S24, portrait and landscape, English and Thai. Play at least 
 2. **Friends:** are their reactions lively without being distracting? Do they ever give a hidden card away?
 3. **Sum Ten (6 players):** are stock, discard and wild indicator obvious? Is it clear when to Knock?
 4. **Old Maid (6 players):** is it clear whose hand to draw from? Are rearranging and discarding pairs comfortable by touch?
-5. **President:** can you read and select from 13 cards on the phone? Are cuts and the exchange easy to follow?
+5. **President:** can you read and select from 13 cards on the phone, and from 14 or 15 in two rows during the exchange? Are cuts and the exchange easy to follow?
 6. **Hearts:** are the passing direction, the winning card and captured points clear?
 7. **Hearts Deluxe:** are plus and minus values clear? Is a bonus exciting enough, and not too long?
 8. **Movement:** do dealing, playing and winning feel good in Normal? Is Fast calm enough?
-9. **Sound:** pleasant, not tiring, right volume? Does it stop when the phone is locked or the tab changes, and does Off stay off?
+9. **Sound:** (`/sound-preview.html` on the dev server plays each one) pleasant, not tiring, right volume? Does it stop when the phone is locked or the tab changes, and does Off stay off?
 10. **Results:** do you want to press Play Again?
 11. **Performance:** smooth, without heating the phone?

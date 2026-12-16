@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { keepModalFocus } from './Overlays'
+import { keepModalFocus, returnFocus } from './Overlays'
 
 function dialogKey(shiftKey: boolean, focused: 'first' | 'middle' | 'last') {
   const buttons = Array.from({ length: 3 }, () => ({ focus: vi.fn() }))
@@ -31,4 +31,11 @@ describe('dialog keyboard navigation', () => {
     const { preventDefault } = dialogKey(false, 'middle')
     expect(preventDefault).not.toHaveBeenCalled()
   })
+})
+
+it('P3-01: closing the last dialog returns focus to its opener, if that can still take it', () => {
+  const opener = (isConnected: boolean, disabled = false) => ({ isConnected, disabled, focus: vi.fn() })
+  const [open, gone, off] = [opener(true), opener(false), opener(true, true)]
+  for (const element of [open, gone, off, null]) returnFocus(element as unknown as HTMLElement | null)
+  expect([open, gone, off].map(element => element.focus.mock.calls.length)).toEqual([1, 0, 0])
 })

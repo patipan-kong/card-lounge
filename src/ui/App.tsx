@@ -33,7 +33,7 @@ import { OldMaidTable } from './OldMaidTable'
 import { GameSetup } from './GameSetup'
 import { SoundSetting } from './TableParts'
 import { Icon } from './Icon'
-import { sfx, unlockSound } from './sound'
+import { sfx, stopSound, unlockSound } from './sound'
 
 type Screen = 'title' | 'format' | 'table'
 declare const __APP_VERSION__: string
@@ -108,7 +108,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   const changeSpeed = (speed: Speed) => changeSettings({ speed })
   const changeSfx = (on: boolean) => {
     changeSettings({ sfx: on })
-    if (!on) return
+    if (!on) return stopSound()
     unlockSound() // a sample of what was switched on
     sfx('tap')
   }
@@ -245,7 +245,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
             )
           })}
         </div>
-        <button type="button" className="round-button settings-button" onClick={() => setSettingsOpen(true)}><Icon name="gear" /><span>{t('settings.title')}</span></button>
+        <button type="button" className="round-button settings-button" aria-label={t('settings.title')} onClick={() => setSettingsOpen(true)}><Icon name="gear" /><span>{t('settings.title')}</span></button>
         <p className="version">{t('app.version', { version: __APP_VERSION__ })}</p>
       </div>
     )

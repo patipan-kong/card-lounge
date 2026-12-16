@@ -99,6 +99,8 @@ h1, h2, p { margin: 0; }
 .card .corner { position: absolute; display: flex; flex-direction: column; align-items: center; font-size: calc(var(--card-w) * 0.3); }
 .card .corner .suit { font-size: 0.85em; margin-top: 0.05em; }
 .card .corner.top { top: 5%; left: 7%; }
+/* "10" is the only rank of two characters. */
+.card[data-card^='T'] .rank { letter-spacing: -0.09em; margin-left: -0.09em; }
 .card .corner.bottom { bottom: 5%; right: 7%; transform: rotate(180deg); }
 .card .pip { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--card-w) * 0.48); }
 .card.back { background: #6a35b5 url('../assets/cards/back-lounge.svg') center / 100% 100% no-repeat; }
@@ -110,7 +112,10 @@ h1, h2, p { margin: 0; }
 .card.tiny { --card-w: 26px; }
 .card.tiny .pip { display: none; }
 .card.tiny .corner.bottom { display: none; }
-.card.flyer { position: fixed; z-index: 30; pointer-events: none; }
+.sound-setting { display: contents; }
+/* Flying copies of cards: above the table, below every dialog, and out of reach (TableParts.tsx). */
+.flyers { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+.card.flyer { position: fixed; margin: 0; }
 
 /* Dialogs: cream cards over the table. The colour variables are set again here, so shared text and tables follow. */
 .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(48, 22, 38, 0.6); display: grid; place-items: center; padding: 12px; }

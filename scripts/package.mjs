@@ -27,6 +27,15 @@ if (invalid.length) throw Error(`Non-Latin file names (requirement 1.3.2): ${inv
 const forbidden = paths.filter(path => /\.(md|map)$|screenshot|review|mock/i.test(path))
 if (forbidden.length) throw Error(`Development files in dist: ${forbidden.join(', ')}`)
 
+// Every bundled font is Mitr, and its licence goes with it, unchanged.
+const fonts = paths.filter(path => /\.(woff2?|ttf|otf)$/i.test(path))
+const unknown = fonts.filter(path => !/\/mitr-[^/]+$/.test(path))
+if (unknown.length) throw Error(`Fonts without a licence in the archive: ${unknown.join(', ')}`)
+const licence = 'licenses/Mitr-OFL.txt'
+if (fonts.length && !(paths.includes(licence) && readFileSync(join(dist, licence)).equals(readFileSync(join(root, 'src/assets/fonts/OFL.txt'))))) {
+  throw Error(`dist/${licence} is missing or differs from src/assets/fonts/OFL.txt. Run npm run build.`)
+}
+
 const table = Array.from({ length: 256 }, (_, n) => {
   let c = n
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1

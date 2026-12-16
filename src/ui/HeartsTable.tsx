@@ -17,7 +17,7 @@ import { Avatar, CardBack, CardFace } from './CardView'
 import { Icon } from './Icon'
 import { heartsMoods, placeMood } from './moods'
 import { DeluxeScoring, Modal } from './Overlays'
-import { sfx } from './sound'
+import { sfx, stopGameSounds } from './sound'
 import {
   animateFrom, dealCards, flyBack, Friend, Friends, Hand, motionMs, MyInfo, rectOf, Results, RoundSummary, seatAvatar, seatName,
   TableFrame, TableOverlays, useOpeningDeal, type Bubble, type Opponents, type Overlay, type TableProps,
@@ -48,6 +48,7 @@ export function HeartsTable(props: TableProps<HeartsMatch, Action, Format>) {
   const [showResults, setShowResults] = useState(false)
   const [selected, setSelected] = useState<Card[]>([])
   const paused = props.externalPause || overlay !== null || scoring
+  useEffect(() => { if (scoring) stopGameSounds() }, [scoring])
   const { match, batch, act, speedUp, hurrying } = useMatch(props.initial, heartsDriver, { speed: props.speed, paused, onChange: props.onChange })
   const state = match.state
   const view = useMemo(() => playerView(state, 0), [state])

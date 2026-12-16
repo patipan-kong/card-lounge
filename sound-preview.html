@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- Development only: `npm run dev`, then /sound-preview.html. Not part of the build, which starts from index.html. -->
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width" />
+  <title>Sound preview</title>
+  <body data-silent style="font: 18px system-ui; padding: 20px">
+    <h1>Sound preview</h1>
+    <script type="module">
+      import { initSound, sfx, SOUNDS, stopSound } from '/src/ui/sound.ts'
+      initSound()
+      const add = (name, action) => {
+        const button = document.createElement('button')
+        button.textContent = name
+        button.style.cssText = 'font: inherit; padding: 14px 22px; margin: 6px'
+        button.onclick = action
+        document.body.append(button)
+      }
+      for (const sound of SOUNDS) add(sound, () => sfx(sound))
+      add('Stop', stopSound)
+    </script>
+  </body>
+</html>

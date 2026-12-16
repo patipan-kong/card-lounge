@@ -11,7 +11,7 @@
 .table[data-game='president'] { --cloth: #8a64c4, #62409d 48%, #442873; }
 .table[data-game='hearts'] { --cloth: #c65a7c, #9d3658 48%, #72213d; }
 .table[data-game='hearts-deluxe'] { --cloth: #4f86cc, #2f5fa5 48%, #1d4079; }
-.table > * { z-index: 2; }
+.table > :not(.flyers) { z-index: 2; }
 
 .table-header { grid-area: header; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; min-height: 40px; }
 .header-actions { display: flex; gap: 6px; align-items: center; }

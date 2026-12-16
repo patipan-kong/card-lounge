@@ -19,6 +19,11 @@ export function keepModalFocus(event: KeyboardEvent<HTMLDivElement>) {
   next?.focus()
 }
 
+/** After the last dialog: back to the control that opened it, if it is still there to use. */
+export function returnFocus(opener: HTMLElement | null) {
+  if (opener?.isConnected && !(opener as HTMLButtonElement).disabled) opener.focus()
+}
+
 /** A dialog over the current screen. Every dialog with an `onClose` shows a close button (Playgama 1.6.5). */
 export function Modal({ title, children, onClose, className = '' }: {
   title: string; children: ReactNode; onClose?: () => void; className?: string
@@ -34,7 +39,8 @@ export function Modal({ title, children, onClose, className = '' }: {
       // button that opened it, or else to the dialog still open, so Tab stays there instead of reaching the table.
       const open = [...dialog.ownerDocument.querySelectorAll<HTMLElement>('[role="dialog"]')].filter(other => other !== dialog)
       const below = opener?.closest<HTMLElement>('[role="dialog"]') ?? open[open.length - 1]
-      if (!below?.isConnected) return
+      if (!below) return returnFocus(opener)
+      if (!below.isConnected) return
       const back = opener && opener.isConnected && below.contains(opener) && !(opener as HTMLButtonElement).disabled ? opener : below
       back.focus()
     }

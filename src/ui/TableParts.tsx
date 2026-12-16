@@ -1,6 +1,6 @@
 // The card table shared by all six games: its frame and header, the friends around it, the human's plate and hand, the
 // in-game menu, round and match results, and card movement. Each game's table owns its centre, prompts and scores.
-import { useEffect, useLayoutEffect, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import type { Card } from '../core/cards'
 import { t, type Language } from '../i18n/i18n'
 import type { CharacterId } from '../profile/characters'
@@ -10,7 +10,7 @@ import { Avatar, CardBack, CardFace, characterName, Portrait } from './CardView'
 import { Icon } from './Icon'
 import { placeMood } from './moods'
 import { GAME_NAME, HowToPlay, Modal, Segmented } from './Overlays'
-import { sfx, type Sound } from './sound'
+import { sfx, stopGameSounds, type Sound } from './sound'
 import { ANIMATION_MS } from './useMatch'
 
 export type Opponents = readonly CharacterId[]
@@ -64,6 +64,7 @@ export function TableFrame({ game, detail, myTurn, className = '', inert, onClic
       </header>
       <div className="felt" aria-hidden="true" />
       {children}
+      <FlyerLayer />
     </div>
   )
 }
@@ -128,15 +129,17 @@ export function MyInfo({ mood = 'normal', score, status, bubble, anchor, classNa
   )
 }
 
-/** The human's hand. Cards overlap just enough to fit the available width. */
-export function Hand({ cards, playable, selected, myTurn, blocked, onCard, handRef, classFor }: {
+/** The human's hand. Cards overlap just enough to fit the available width, in one row or, where the styles set `--rows: 2`, two. */
+export function Hand({ cards, playable, selected, myTurn, blocked, onCard, handRef, classFor, className = '' }: {
   cards: readonly Card[]; playable: Set<Card>; selected?: ReadonlySet<Card>; myTurn: boolean; blocked: boolean
   onCard: (card: Card, event: MouseEvent<HTMLButtonElement>) => void
   handRef: RefObject<HTMLDivElement | null>
   /** Extra classes per card, e.g. the card just drawn or received. */
   classFor?: (card: Card) => string
+  className?: string
 }) {
   const [step, setStep] = useState<number | null>(null)
+  const [perRow, setPerRow] = useState(cards.length)
   useLayoutEffect(() => {
     const element = handRef.current
     if (!element) return
@@ -144,26 +147,31 @@ export function Hand({ cards, playable, selected, myTurn, blocked, onCard, handR
       const card = element.querySelector<HTMLElement>('.card')
       if (!card) return
       const width = card.offsetWidth
-      const available = element.clientWidth - 8
-      const n = cards.length
+      // The padding, and room for the rounding of `offsetWidth`: a row that is too full by a fraction would wrap.
+      const available = element.clientWidth - 10
+      const n = getComputedStyle(element).getPropertyValue('--rows').trim() === '2' ? Math.ceil(cards.length / 2) : cards.length
+      setPerRow(n)
       setStep(n <= 1 ? width : Math.min(width * 1.08, (available - width) / (n - 1)))
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(element)
     return () => observer.disconnect()
-  }, [cards.length, handRef])
+  }, [cards.length, className, handRef])
   return (
-    <div className={`hand ${selected ? 'selectable' : ''}`} ref={handRef} aria-label={t('table.hand')}>
+    <div className={`hand ${selected ? 'selectable' : ''} ${className}`} ref={handRef} aria-label={t('table.hand')}>
       {cards.map((card, index) => {
         const canPlay = playable.has(card)
         const isSelected = selected?.has(card) ?? false
         return (
-          <CardFace key={card} card={card} playable={canPlay}
-            className={`${myTurn && !canPlay ? 'dimmed' : ''} ${isSelected ? 'selected' : ''} ${classFor?.(card) ?? ''}`}
-            style={index === 0 || step === null ? undefined : { marginLeft: `calc(${step}px - var(--card-w))` }}
-            pressed={selected ? isSelected : undefined}
-            disabled={blocked || !canPlay} onClick={event => { event.stopPropagation(); onCard(card, event) }} />
+          <Fragment key={card}>
+            {index === perRow && <span className="row-break" />}
+            <CardFace card={card} playable={canPlay}
+              className={`${myTurn && !canPlay ? 'dimmed' : ''} ${isSelected ? 'selected' : ''} ${classFor?.(card) ?? ''}`}
+              style={index % perRow === 0 || step === null ? undefined : { marginLeft: `calc(${step}px - var(--card-w))` }}
+              pressed={selected ? isSelected : undefined}
+              disabled={blocked || !canPlay} onClick={event => { event.stopPropagation(); onCard(card, event) }} />
+          </Fragment>
         )
       })}
     </div>
@@ -175,6 +183,7 @@ export function TableOverlays({ game, overlay, onOverlay, settings }: {
   game: GameId; overlay: Overlay; onOverlay: (overlay: Overlay) => void; settings: Settings
 }) {
   const close = () => onOverlay(null)
+  useEffect(() => { if (overlay) stopGameSounds() }, [overlay])
   if (overlay === 'help') return <HowToPlay game={game} onClose={close} />
   return overlay === 'menu' && (
     <Modal title={t('menu.title')} onClose={close}>
@@ -193,9 +202,12 @@ export function TableOverlays({ game, overlay, onOverlay, settings }: {
   )
 }
 
+/** Its own buttons make no tap sound: switching off must be silent, and switching on plays a sample. */
 export const SoundSetting = ({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) => (
-  <Segmented label={t('settings.sfx')} value={on ? 'on' : 'off'} onChange={value => onChange(value === 'on')}
-    options={[{ value: 'on', label: t('settings.on') }, { value: 'off', label: t('settings.off') }]} />
+  <div className="sound-setting" data-silent>
+    <Segmented label={t('settings.sfx')} value={on ? 'on' : 'off'} onChange={value => onChange(value === 'on')}
+      options={[{ value: 'on', label: t('settings.on') }, { value: 'off', label: t('settings.off') }]} />
+  </div>
 )
 
 /** The end of a round or hand: who it was about, the game's own score table and the way on. */
@@ -290,36 +302,65 @@ const reducedMotion = () => typeof window.matchMedia === 'function' && window.ma
 export const motionMs = (speed: Speed) => reducedMotion() ? 0 : ANIMATION_MS[speed]
 export const rectOf = (element: Element | null | undefined) => element?.getBoundingClientRect() ?? null
 
-/** FLIP: the element appears to travel from `from` to where it now is. */
-export function animateFrom(element: HTMLElement, from: DOMRect, duration: number, delay = 0) {
-  const to = element.getBoundingClientRect()
-  const dx = from.left + from.width / 2 - (to.left + to.width / 2)
-  const dy = from.top + from.height / 2 - (to.top + to.height / 2)
-  element.animate(
-    [{ transform: `translate(${dx}px, ${dy}px) scale(0.9)`, opacity: 0.85 }, { transform: 'none', opacity: 1 }],
-    { duration, delay, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' },
+/**
+ * Where decorative cards fly. They are copies: the real cards stand at their final place from the start and can be
+ * pressed throughout. The layer is part of the table, so leaving the table takes every flying card with it; `inert`
+ * keeps the copies out of reach of pointers, the keyboard and screen readers.
+ */
+function FlyerLayer() {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const layer = ref.current!
+    flyers = layer
+    return () => {
+      for (const animation of layer.getAnimations({ subtree: true })) animation.cancel()
+      if (flyers === layer) flyers = null
+    }
+  }, [])
+  return <div className="flyers" ref={ref} inert aria-hidden="true" />
+}
+let flyers: HTMLElement | null = null
+/** For tests. */
+export const setFlyerLayer = (layer: HTMLElement | null) => { flyers = layer }
+
+/** Sends `copy` from the middle of `from` to the middle of `to`, then removes it. */
+function fly(copy: HTMLElement, from: DOMRect, to: DOMRect, first: Keyframe, last: Keyframe, options: KeyframeAnimationOptions) {
+  copy.classList.add('flyer')
+  copy.style.left = `${from.left + from.width / 2}px`
+  copy.style.top = `${from.top + from.height / 2}px`
+  flyers!.appendChild(copy)
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2)
+  const dy = to.top + to.height / 2 - (from.top + from.height / 2)
+  const animation = copy.animate(
+    [{ ...first, transform: `translate(-50%, -50%) ${first.transform ?? ''}` }, { ...last, transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) ${last.transform ?? ''}` }],
+    { ...options, fill: 'both' },
   )
+  animation.onfinish = animation.oncancel = () => copy.remove()
+}
+
+/** The card appears to travel from `from` to its place. Only a copy moves; the card itself is shown when it lands. */
+export function animateFrom(element: HTMLElement, from: DOMRect, duration: number, delay = 0) {
+  if (!flyers) return
+  // A card that moves on before it has landed leaves its first flight.
+  for (const old of flyers.querySelectorAll(`[data-card="${element.dataset.card}"]`)) old.remove()
+  const copy = element.cloneNode(true) as HTMLElement
+  copy.removeAttribute('style')
+  copy.classList.remove('playable', 'selected', 'dimmed')
+  copy.style.setProperty('--card-w', `${element.offsetWidth}px`)
+  // Opacity, not position or visibility: the card keeps its place and takes presses while its copy is on the way.
+  element.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay + duration })
+  fly(copy, from, element.getBoundingClientRect(), { transform: 'scale(0.9)', opacity: 0.85 }, { opacity: 1 }, { duration, delay, easing: 'cubic-bezier(.2,.7,.3,1)' })
 }
 
 /** A card flying between two places: face down (a draw or an exchange the human cannot see), or a copy of `face`. */
 export function flyBack(from: DOMRect, to: DOMRect, duration: number, delay = 0, face: Node | null = null) {
+  if (!flyers) return
   const card = face ? face.cloneNode(true) as HTMLElement : document.createElement('div')
   if (!face) card.className = 'card back'
-  card.classList.add('flyer')
-  card.style.left = `${from.left + from.width / 2}px`
-  card.style.top = `${from.top + from.height / 2}px`
-  document.body.appendChild(card)
-  const dx = to.left + to.width / 2 - (from.left + from.width / 2)
-  const dy = to.top + to.height / 2 - (from.top + from.height / 2)
-  const animation = card.animate(
-    [{ transform: 'translate(-50%, -50%)', opacity: 1 }, { transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(0.5)`, opacity: 0.2 }],
-    { duration, delay, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'backwards' },
-  )
-  animation.onfinish = () => card.remove()
-  animation.oncancel = () => card.remove()
+  fly(card, from, to, { opacity: 1 }, { transform: 'scale(0.5)', opacity: 0.2 }, { duration, delay, easing: 'cubic-bezier(.3,.6,.4,1)' })
 }
 
-/** A new deal: the human's cards fan out from the middle and each friend gets theirs. Cards can be pressed throughout. */
+/** A new deal: the human's cards fan out from the middle and each friend gets theirs. */
 export function dealCards(from: DOMRect | null, hand: HTMLElement | null, anchors: readonly (HTMLElement | null)[], speed: Speed) {
   sfx('deal')
   const duration = motionMs(speed)

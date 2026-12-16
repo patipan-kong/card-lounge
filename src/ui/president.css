@@ -46,3 +46,31 @@
   .exchange li { flex-wrap: nowrap; }
   .exchange ul { gap: 2px; }
 }
+
+/* Choosing the cards to give away: the hand is at its largest (up to 15 cards), so it gets room before size. */
+.giving .hand .card.selected { background: linear-gradient(#fff3c4, #ffdf7e); }
+.giving .hand .card.selected::after { content: '✓'; position: absolute; bottom: 5%; left: 6%; width: 1.5em; height: 1.5em; display: grid; place-items: center; border-radius: 50%; background: #7a3500; color: #fff; font-size: clamp(12px, calc(var(--card-w) * 0.22), 22px); line-height: 1; }
+@media (orientation: portrait) and (max-width: 600px) {
+  /* Two rows of at most eight. The plate moves beside the button, which makes room for the second row. */
+  .me.giving { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'prompt prompt' 'info actions' 'hand hand'; }
+  .giving .prompt { display: contents; }
+  .giving .prompt-text { grid-area: prompt; justify-self: center; text-align: center; }
+  .giving .prompt-actions { grid-area: actions; justify-self: end; }
+  .giving .my-info { justify-self: start; margin-block: 6px; }
+  .hand.give-hand { --rows: 2; flex-wrap: wrap; row-gap: calc(var(--card-w) * 0.1); padding-top: calc(var(--card-w) * 0.2); min-height: 0; }
+  .give-hand .row-break { flex: 0 0 100%; height: 0; }
+  .giving .hand .card.playable { transform: none; }
+  /* A smaller rise than elsewhere: it must not cover the row above. */
+  .table .giving .hand .card.selected, .table .giving .hand .card.selected:hover { transform: translateY(-10%); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  /* One row across the whole width, with the plate beside the prompt. */
+  .me.giving { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'info prompt' 'hand hand'; }
+  .giving .my-info { align-self: center; flex-direction: row; gap: 5px; padding: 1px 10px 1px 3px; margin: 0; border-radius: 999px; }
+  .giving .prompt { flex-wrap: nowrap; }
+  /* The row of card backs already shows how many moved. */
+  .exchange .count { display: none; }
+  .exchange li { flex-wrap: nowrap; }
+  .exchange h3 { margin: 0; line-height: 1.2; }
+  .exchange .card.tiny { --card-w: 22px; }
+}
