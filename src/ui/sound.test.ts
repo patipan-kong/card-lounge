@@ -4,7 +4,7 @@ import { getSave, resetSave, updateSave } from '../profile/save'
 import { CARD_GAP_MS, initSound, resetSound, sfx, SOUNDS, stopGameSounds, stopSound } from './sound'
 
 const param = () => ({ setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} })
-const node = () => ({ connect() {}, disconnect() {}, gain: param(), frequency: param() })
+const node = () => ({ connect() {}, disconnect() {}, gain: param(), frequency: param(), Q: { value: 1 } })
 let started = 0, contexts = 0, suspended = 0
 /** Voices started and neither finished nor stopped early. */
 let live = 0

@@ -62,7 +62,13 @@ Each finding was first reproduced on the reviewed build, then checked with the s
 | P3-03 Lobby overflow | The table edge is exactly as wide as the screen. | `ui/lobby.css` | 26–43 px sideways scroll → 0; vertical scrolling kept |
 
 Regression tests: `TableParts.test.ts`, `sound.test.ts`, `Overlays.test.ts`. Ten new tests; all ten fail on `f1a5edb`.
-For listening only, not in the build: `npm run dev`, then `/sound-preview.html`. The sounds themselves are unchanged.
+For listening only, not in the build: `npm run dev`, then `/sound-preview.html`.
+
+**Sound refinement after the owner's desktop playtest.** The owner passed all six games, the lobby, Game Detail and Results on desktop; the
+one remark was that drawing and playing cards sounded like drums. `deal`, `draw` and `play` in `ui/sound.ts` are now soft filtered noise only.
+Rendered offline: the start of `play` went from 5 to 45 ms and of `draw` from 10 to 65 ms; the low thump (190 to 110 Hz), which carried nearly all of
+the energy of `play`, is gone; `play` peaks at 0.07 instead of 0.20. The other five sounds and the cutoff and pause behaviour are unchanged. Whether it
+sounds right is for the owner to judge.
 
 Screenshots: `built-president-exchange-*.webp`, and `before-president-exchange-360x640-th.webp`.
 
@@ -101,7 +107,7 @@ Screenshots: `built-president-exchange-*.webp`, and `before-president-exchange-3
 
 ## Limitations
 
-- Not tested on a real phone (Galaxy S24), Safari, Firefox or Edge. Nobody has listened to the sounds yet: they were checked by behaviour, not by ear.
+- Not tested on a real phone (Galaxy S24), Safari, Firefox or Edge. The refined card sounds were checked by measurement and behaviour, not yet by ear.
   The Thai wording has not been checked by a native reader.
 - All touch checks are emulated. Whether the President exchange is comfortable on a real phone is for the owner to decide.
 - The normal 13-card hands of President and Hearts keep one row, about 22 px per card at 360 px.

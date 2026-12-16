@@ -7,17 +7,19 @@ import { getSave } from '../profile/save'
 export const SOUNDS = ['tap', 'deal', 'draw', 'play', 'pair', 'round', 'win', 'bonus'] as const
 export type Sound = typeof SOUNDS[number]
 
-/** One short noise burst (paper) or, with `wave`, a note. Seconds and Hz; `to` slides the pitch. */
-interface Voice { at?: number; length: number; gain: number; from: number; to?: number; wave?: OscillatorType }
+/** One short noise burst (paper) or, with `wave`, a note. Seconds and Hz; `to` slides the pitch, `rise` softens the start, a low `q` is airier. */
+interface Voice { at?: number; length: number; gain: number; from: number; to?: number; wave?: OscillatorType; rise?: number; q?: number }
 const notes = (pitches: number[], step: number, length: number, gain: number): Voice[] =>
   pitches.map((from, index) => ({ at: index * step, length, gain, from, wave: 'triangle' }))
 const C5 = 523.25, E5 = 659.25, G5 = 783.99, A5 = 880, C6 = 1046.5, D6 = 1174.66, E6 = 1318.51, G6 = 1567.98
 
 const VOICES: Record<Sound, Voice[]> = {
   tap: [{ length: 0.05, gain: 0.07, from: 640, to: 460, wave: 'sine' }],
-  deal: [0, 1, 2, 3, 4].map(index => ({ at: index * 0.065, length: 0.045, gain: 0.16, from: 2600 + index * 180 })),
-  draw: [{ length: 0.11, gain: 0.17, from: 1500, to: 3600 }],
-  play: [{ length: 0.06, gain: 0.24, from: 2300, to: 1300 }, { length: 0.07, gain: 0.16, from: 190, to: 110, wave: 'sine' }],
+  // Cards are only air and paper: a slow rise, as a sharp start or any low note turns them into drums. Overlapping, uneven flutters, not a roll.
+  deal: [[0, 3000], [0.052, 3700], [0.118, 3200], [0.163, 4000], [0.232, 3400]].map(([at, from]) =>
+    ({ at, length: 0.11, gain: 0.075, from, to: from * 0.8, rise: 0.035, q: 0.6 })),
+  draw: [{ length: 0.19, gain: 0.12, from: 1900, to: 4200, rise: 0.075, q: 0.7 }],
+  play: [{ length: 0.1, gain: 0.05, from: 3600, to: 2400, rise: 0.04, q: 0.6 }, { at: 0.035, length: 0.11, gain: 0.12, from: 1500, to: 900, rise: 0.016, q: 0.5 }],
   pair: [{ length: 0.05, gain: 0.16, from: 2200 }, ...notes([E5, A5], 0.07, 0.17, 0.09)],
   round: notes([C5, E5, G5], 0.09, 0.26, 0.1),
   win: [...notes([C5, E5, G5, C6], 0.11, 0.3, 0.11), ...notes([C5, E5, G5, C6], 0, 0.75, 0.05).map(voice => ({ ...voice, at: 0.5 }))],
@@ -79,11 +81,11 @@ function start(audio: AudioContext, sound: Sound) {
       rng = next
     }
   }
-  for (const { at = 0, length, gain, from, to = from, wave } of VOICES[sound]) {
+  for (const { at = 0, length, gain, from, to = from, wave, rise = Math.min(0.008, length / 4), q = 1 } of VOICES[sound]) {
     const begin = audio.currentTime + at, end = begin + length
     const level = audio.createGain()
     level.gain.setValueAtTime(0.0001, begin)
-    level.gain.linearRampToValueAtTime(gain, begin + Math.min(0.008, length / 4))
+    level.gain.linearRampToValueAtTime(gain, begin + rise)
     level.gain.exponentialRampToValueAtTime(0.0001, end)
     level.connect(output)
     let source: AudioScheduledSourceNode
@@ -98,6 +100,7 @@ function start(audio: AudioContext, sound: Sound) {
       const paper = audio.createBufferSource(), filter = audio.createBiquadFilter()
       paper.buffer = noise
       filter.type = 'bandpass'
+      filter.Q.value = q
       paper.connect(filter)
       filter.connect(level)
       source = paper

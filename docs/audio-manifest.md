@@ -7,13 +7,15 @@ for it on 16 December 2026, and belong to it like the rest of the source code. T
 | Sound | Played when | Made of |
 | --- | --- | --- |
 | `tap` | A button is pressed (not cards or the buttons that play them) | One soft sliding sine note |
-| `deal` | A round or hand is dealt | Five short filtered-noise ticks |
-| `draw` | A card is drawn, taken or passed | One rising noise sweep |
-| `play` | A card is played or discarded | A noise tick with a low thump |
+| `deal` | A round or hand is dealt | Five soft, overlapping, unevenly spaced noise flutters |
+| `draw` | A card is drawn, taken or passed | One slow-starting noise slide that rises |
+| `play` | A card is played or discarded | A faint paper slide, then a soft muffled noise touch; no note |
 | `pair` | A pair is made or discarded, or a President cut | A noise tick and two notes |
 | `round` | A round ends well or neutrally | Three rising notes |
 | `win` | The player wins the match, alone or shared | A rising figure and a chord |
 | `bonus` | All Hearts, Shoot the Moon, Grand Slam | A quick sparkle and a chord |
+
+Card movements use no notes, no low frequencies and no sharp starts: the first version did, and the owner heard drums (16 December 2026).
 
 ## Behaviour
 
