@@ -29,14 +29,14 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | 0.5.1-A | Casual Anime redesign: production artwork and shared visual system (A-58) | Done |
 | 0.5.1-B | Vertical slice: lobby, setup, Crazy Eights table and results | Done; lobby and table direction approved (A-61) |
 | 0.5.1-C | The other five tables, setup polish, animation, sound effects, results | Complete (16 December 2026, A-63): review GO, playtest 11/11, merged, tag `v0.5.1` ([report](tasks/v0-5-1-casual-anime-redesign.md)) |
-| 0.6.0 | Basic Progression & Economy (A-64) | Implemented on `feat/v0.6.0-progression-economy`; waiting for the human playtest ([report](tasks/v0-6-0-progression-economy.md)) |
+| 0.6.0 | Basic Progression & Economy (A-64) | Complete (16 December 2026, A-65): review GO, playtest 8/8, merged, tag `v0.6.0` ([report](tasks/v0-6-0-progression-economy.md)) |
 | 0.7.0 | Minimum Monetization (D-04, O-12) | Not started |
 | 0.8.0 | Final Polish, background music & Sandbox RC; upload only with owner approval | Not started |
 | 0.9.x | Data-driven Optimization against the actual qualification metrics | Not started |
 | 1.0.0 | Production Release | Not started |
 
 **Gameplay Freeze (A-53, 10 December 2026):** the core gameplay of all six games changes only through a separate
-approved task. Since V0.5.1 the same holds for the visual design and the basic sound effects (A-63). This is not Playgama production-release approval. A planned development break follows V0.4.0.
+approved task. Since V0.5.1 the same holds for the visual design and the basic sound effects (A-63), and since V0.6.0 for progression and the economy (A-65). This is not Playgama production-release approval. A planned development break follows V0.4.0.
 
 Version numbers after 0.3.0 are assigned when each phase starts. 0.4.0 is the integrated six-game build, not the
 progression milestone of the original plan below.
@@ -105,6 +105,7 @@ Leabtui was removed on 9 December 2026 (A-48).
 | Shared Progression and Economy | V0.6.0 (D-01, D-02, D-07). |
 | Shared-placement reward handling | Sum Ten and Old Maid ties (1, 1, 3, 4); with V0.6.0. |
 | Reward balancing | Across games, formats, player counts and durations; with V0.6.0. |
+| President Finish Reverse | **Unapproved gameplay experiment**, after the Sandbox release (owner's proposal, D-08). The current President rules stay. |
 | Old Maid Auto Drop | Optional automatic opening-pair discard (owner: future work, A-51). |
 | Visual and UI polish | Redesign in V0.5.1; final polish in V0.8.0. |
 | Physical-device verification | Phones and tablets, portrait and landscape. |

@@ -2,10 +2,10 @@
 
 Versions follow decision A-46. Nothing here has been uploaded to Playgama.
 
-## 0.6.0 (in review): Basic Progression & Economy
+## 0.6.0 (16 December 2026): Basic Progression & Economy
 
-Branch `feat/v0.6.0-progression-economy`, from `v0.5.1` (A-64). Owner playtest 8/8; waiting for the
-independent re-review; not merged, tagged or uploaded.
+Approved by the owner (A-65): human playtest 8/8, independent re-review GO. Tag `v0.6.0`. Not uploaded to Playgama.
+Progression & Economy are frozen, besides Gameplay, Visual Design and Basic SFX.
 No gameplay change: `src/games` and `src/core` are identical to V0.5.1.
 
 - **XP and levels:** every round pays XP and every completed match pays more. The first completed match always reaches level 2.

@@ -4,8 +4,19 @@ Owner's Final Hybrid Specification of 16 December 2026 (A-64). Branch `feat/v0.6
 
 ## Status
 
-**Corrections done; waiting for the incremental independent re-review.** Owner playtest of `e2f1628`: 8/8 PASS, including a Samsung Galaxy
-S24. Independent review of `e2f1628`: CONDITIONAL GO, three findings, fixed below. Not merged, tagged or uploaded. V0.7.0 is not started.
+**Finalized on 16 December 2026 (A-65).** Merged into `main`, tag `v0.6.0`. Not uploaded to Playgama; V0.7.0 is not started.
+
+| Gate | Result |
+| --- | --- |
+| Owner human playtest | 8/8 PASS, including a Samsung Galaxy S24 (build `e2f1628`) |
+| Independent review (Astra 6.3) | `e2f1628`: CONDITIONAL GO, three findings; `1c0b7c9`: **GO**, all resolved |
+| Automated tests | 555 of 555 |
+| Approved build | `1c0b7c9`; later commits change documentation only |
+| Artifact | `card-lounge-playgama-0.6.0.zip`, 2,029,974 bytes; the reviewer's own rebuild is identical |
+| SHA-256 | `7a20d8aea936624fe1907bfbb337825f5d91ccd17286731422dfeed37bc4c196` |
+
+**Progression & Economy Freeze:** rewards, levels, prices, the Collection, Records and their screens change only through a separate
+approved task. The Gameplay, Visual Design and Basic SFX Freeze stays.
 
 Scope: XP and levels, match Coins, the Collection, Records, reward settlement and their screens. The game rules, AI, sounds and
 artwork are unchanged: `src/games` and `src/core` are identical to V0.5.1. No new dependency.
@@ -88,13 +99,14 @@ doubleCoins(save: SaveData, game: GameId, matchId: string): SaveData
   555 tests in 34 files. Three older tests changed: two expected a foreign remembered format to reset the save, and one fixture paired
   1,234 XP with level 5 instead of 9. Economy, rules, AI, styles and sounds are unchanged.
 
-## Known limitations
+## Known limitations (accepted)
 
 - Two open tabs each keep their own save; the one that writes last wins. This was so before.
 - Fast mode earns more Coins per minute, because matches are shorter.
 - At 640×360, a Hearts Deluxe hand with a bonus and a level-up scrolls inside its dialog.
 - Records for Sum Ten and Old Maid combine all player counts. Old Maid shows no best score.
-- Not verified here: physical phones, other browsers, the Playgama host, and the Thai item names by another reader.
+- Summaries written by the unreleased candidate `e2f1628` may name no unlocked item.
+- To verify in the Sandbox: hosted storage durability, live analytics, and the economy balance with real players.
 
 ## For the human playtest
 
