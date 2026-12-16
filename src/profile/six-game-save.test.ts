@@ -40,7 +40,7 @@ function sixMatches(): SaveData['matches'] {
 
 const PROFILE: SaveData['profile'] = {
   ...defaultSave().profile,
-  xp: 1234, level: 5, coins: 777, owned: ['back-red'],
+  xp: 1234, level: 9, coins: 777, owned: ['back-red'],
   settings: { language: 'th', music: false, sfx: true, speed: 'fast' },
   lastFormat: { 'crazy-eights': 'extended', president: 'standard', hearts: 'classic', 'hearts-deluxe': 'extended', 'sum-ten': 'extended', 'old-maid': 'standard' },
   sumTenPlayers: 6, oldMaidPlayers: 5,

@@ -13,7 +13,7 @@ export type ItemId = CardBackId | AvatarId
 export type Slot = 'cardBack' | 'avatar'
 
 export const isAvatarId = (value: unknown): value is AvatarId => AVATARS.includes(value as AvatarId)
-const isCardBackId = (value: unknown): value is CardBackId => CARD_BACKS.includes(value as CardBackId)
+export const isCardBackId = (value: unknown): value is CardBackId => CARD_BACKS.includes(value as CardBackId)
 const slotOf = (id: ItemId): Slot => isCardBackId(id) ? 'cardBack' : 'avatar'
 
 export type Source = { type: 'free' } | { type: 'level'; level: number } | { type: 'coins'; price: number }

@@ -106,7 +106,8 @@ describe('save format', () => {
 
   it('resets unreadable data', () => {
     expect(parseSave('{not json').notice).toBe('saveReset')
-    expect(parseSave(JSON.stringify({ version: 1, profile: { xp: -1 } })).notice).toBe('saveReset')
+    expect(parseSave(JSON.stringify({ version: 1, profile: 'lost' })).notice).toBe('saveReset')
+    expect(parseSave(JSON.stringify({ version: 1, profile: { xp: -1 } }))).toEqual({ save: defaultSave(), notice: 'none', writable: true })
   })
 
   it('never overwrites a save from a newer version', () => {

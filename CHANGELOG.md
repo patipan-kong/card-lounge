@@ -4,7 +4,8 @@ Versions follow decision A-46. Nothing here has been uploaded to Playgama.
 
 ## 0.6.0 (in review): Basic Progression & Economy
 
-Branch `feat/v0.6.0-progression-economy`, from `v0.5.1` (A-64). Waiting for the owner's playtest; not merged, tagged or uploaded.
+Branch `feat/v0.6.0-progression-economy`, from `v0.5.1` (A-64). Owner playtest 8/8; waiting for the
+independent re-review; not merged, tagged or uploaded.
 No gameplay change: `src/games` and `src/core` are identical to V0.5.1.
 
 - **XP and levels:** every round pays XP and every completed match pays more. The first completed match always reaches level 2.
@@ -14,6 +15,8 @@ No gameplay change: `src/games` and `src/core` are identical to V0.5.1.
 - **Records:** matches, wins, average place, win streak, best score and abandoned matches per game and format.
 - **Screens:** a profile plate and a Records button in the lobby; rewards and level-ups in the round summaries and results.
 - **Saves:** rewards are paid exactly once across reloads and resumes. V0.5.1 saves load unchanged, and the matches they hold are paid once.
+- **Review corrections:** a broken profile field no longer resets the save; a step of a replaced or closed match is ignored; a result
+  names only the items its own match unlocked.
 - **Layout:** at 640×360, Old Maid's revealed queen no longer covers a score, and the version label moved to the bottom.
 
 ## 0.5.1 (16 December 2026): Casual Anime redesign

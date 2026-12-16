@@ -93,7 +93,9 @@ describe('Hearts save and resume', () => {
     const ok = { ...defaultSave().profile, lastFormat: { hearts: 'classic' as const, 'crazy-eights': 'extended' as const } }
     expect(reload({}, ok).notice).toBe('none')
     const bad = { ...defaultSave().profile, lastFormat: { president: 'classic' } } as unknown as typeof ok
-    expect(reload({}, bad).notice).toBe('saveReset')
+    // Only the foreign format is dropped (V0.6.0 review P2-01).
+    expect(reload({}, bad)).toMatchObject({ notice: 'none', save: { profile: defaultSave().profile } })
+    expect(reload({}, bad).save.profile.lastFormat).toEqual({})
   })
 
   it('a save from before Hearts existed still loads unchanged', () => {
@@ -165,7 +167,9 @@ describe('Hearts Deluxe save and resume (HD-9)', () => {
     expect(reload({ hearts: deluxe }).notice).toBe('matchDiscarded')
     expect(reload({ 'hearts-deluxe': { ...deluxe, format: 'classic' } }).notice).toBe('matchDiscarded')
     const bad = { ...defaultSave().profile, lastFormat: { 'hearts-deluxe': 'quick' } } as unknown as ReturnType<typeof defaultSave>['profile']
-    expect(reload({}, bad).notice).toBe('saveReset')
+    // Only the foreign format is dropped (V0.6.0 review P2-01).
+    expect(reload({}, bad)).toMatchObject({ notice: 'none', save: { profile: defaultSave().profile } })
+    expect(reload({}, bad).save.profile.lastFormat).toEqual({})
   })
 
   it('a V0.3.0 save, from before Hearts Deluxe existed, loads unchanged', () => {

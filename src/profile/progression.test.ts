@@ -1,4 +1,6 @@
 // V0.6.0 (A-64): the approved economy tables, payments that happen exactly once, the Collection, avatars and Records.
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { heartsDriver, newHeartsMatch, stepAI as stepHearts } from '../match/hearts'
 import { newOldMaidMatch, oldMaidDriver, stepAI as stepOldMaid } from '../match/old-maid'
@@ -11,8 +13,9 @@ import { buyItem, CARD_BACKS, equipItem, equippedAvatar, equippedBack, markColle
 import { levelOf, levelStart, matchCoins, roundXp } from './economy'
 import { dismissResult, payMatches, recordStep, startMatch, type JourneyEvent } from './journey'
 import { averagePlace, overall, playedIn, recordAbandoned, recordCompleted, recordOf } from './records'
-import { defaultSave, GAME_FORMATS, GAME_IDS, parseSave, type AnyMatch, type GameId, type MatchConfig, type SaveData } from './save'
+import { defaultSave, GAME_FORMATS, GAME_IDS, parseSave, resetSave, SAVE_VERSION, type AnyMatch, type GameId, type MatchConfig, type SaveData } from './save'
 import { placements, settle } from './settlement'
+import { MatchReward, TableGame } from '../ui/Progress'
 
 // [config, round XP, third or lower, second, first], as approved on 16 December 2026.
 const TABLE: [MatchConfig, number, number, number, number][] = [
@@ -324,5 +327,100 @@ describe('the avatar of a match', () => {
     save = start(QUICK, 8, save)
     expect(save.matches['crazy-eights']!.avatar).toBe('c5')
     expect(save.matches['crazy-eights']!.opponents).not.toContain('c5')
+  })
+})
+
+describe('a malformed progression field costs only itself (review P2-01)', () => {
+  let full: SaveData = { ...defaultSave(), profile: { ...defaultSave().profile, xp: 320, level: 5, coins: 75, owned: ['cafe-latte', 'c2'],
+    equipped: { cardBack: 'cafe-latte', table: 'green', avatar: 'c2' }, settings: { language: 'th', music: false, sfx: false, speed: 'fast' }, collectionSeen: 2 } }
+  full = recordCompleted(full, 'hearts', 'quick', 1, 10)
+  for (const game of GAME_IDS) full = start({ game, format: GAME_FORMATS[game][0], ...(game === 'sum-ten' || game === 'old-maid' ? { playerCount: 4 } : {}) } as MatchConfig, 31, full)
+  const load = (change: Record<string, unknown>) => parseSave(JSON.stringify({ ...full, profile: { ...full.profile, ...change } }))
+  const { equipped, settings, lastFormat } = full.profile
+
+  it.each<[string, Record<string, unknown>, Partial<SaveData['profile']>]>([
+    ['level null', { level: null }, { level: 5 }],
+    ['level that disagrees with XP', { level: 2 }, { level: 5 }],
+    ['level missing', { level: undefined }, { level: 5 }],
+    ['XP, kept at the start of the saved level', { xp: 'many' }, { xp: 300, level: 5 }],
+    ['XP and level', { xp: -1, level: 0 }, { xp: 0, level: 1 }],
+    ['XP, with an impossible level', { xp: null, level: Number.MAX_SAFE_INTEGER }, { xp: 0, level: 1 }],
+    ['Coins', { coins: 1.5 }, { coins: 0 }],
+    ['owned', { owned: null }, { owned: [] }],
+    ['one owned entry', { owned: ['cafe-latte', null, 7, 'c2'] }, {}],
+    ['equipped', { equipped: 'cat' }, { equipped: defaultSave().profile.equipped }],
+    ['one equipped slot', { equipped: { ...equipped, cardBack: 3 } }, { equipped: { ...equipped, cardBack: 'royal-lounge' } }],
+    ['settings', { settings: { ...settings, sfx: 'loud' } }, { settings: { ...settings, sfx: true } }],
+    ['last formats', { lastFormat: { ...lastFormat, president: 'classic' } }, { lastFormat: { ...lastFormat, president: undefined } }],
+  ])('%s', (_, change, recovered) => {
+    const { save, notice, writable } = load(change)
+    expect(save.profile).toEqual({ ...full.profile, ...recovered })
+    expect(Object.keys(save.matches)).toHaveLength(6)
+    expect(save.matches).toEqual(reloaded(full).matches)
+    expect(save.records).toEqual(full.records)
+    expect([notice, writable]).toEqual(['none', true])
+    expect(reloaded(save)).toEqual(save)
+  })
+  it('a profile that is missing altogether starts again, beside the matches and Records', () => {
+    const { save, notice } = parseSave(JSON.stringify({ ...full, profile: null }))
+    expect(notice).toBe('saveReset')
+    expect(save).toEqual({ ...reloaded(full), profile: defaultSave().profile })
+  })
+  it('a newer save is still neither read nor overwritten', () => {
+    expect(parseSave(JSON.stringify({ ...full, version: SAVE_VERSION + 1, profile: { ...full.profile, level: null } })))
+      .toEqual({ save: defaultSave(), notice: 'newerVersion', writable: false })
+  })
+})
+
+describe('an update from a match that is no longer in its slot (review P2-02)', () => {
+  const finished = play(start(QUICK), 'crazy-eights').save
+  const halfway = play(start(QUICK), 'crazy-eights', { until: match => match.state.phase === 'roundOver' }).save
+  // The table's copy, which never hears of payments.
+  const table = (save: SaveData) => ({ ...save.matches['crazy-eights']!, roundsRewarded: 0, matchRewarded: false, earned: undefined }) as AnyMatch
+  it.each([
+    ['Play Again', start(QUICK, 12, finished), table(finished)],
+    ['abandonment', start(QUICK, 12, halfway), table(halfway)],
+    ['abandonment, when the old match ends', start(QUICK, 12, halfway), table(finished)],
+    ['closing the result', dismissResult(finished, 'crazy-eights'), table(finished)],
+  ])('after %s changes and reports nothing', (_, save, stale) => {
+    const before = JSON.stringify(save)
+    for (const action of [null, { type: 'play' }]) {
+      const step = recordStep(save, 'crazy-eights', stale, action)
+      expect(payMatches(reloaded(step.save)).save).toEqual(reloaded(save))
+      expect(step.save).toBe(save)
+      expect(step.events).toEqual([])
+    }
+    expect(JSON.stringify(save)).toBe(before)
+  })
+})
+
+describe('unlock announcements (review P3-01)', () => {
+  it('a match announces only what its own payments unlocked, with other matches in between', () => {
+    const DELUXE: MatchConfig = { game: 'hearts-deluxe', format: 'extended' }
+    // Crazy Eights reaches level 2, Hearts Deluxe level 5, then Crazy Eights ends.
+    let save = play(start(QUICK, 11, rich(0, 28)), 'crazy-eights', { until: match => match.state.phase === 'roundOver' }).save
+    expect(save.matches['crazy-eights']!.earned!.last).toMatchObject({ levels: 1, unlocked: ['cat-paw'] })
+    save = reloaded(play(start(DELUXE, 11, save), 'hearts-deluxe').save)
+    save = reloaded(play(save, 'crazy-eights').save)
+    const { earned } = save.matches['crazy-eights']!
+    // The levels of the summary alone would name Starlight.
+    expect(unlockedBetween(earned!.level - earned!.levels, earned!.level)).toContain('starlight')
+    expect(earned!.unlocked).toEqual(['cat-paw'])
+    expect(save.matches['hearts-deluxe']!.earned!.unlocked).toEqual(['starlight'])
+    const shown = (game: GameId) => renderToStaticMarkup(createElement(TableGame.Provider, { value: game }, createElement(MatchReward)))
+    resetSave(save)
+    expect(shown('crazy-eights')).toContain('Cat Paw')
+    expect(shown('crazy-eights')).not.toContain('Starlight')
+    expect(shown('hearts-deluxe')).toContain('Starlight')
+    // A summary without the list still loads and claims no unlock; a broken list costs only itself.
+    for (const unlocked of [undefined, 'starlight']) {
+      const raw = JSON.parse(JSON.stringify(save))
+      raw.matches['crazy-eights'].earned.unlocked = unlocked
+      const old = parseSave(JSON.stringify(raw)).save
+      expect(old.matches['crazy-eights']!.earned).toEqual({ ...earned, unlocked: undefined })
+      resetSave(old)
+      expect(shown('crazy-eights')).not.toMatch(/Cat Paw|Starlight/)
+    }
+    resetSave()
   })
 })

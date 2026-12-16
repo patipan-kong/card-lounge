@@ -97,16 +97,17 @@ export function payMatches(save: SaveData, games: readonly GameId[] = GAME_IDS):
   return { save, events }
 }
 
-/** Applies one step of a match to the save. `action` is what the human did, or null for an AI or automatic step. */
+/** Applies one step of a match to the save. `action` is what the human did, or null for an AI or automatic step. A step of a
+ * match no longer in its slot (replaced, abandoned or closed) changes nothing: only `startMatch` fills a slot (review P2-02). */
 export function recordStep(save: SaveData, game: GameId, match: AnyMatch, action: HumanAction | null): { save: SaveData; events: JourneyEvent[] } {
-  const stored = save.matches[game]
-  const before = stored?.id === match.id ? stored : undefined
+  const before = save.matches[game]
+  if (before?.id !== match.id) return { save, events: [] }
   // The table's copy of the match may predate `track` changes, so the saved copy decides.
-  let track = before?.track ?? match.track
+  let track = before.track ?? match.track
   const events: JourneyEvent[] = []
   const data = matchData(save, configOf(match))
   let next = save
-  if (action && before && before.state !== match.state && !NOT_PLAY.includes(action.type)) {
+  if (action && before.state !== match.state && !NOT_PLAY.includes(action.type)) {
     // Matches saved before 0.5.0 have no `track`: whether the player has already acted is unknown, so nothing is sent.
     if (track && !track.acted) {
       track = { ...track, acted: true }
@@ -119,7 +120,7 @@ export function recordStep(save: SaveData, game: GameId, match: AnyMatch, action
       if (guideDone(game, [...learned, tip])) events.push(['onboarding_completed', { game }])
     }
   }
-  if (before && !roundOver(before) && roundOver(match)) {
+  if (!roundOver(before) && roundOver(match)) {
     events.push(['round_completed', { ...data, round: match.state.round.number }])
     if (match.state.phase === 'matchOver') {
       const places = placements(game, match)
@@ -129,7 +130,7 @@ export function recordStep(save: SaveData, game: GameId, match: AnyMatch, action
     }
   }
   // The table's copy knows nothing of payments either: the saved match alone says what has been paid.
-  const paid = before && { roundsRewarded: before.roundsRewarded, matchRewarded: before.matchRewarded, coinsDoubled: before.coinsDoubled, ...(before.earned ? { earned: before.earned } : {}) }
-  const settled = payMatches(withMatch(next, game, { ...match, ...paid, ...(track ? { track } : {}) } as AnyMatch), before ? [game] : [])
+  const paid = { roundsRewarded: before.roundsRewarded, matchRewarded: before.matchRewarded, coinsDoubled: before.coinsDoubled, ...(before.earned ? { earned: before.earned } : {}) }
+  const settled = payMatches(withMatch(next, game, { ...match, ...paid, ...(track ? { track } : {}) } as AnyMatch), [game])
   return { save: settled.save, events: [...events, ...settled.events] }
 }

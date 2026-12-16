@@ -17,7 +17,8 @@ import { DEFAULT_CONFIG, FORMATS as DYNAMIC_FORMATS, PLAYER_COUNTS, type Format 
 import { isValidSumTenState } from '../games/sum-ten/validate'
 import { readKey, writeKey } from '../platform/storage'
 import { isCharacterId, type CharacterId } from './characters'
-import { isAvatarId, type AvatarId } from './collection'
+import { isAvatarId, isCardBackId, type AvatarId, type CardBackId } from './collection'
+import { levelOf, levelStart } from './economy'
 import { SKIPPED, TIPS, type Guides } from './guidance'
 
 export const SAVE_VERSION = 1
@@ -54,8 +55,13 @@ export interface Settings { language: Language | null; music: boolean; sfx: bool
 /**
  * What a match has paid so far. Final once `matchRewarded` is set: the results show it, and Double Coins (V0.7.0) adds
  * `coins` once more. `levels`: gained through this match; `level`: after its latest payment; `last`: its latest round.
+ * `unlocked`: the items its own payments unlocked. Other matches can raise the level in between, so the levels do not tell.
+ * Absent in summaries from before the list was stored; those name no item.
  */
-export interface Earned { roundXp: number; matchXp: number; coins: number; levels: number; level: number; last: { xp: number; levels: number } }
+export interface Earned {
+  roundXp: number; matchXp: number; coins: number; levels: number; level: number; unlocked?: CardBackId[]
+  last: { xp: number; levels: number; unlocked?: CardBackId[] }
+}
 
 /** A match in progress with its game's state and opponent roster. Each game's state carries its own format. */
 export interface SavedMatch<S extends { format: AnyFormat } = MatchState, O extends CharacterId[] = [CharacterId, CharacterId, CharacterId]> {
@@ -168,27 +174,46 @@ function readGuides(value: unknown): Guides | undefined {
   return guides
 }
 
-const isEarned = (value: unknown) => object(value) && object(value.last) &&
-  [value.roundXp, value.matchXp, value.coins, value.levels, value.level, value.last.xp, value.last.levels].every(natural)
+function readEarned(value: unknown): Earned | undefined {
+  if (!object(value) || !object(value.last)) return undefined
+  if (![value.roundXp, value.matchXp, value.coins, value.levels, value.level, value.last.xp, value.last.levels].every(natural)) return undefined
+  const withUnlocked = ({ unlocked, ...rest }: Record<string, unknown>) =>
+    ({ ...rest, ...(Array.isArray(unlocked) ? { unlocked: unlocked.filter(isCardBackId) } : {}) })
+  return { ...withUnlocked(value), last: withUnlocked(value.last) } as unknown as Earned
+}
 
 const isTrack = (value: unknown) => object(value) && START_SOURCES.includes(value.source as StartSource) &&
   typeof value.first === 'boolean' && typeof value.acted === 'boolean'
 
-function readProfile(value: unknown): SaveData['profile'] | null {
-  if (!object(value) || !natural(value.xp) || !natural(value.level) || !natural(value.coins)) return null
-  const settings = value.settings, equipped = value.equipped, lastFormat = value.lastFormat
-  if (!Array.isArray(value.owned) || !value.owned.every(item => typeof item === 'string')) return null
-  if (!object(equipped) || ['cardBack', 'table', 'avatar'].some(key => typeof equipped[key] !== 'string')) return null
-  if (!object(settings) || ![null, 'en', 'th'].includes(settings.language as never) || typeof settings.music !== 'boolean' ||
-    typeof settings.sfx !== 'boolean' || !['normal', 'fast'].includes(settings.speed as string)) return null
+/** XP as saved, or the start of the saved level when only XP is broken. */
+function readXp(xp: unknown, level: unknown): number {
+  if (natural(xp)) return xp
+  return natural(level) && level > 0 && Number.isSafeInteger(levelStart(level)) ? levelStart(level) : 0
+}
+
+/** Recovers each field on its own: a broken one costs only itself, never the rest of the profile or a match (review P2-01). */
+function readProfile(value: Record<string, unknown>): SaveData['profile'] {
+  const standard = defaultSave().profile
+  const xp = readXp(value.xp, value.level)
+  const equipped = object(value.equipped) ? value.equipped : {}
+  const settings = object(value.settings) ? value.settings : {}
+  const slot = (key: keyof typeof standard.equipped) => typeof equipped[key] === 'string' ? equipped[key] : standard.equipped[key]
+  const flag = (key: 'music' | 'sfx') => typeof settings[key] === 'boolean' ? settings[key] : standard.settings[key]
   // A remembered format must belong to its game; unknown game keys are ignored, as before.
-  if (!object(lastFormat) || Object.entries(lastFormat).some(([game, format]) =>
-    GAME_IDS.includes(game as GameId) ? !GAME_FORMATS[game as GameId].includes(format as AnyFormat) : typeof format !== 'string')) return null
-  const { sumTenPlayers, oldMaidPlayers, recent, lastCompleted, guides, collectionSeen, ...profile } = value
+  const lastFormat = Object.fromEntries(Object.entries(object(value.lastFormat) ? value.lastFormat : {}).filter(([game, format]) =>
+    isGameId(game) ? GAME_FORMATS[game].includes(format as AnyFormat) : typeof format === 'string'))
+  const { sumTenPlayers, oldMaidPlayers, recent, lastCompleted, guides, collectionSeen, ...rest } = value
   const completed = readLastCompleted(lastCompleted), readableGuides = readGuides(guides)
-  // Drop only an invalid optional value, so unrelated profile data and matches still load (review ST-1).
   return {
-    ...profile,
+    ...rest,
+    xp, level: levelOf(xp), coins: natural(value.coins) ? value.coins : 0,
+    owned: Array.isArray(value.owned) ? value.owned.filter(item => typeof item === 'string') : [],
+    equipped: { ...equipped, cardBack: slot('cardBack'), table: slot('table'), avatar: slot('avatar') },
+    settings: {
+      ...settings, language: settings.language === 'en' || settings.language === 'th' ? settings.language : null,
+      music: flag('music'), sfx: flag('sfx'), speed: settings.speed === 'fast' ? 'fast' : 'normal',
+    },
+    lastFormat,
     ...(PLAYER_COUNTS.includes(sumTenPlayers as PlayerCount) ? { sumTenPlayers } : {}),
     ...(PLAYER_COUNTS.includes(oldMaidPlayers as PlayerCount) ? { oldMaidPlayers } : {}),
     ...(Array.isArray(recent) ? { recent: [...new Set(recent.filter(isGameId))] } : {}),
@@ -200,7 +225,7 @@ function readProfile(value: unknown): SaveData['profile'] | null {
 
 export type LoadNotice = 'none' | 'matchDiscarded' | 'saveReset' | 'newerVersion'
 
-/** Parses stored text. A broken match is dropped (the profile kept); a broken profile resets the save. */
+/** Parses stored text. A broken match or profile field costs only itself; unreadable text resets the save. */
 export function parseSave(text: string | null): { save: SaveData; notice: LoadNotice; writable: boolean } {
   if (text === null) return { save: defaultSave(), notice: 'none', writable: true }
   let raw: unknown
@@ -209,19 +234,21 @@ export function parseSave(text: string | null): { save: SaveData; notice: LoadNo
     // A save from a newer game version is never overwritten.
     return { save: defaultSave(), notice: 'newerVersion', writable: false }
   }
-  const profile = object(raw) && raw.version === SAVE_VERSION ? readProfile(raw.profile) : null
-  if (!object(raw) || !profile) return { save: defaultSave(), notice: 'saveReset', writable: true }
+  if (!object(raw) || raw.version !== SAVE_VERSION) return { save: defaultSave(), notice: 'saveReset', writable: true }
   const matches: SaveData['matches'] = {}
-  let notice: LoadNotice = 'none'
+  // Without any profile the player starts again, but keeps the matches and Records.
+  const profile = object(raw.profile) ? readProfile(raw.profile) : defaultSave().profile
+  let notice: LoadNotice = object(raw.profile) ? 'none' : 'saveReset'
   for (const game of GAME_IDS) {
     if (!object(raw.matches) || raw.matches[game] === undefined) continue
     const match = raw.matches[game]
     try {
       if (isValidSavedMatch(match, game)) {
         // Broken bookkeeping never costs the player a match.
-        const { track, earned, avatar, ...rest } = match;
+        const { track, earned, avatar, ...rest } = match
+        const summary = readEarned(earned);
         (matches as Record<GameId, unknown>)[game] = {
-          ...rest, ...(isTrack(track) ? { track } : {}), ...(isEarned(earned) ? { earned } : {}),
+          ...rest, ...(isTrack(track) ? { track } : {}), ...(summary ? { earned: summary } : {}),
           ...(isAvatarId(avatar) && !(match.opponents as string[]).includes(avatar) ? { avatar } : {}),
         }
         continue
@@ -229,7 +256,7 @@ export function parseSave(text: string | null): { save: SaveData; notice: LoadNo
     } catch (error) {
       console.warn('Could not validate saved match', game, error)
     }
-    notice = 'matchDiscarded'
+    if (notice === 'none') notice = 'matchDiscarded'
   }
   return { save: { version: SAVE_VERSION, profile, records: object(raw.records) ? raw.records : {}, matches }, notice, writable: true }
 }

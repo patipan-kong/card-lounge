@@ -6,6 +6,7 @@ import { matchResult as heartsResult } from '../games/hearts/rules'
 import { matchResult as oldMaidResult } from '../games/old-maid/rules'
 import { matchResult as presidentResult } from '../games/president/rules'
 import { matchResult as sumTenResult } from '../games/sum-ten/rules'
+import { unlockedBetween } from './collection'
 import { levelOf, matchCoins, roundXp } from './economy'
 import { recordCompleted } from './records'
 import {
@@ -51,7 +52,7 @@ export function settle(save: SaveData, game: GameId): SaveData {
   const place = completes ? placements(game, match)[0] : 0
   const coins = completes ? matchCoins(config, place) : 0
   const xp = profile.xp + roundGain + coins
-  const level = levelOf(xp)
+  const level = levelOf(xp), afterRound = levelOf(profile.xp + roundGain)
   const next: SaveData = {
     ...save,
     profile: { ...profile, xp, level, coins: profile.coins + coins },
@@ -59,7 +60,8 @@ export function settle(save: SaveData, game: GameId): SaveData {
       ...match, roundsRewarded: match.roundsRewarded + unpaid, matchRewarded: match.matchRewarded || completes,
       earned: {
         roundXp: earned.roundXp + roundGain, matchXp: earned.matchXp + coins, coins: earned.coins + coins,
-        levels: earned.levels + level - before, level, last: { xp: roundGain, levels: levelOf(profile.xp + roundGain) - before },
+        levels: earned.levels + level - before, level, unlocked: [...(earned.unlocked ?? []), ...unlockedBetween(before, level)],
+        last: { xp: roundGain, levels: afterRound - before, unlocked: unlockedBetween(before, afterRound) },
       },
     } },
   }

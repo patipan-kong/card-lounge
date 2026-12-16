@@ -4,7 +4,7 @@ import { createContext, useContext, useState, type CSSProperties } from 'react'
 import { number, signed, t } from '../i18n/i18n'
 import type { MessageId } from '../i18n/en'
 import { CHARACTER_NAMES } from '../profile/characters'
-import { AVATARS, CARD_BACKS, equippedAvatar, isEquipped, newItems, owns, sourceOf, unlockedBetween, type CardBackId, type ItemId } from '../profile/collection'
+import { AVATARS, CARD_BACKS, equippedAvatar, isEquipped, newItems, owns, sourceOf, type CardBackId, type ItemId } from '../profile/collection'
 import { levelOf, levelStart } from '../profile/economy'
 import { averagePlace, BEST_SCORE, overall, playedIn, recordOf } from '../profile/records'
 import { GAME_FORMATS, getSave, type GameId, type SaveData } from '../profile/save'
@@ -54,10 +54,10 @@ export function ProfilePlate({ save, onOpen }: { save: SaveData; onOpen: () => v
   )
 }
 
-const LevelUp = ({ level, levels }: { level: number; levels: number }) => (
+const LevelUp = ({ level, unlocked = [] }: { level: number; unlocked?: CardBackId[] }) => (
   <p className="level-up">
     <b>{t('reward.levelUp', { level: number(level) })}</b>
-    {unlockedBetween(level - levels, level).map(id => <span key={id}>{t('reward.unlocked', { item: itemName(id) })}</span>)}
+    {unlocked.map(id => <span key={id}>{t('reward.unlocked', { item: itemName(id) })}</span>)}
   </p>
 )
 
@@ -73,7 +73,7 @@ export function RoundReward() {
   return (
     <div className="reward">
       <span className="xp-gain">{t('reward.xp', { xp: number(last.xp) })}</span>
-      {!match!.matchRewarded && last.levels > 0 && <LevelUp level={match!.earned!.level} levels={last.levels} />}
+      {!match!.matchRewarded && last.levels > 0 && <LevelUp level={match!.earned!.level} unlocked={last.unlocked} />}
     </div>
   )
 }
@@ -89,7 +89,7 @@ export function MatchReward() {
         <Coins amount={earned.coins} plus /><span className="xp-gain">{t('reward.xp', { xp: number(earned.roundXp + earned.matchXp) })}</span>
         {streak > 1 && <span className="streak">{t('reward.streak', { count: number(streak) })}</span>}
       </span>
-      {earned.levels > 0 && <LevelUp level={earned.level} levels={earned.levels} />}
+      {earned.levels > 0 && <LevelUp level={earned.level} unlocked={earned.unlocked} />}
     </div>
   )
 }

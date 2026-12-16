@@ -4,7 +4,8 @@ Owner's Final Hybrid Specification of 16 December 2026 (A-64). Branch `feat/v0.6
 
 ## Status
 
-**Implemented by Claude; waiting at the Human Playtest Gate.** Not merged, tagged or uploaded. V0.7.0 is not started.
+**Corrections done; waiting for the incremental independent re-review.** Owner playtest of `e2f1628`: 8/8 PASS, including a Samsung Galaxy
+S24. Independent review of `e2f1628`: CONDITIONAL GO, three findings, fixed below. Not merged, tagged or uploaded. V0.7.0 is not started.
 
 Scope: XP and levels, match Coins, the Collection, Records, reward settlement and their screens. The game rules, AI, sounds and
 artwork are unchanged: `src/games` and `src/core` are identical to V0.5.1. No new dependency.
@@ -74,6 +75,18 @@ doubleCoins(save: SaveData, game: GameId, matchId: string): SaveData
   Lobby, Collection, Records and table at 1366×768, 360×640 and 640×360 in English and Thai. A level-up in the round summary of all six
   games at 360×640 and 640×360. A finished match in V0.5.1 form paid once.
 - **Not run:** long simulations, because no game code changed.
+
+## Review corrections (after `e2f1628`)
+
+- **P2-01, corrupted progression:** every profile field is recovered alone, so one broken field no longer costs the matches and Records.
+  Level follows from XP; broken XP becomes the start of the saved level. This also covers settings and remembered formats, which reset the
+  save in the same way. If the profile is missing altogether, it starts again with the reset notice, beside the kept matches and Records.
+- **P2-02, stale updates:** `recordStep` returns the same save and no events unless the slot holds the same match id.
+- **P3-01, unlock announcements:** `settle` stores the item ids each payment unlocked in `earned.unlocked` and `earned.last.unlocked`.
+  Summaries saved by `e2f1628` have no list: they load, and name no item.
+- **Tests:** 20 new ones; 19 failed before the corrections, and the twentieth guards the existing newer-version protection. Full suite:
+  555 tests in 34 files. Three older tests changed: two expected a foreign remembered format to reset the save, and one fixture paired
+  1,234 XP with level 5 instead of 9. Economy, rules, AI, styles and sounds are unchanged.
 
 ## Known limitations
 

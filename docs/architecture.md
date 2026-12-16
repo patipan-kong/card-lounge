@@ -219,6 +219,12 @@ show it, and Double Coins will add `earned.coins` once). `profile.level` follows
 unknown or not owned counts as the default. A broken record reads as empty. Legacy credit, the table's stale copy and the Double Coins
 contract: [V0.6.0 task](tasks/v0-6-0-progression-economy.md).
 
+**Broken data** costs only itself. Each profile field is recovered alone: `level` always follows from `xp`; broken `xp` becomes the start of
+the saved level, or 0 without a usable level; broken Coins become 0; unreadable entries of `owned`, `equipped`, `settings` and `lastFormat`
+are dropped or take their default. Matches and Records stay. Only text that is not a version 1 save resets everything, and a save from a
+newer version is never overwritten. `recordStep` ignores a match whose id is not in the slot; only `startMatch` fills a slot.
+`SavedMatch.earned.unlocked` (optional) lists the items that match's own payments unlocked; the announcements read only this list.
+
 **Reward idempotency.** A grant and the flag that records it are written together:
 - When a round completes, `settle` grants round XP for rounds `roundsRewarded + 1 …` up to the completed
   count and updates `roundsRewarded` in the same write. Leaving the match keeps that XP.
