@@ -45,7 +45,7 @@ Items marked **(deferred)** are decided later, at the day shown; see `docs/decis
   to play stays on the format screen and in the table menu). When the tiles outgrow the window (every game
   resumable on a small phone), the title screen scrolls inside itself; the page never scrolls.
 - **Game tiles** (V0.5.1, A-58), in the approved order with approximate durations. A tile opens the game's setup screen, which also
-  holds How to play; Resume or See results sits on the tile when there is a saved match. Language and AI speed are in Settings.
+  holds How to play; Resume or See results sits on the tile when there is a saved match. Language, AI speed and sound effects are in Settings.
 - **Primary action** (V0.5.0, A-55), the one dominant button above the tiles. It never replaces a match in progress:
   - a match in progress: **Continue** the most recently started or resumed one, naming the game, format and round;
   - otherwise, after a completed match: **Play Again** with that match's game, format and player count;
@@ -184,8 +184,8 @@ Overall: total completed matches, total wins, total abandoned, level, total XP.
 - English and Thai; initial language from the platform, changeable in settings.
 - No keyboard hints on touch devices; nothing depends on the Esc key.
 
-**Audio** (Day 10)
-- Background music and sound effects with **separate controls**.
+**Audio**
+- Sound effects with an On / Off setting (V0.5.1, A-61). Background music with its **own control** in V0.8.0.
 - Muted when the platform mutes, the page is hidden, or an advertisement plays.
 
 ## 9. Advertising and Playgama

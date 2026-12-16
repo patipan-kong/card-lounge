@@ -48,8 +48,11 @@ Illustrations have a transparent background, except the two lounge backgrounds. 
 | Other file | Use | Source |
 | --- | --- | --- |
 | `cards/back-lounge.svg` | Card back in all six games | Drawn for this project |
-| `fonts/mitr-{latin,thai}-{400,600}.woff2` | Lobby, setup, dialogs, Crazy Eights | Mitr, Cadson Demak, SIL Open Font License 1.1 (`fonts/OFL.txt`) |
+| `fonts/mitr-{latin,thai}-{400,600}.woff2` | All screens | Mitr, Cadson Demak, SIL Open Font License 1.1 (`fonts/OFL.txt`) |
 
-Made in code, not pictures: the card table and the lobby's table edge (CSS, so they fit any window), card faces (DOM), icons (`ui/Icon.tsx`).
+Made in code, not pictures: the card table, its cloth colour per game and the lobby's table edge (CSS, so they fit any window), card faces
+(DOM), icons (`ui/Icon.tsx`), the format pictures on the setup screen (inline SVG, `ui/GameSetup.tsx`). Sounds: [audio manifest](audio-manifest.md).
+
+Milestone C added no artwork: the six tables reuse the files above.
 
 Not produced: separate coffee, book and plant decorations (the backgrounds contain them), the future lounges, outfits.

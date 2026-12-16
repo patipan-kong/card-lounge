@@ -1,6 +1,6 @@
 // Game detail and setup in one screen: what the game is about, its formats and, where the game allows it, the number
 // of players. Play Now never comes here (A-55).
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { number, t } from '../i18n/i18n'
 import type { MessageId } from '../i18n/en'
 import { PLAYER_COUNTS, type PlayerCount } from '../match/dynamic-config'
@@ -14,6 +14,21 @@ const GOAL: Record<GameId, MessageId> = {
   'crazy-eights': 'game.crazyEights.goal', 'sum-ten': 'game.sumTen.goal', 'old-maid': 'game.oldMaid.goal',
   president: 'game.president.goal', hearts: 'game.hearts.goal', 'hearts-deluxe': 'game.heartsDeluxe.goal',
 }
+
+/** A hand of cards that grows with the length of the match: a quick single card, a fan of three or five, and Classic's star. */
+const FAN: Partial<Record<AnyFormat, number[]>> = { quick: [8], standard: [-18, 0, 18], extended: [-34, -17, 0, 17, 34], classic: [-14, 0, 14] }
+const FormatArt = ({ format }: { format: AnyFormat }) => (
+  <svg className="format-art" viewBox="0 0 72 44" aria-hidden="true">
+    {format === 'quick' && <path d="M8 14h15M3 23h17M9 32h12" stroke="var(--g2)" strokeWidth="3.500" strokeLinecap="round" />}
+    {FAN[format]!.map((angle, index) => (
+      <g key={angle} className="fan-card" style={{ '--a': `${angle}deg` } as CSSProperties}>
+        <rect x="26" y="5" width="20" height="28" rx="4" fill={index % 2 ? 'var(--g1)' : 'var(--g2)'} stroke="#fff" strokeWidth="2.500" />
+        <path d="m36 12 5 7-5 7-5-7Z" fill="#fff" opacity="0.85" />
+      </g>
+    ))}
+    {format === 'classic' && <path d="m36 9 4 8.300 9 1.200-6.600 6.300 1.700 9L36 29.400l-8.100 4.400 1.700-9L23 18.500l9-1.200Z" fill="#ffc32e" stroke="#8a4a00" strokeWidth="2" strokeLinejoin="round" />}
+  </svg>
+)
 
 export function GameSetup({ game, speed, initialFormat, initialPlayers, formatLength, onStart, onBack, onHowTo }: {
   game: GameId; speed: Speed; initialFormat: AnyFormat
@@ -52,6 +67,7 @@ export function GameSetup({ game, speed, initialFormat, initialPlayers, formatLe
             {GAME_FORMATS[game].map(option => (
               <button key={option} type="button" role="radio" aria-checked={option === format} data-format={option}
                 className={`choice format ${option === format ? 'selected' : ''}`} onClick={() => setFormat(option)}>
+                <FormatArt format={option} />
                 <span className="format-name">{t(`format.${option}`)}</span>
                 <span className="format-rounds">{formatLength(option)}</span>
                 <span className="format-minutes">{t('time.about', { minutes: aboutMinutes(game, option, speed, players) })}</span>

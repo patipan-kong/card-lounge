@@ -129,17 +129,20 @@ completed trick on the table before it is cleared.
   `.felt` (the table, CSS), `Portrait` (characters), cards, then plates and controls. No text a player reads is baked
   into a picture except the logo.
 - `main.tsx` waits at most 2.5 s for the logo and the group illustration before the first render, then loads the portraits.
-- `ui/moods.ts` picks each face from the last event batch. It sees public events only: every draw looks the same.
-- Styles: `styles.css` shared, `lobby.css` lobby and setup, `crazy-eights.css` that table. The other five tables keep
-  their V0.5.0 rules until milestone C.
+- `ui/moods.ts` picks each face from the last public move: every draw looks the same. The Sum Ten and Old Maid engines report only deals and
+  round ends, so `ui/moves.ts` names the move by comparing two snapshots; a move never carries a card.
+- Styles: `styles.css` shared, `lobby.css` lobby and setup, `table.css` the table of all six games (a game changes only `--cloth`), then
+  `sum-ten.css`, `old-maid.css`, `president.css` and `hearts.css` for what lies in the middle of each table.
+- **Sound (A-61):** `ui/sound.ts` synthesises eight short effects ([audio manifest](audio-manifest.md)). It checks the setting, the platform
+  state and page visibility itself; callers just name a sound and never wait for it.
 - Responsive layout with CSS grid and container-relative units: portrait and landscape are both first-class. The
   layout must also fit near-square browser windows (Playgama 1.6.8) without page scroll; there is no fixed or
   square game area. Game #2's layout constraints are not reused.
 - Animations: Web Animations API on card elements (FLIP: measure, move, animate). Animation never blocks game
   logic; the controller waits for the animation queue before the next AI step.
 - The human's hand is rendered from their `PlayerView`, so the UI cannot leak hidden information either.
-- Shared table pieces (seat, hand, menu, results, card movement) live in `ui/TableParts.tsx`, extracted when
-  President needed them; each game keeps its own table (`Table.tsx` for Crazy Eights, `PresidentTable.tsx`, `HeartsTable.tsx`).
+- Shared table pieces (frame, friends, hand, menu, round summary, results, card movement) live in `ui/TableParts.tsx`; each game keeps its
+  own table and prompts (`Table.tsx` for Crazy Eights, `PresidentTable.tsx`, `HeartsTable.tsx`, `SumTenTable.tsx`, `OldMaidTable.tsx`).
 
 ### Hearts and Hearts Deluxe: one engine, two games
 
@@ -153,8 +156,7 @@ game has its own AI (`ai.ts`, `deluxe-ai.ts`); `match/hearts.ts` picks by `view.
 hand summary. Standard Hearts states have no `bonus` field and load unchanged.
 
 **Six-game integration (V0.4.0, A-52).** `isDynamicGame` in `profile/save.ts` marks the 3–6 player games; `App.tsx`
-routes them to `DynamicGameSetup` and their own tables, and the other four to the format screen. The title-screen
-grid lives only in `ui/styles.css`; game stylesheets (`sum-ten.css`, `old-maid.css`) style their own tables.
+routes them to their own tables; since V0.5.1 one `GameSetup` serves all six.
 
 **Shared files changed for Hearts Deluxe** (for merging Sum Ten, which forks from 0.2.4): `profile/save.ts`
 (`GameId`, `GAME_IDS`, `GAME_FORMATS`, new `DEFAULT_FORMAT`, `matches`, the validator map), `ui/App.tsx`

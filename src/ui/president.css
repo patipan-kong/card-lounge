@@ -1,0 +1,48 @@
+/* President: the pile to beat, cuts, and the card exchange (shared with the Hearts pass). */
+.president .center { --card-w: clamp(50px, min(16.5vw, 13vh), 140px); }
+.pile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: calc(var(--card-w) * 1.4); min-width: 0; max-width: 100%; }
+.pile-play { position: relative; z-index: 1; display: flex; }
+.pile-play .card { box-shadow: 0 0 0 2px rgba(255, 224, 130, 0.85), 0 6px 14px rgba(20, 5, 35, 0.5); }
+.pile-play .card + .card { margin-left: calc(var(--card-w) * -0.5); }
+.pile-play.under { position: absolute; z-index: 0; top: 50%; left: 50%; transform: translate(-62%, -66%) rotate(-7deg) scale(0.86); filter: brightness(0.78); }
+.pile-by { position: relative; z-index: 1; margin-top: 7px; font-size: clamp(13px, 2vh, 18px); font-weight: 600; background: var(--plate); border-radius: 999px; padding: 1px 12px; white-space: nowrap; }
+.pile-lead { color: #fff8ea; font-size: clamp(14px, 2.2vh, 20px); font-weight: 600; text-align: center; padding: 10px 18px; border-radius: 18px; border: 2px dashed rgba(255, 255, 255, 0.35); }
+.pile-type { margin-top: 4px; padding: 1px 12px; border-radius: 999px; background: #fff; color: #8a3b00; font-size: clamp(12px, 1.8vh, 16px); font-weight: 600; border: 2px solid #f59e0b; text-align: center; }
+
+/* PR-18: a cut is orange everywhere: the mark on the cards that can make it, the button, the pile and its label. */
+.hand .card.can-cut::after, .hand .card.can-counter::after { position: absolute; bottom: 4%; left: 5%; width: 1.45em; height: 1.45em; display: grid; place-items: center; border-radius: 50%; background: #f59e0b; color: #2a1400; font-size: calc(var(--card-w) * 0.18); line-height: 1; }
+.hand .card.can-cut::after { content: '✂'; }
+.hand .card.can-counter::after { content: '▲'; }
+.app button.cut:not(.card) { background: linear-gradient(#ffbe4f, #f08a12); color: #2a1400; border: 2px solid #a85000; box-shadow: 0 3px 0 #a85000; font-weight: 700; }
+.pile-play.cut .card { box-shadow: 0 0 0 3px #f59e0b, 0 0 18px rgba(245, 158, 11, 0.9); }
+.pile-by.cut { background: linear-gradient(#ffbe4f, #f08a12); color: #2a1400; white-space: normal; text-align: center; max-width: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .pile-play.cut { animation: cut-flash 0.5s ease-out; }
+  @keyframes cut-flash { 0% { transform: scale(1.2) rotate(-5deg); } 60% { transform: scale(0.97) rotate(1deg); } }
+}
+
+.exchange { background: linear-gradient(#fffdf6, #fff1d8); color: var(--brown); border: 2px solid #ffc32e; border-radius: 16px; padding: 6px 12px 9px; font-size: clamp(13px, 1.9vh, 17px); max-width: 100%; box-shadow: 0 6px 14px rgba(20, 5, 35, 0.4); }
+.exchange h3 { margin: 0 0 4px; font-size: 1.1em; font-weight: 600; text-align: center; }
+.exchange ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.exchange li { display: flex; align-items: center; justify-content: space-between; gap: 2px 8px; flex-wrap: wrap; }
+.exchange .move { font-weight: 600; white-space: nowrap; }
+.exchange .cards { display: inline-flex; gap: 2px; }
+.exchange .count { background: none; box-shadow: none; color: #7d5848; font-size: 12px; }
+.hand .card.received { box-shadow: 0 0 0 3px #7dd3fc, 0 0 12px rgba(125, 211, 252, 0.9); }
+.scores .finish { font-size: 13px; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .president .center { --card-w: clamp(42px, 15vh, 68px); }
+  .pile-by { margin-top: 3px; line-height: 1.3; }
+  .pile-type { margin-top: 1px; line-height: 1.25; }
+  .pile-lead { padding: 4px 14px; }
+  .exchange { min-height: 0; max-height: 100%; overflow-y: auto; padding: 3px 12px 5px; }
+  .exchange ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; }
+  .center.exchanging .pile { max-height: 100%; }
+}
+/* The row of card backs already shows how many moved. */
+@media (max-width: 400px) {
+  .exchange .count { display: none; }
+  .exchange li { flex-wrap: nowrap; }
+  .exchange ul { gap: 2px; }
+}

@@ -1,0 +1,69 @@
+/* Hearts and Hearts Deluxe: the trick, what it costs and what each seat has taken. */
+.hearts-center { flex-direction: column; gap: clamp(4px, 0.9vh, 10px); }
+.trick-area { display: flex; flex-direction: column; align-items: center; gap: clamp(4px, 0.9vh, 10px); min-height: 0; }
+/* Each card lies in front of the seat that played it. */
+.trick { --tw: clamp(40px, min(12.6vw, 11.5vh), 124px); position: relative; width: calc(var(--tw) * 3.5); height: calc(var(--tw) * 2.6); flex: none; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.1), transparent); }
+.trick .card { --card-w: var(--tw); box-shadow: 0 4px 10px rgba(30, 5, 20, 0.5); }
+.trick .slot { position: absolute; }
+.trick .slot-0 { bottom: 0; left: 50%; transform: translateX(-50%); }
+.trick .slot-2 { top: 0; left: 50%; transform: translateX(-50%); }
+.trick .slot-1 { left: 0; top: 50%; transform: translateY(-50%); }
+.trick .slot-3 { right: 0; top: 50%; transform: translateY(-50%); }
+/* The highest card of the led suit so far. */
+.trick .slot.winner { z-index: 1; }
+.trick .slot.winner .card { box-shadow: 0 0 0 3px #ffcf4a, 0 0 16px rgba(255, 220, 110, 0.85); }
+.trick .slot.queen .card { background: linear-gradient(#fff, #e9d3ff); }
+@media (prefers-reduced-motion: no-preference) {
+  .trick .slot.queen .card { animation: queen 0.45s 0.25s ease-out; }
+  @keyframes queen { 40% { transform: scale(1.16) rotate(4deg); } }
+}
+.trick-caption { font-size: clamp(13px, 2vh, 19px); font-weight: 600; background: var(--plate); border-radius: 999px; padding: 1px 14px; white-space: nowrap; }
+.trick-caption strong { color: #ffb0b8; }
+.trick-caption strong.gain { color: #9df5bd; }
+.hearts-chip { font-size: clamp(12px, 1.7vh, 16px); font-weight: 600; padding: 1px 12px; border-radius: 999px; background: rgba(40, 10, 25, 0.4); color: #ffe4ec; white-space: nowrap; }
+.hearts-chip.broken { background: linear-gradient(#ff6d86, #d92c4f); color: #fff; box-shadow: 0 0 0 2px #fff3dc; }
+/* Q♠ (and the J♦ in Hearts Deluxe) stay marked on whoever took them. */
+.captured { font-weight: 700; padding: 0 5px; border-radius: 6px; background: #3d1a5e; color: #fff; white-space: nowrap; }
+.captured.JD { background: #15803d; }
+.num .captured { margin-left: 5px; font-size: 12px; }
+
+.pass-info { display: flex; align-items: center; gap: 12px; line-height: 1.4; }
+.pass-info .avatar { width: 44px; height: 44px; }
+.pass-arrow { font-size: 30px; line-height: 1; color: #d92c4f; display: grid; }
+.pass-arrow.across { transform: rotate(90deg); }
+.pass-arrow.right { transform: rotate(180deg); }
+
+/* Hearts Deluxe: card values on scoring cards in the hand (HD-3), the scoring reference and the explained summary. */
+.app .table button.scoring-button { font-size: 24px; }
+.hand .card.hd-v::after { content: var(--v); position: absolute; left: 4%; top: 50%; font-size: calc(var(--card-w) * 0.17); font-weight: 700; line-height: 1.1; padding: 0.06em 0.25em; border-radius: 6px; color: #fff; background: #c21f35; }
+.hand .card.hd-v-QS::after { background: #3d1a5e; }
+.hand .card.hd-v-JD::after { background: #15803d; }
+.hd-v-2H { --v: '-2'; } .hd-v-3H { --v: '-3'; } .hd-v-4H { --v: '-4'; } .hd-v-5H { --v: '-5'; } .hd-v-6H { --v: '-6'; }
+.hd-v-7H { --v: '-7'; } .hd-v-8H { --v: '-8'; } .hd-v-9H { --v: '-9'; } .hd-v-TH { --v: '-10'; } .hd-v-JH { --v: '-20'; }
+.hd-v-QH { --v: '-30'; } .hd-v-KH { --v: '-40'; } .hd-v-AH { --v: '-50'; } .hd-v-QS { --v: '-100'; } .hd-v-JD { --v: '+100'; }
+.deluxe-scoring .scores { width: 100%; }
+.deluxe-scoring td { padding: 4px 6px; text-align: left; }
+.deluxe-scoring td.num { text-align: right; white-space: nowrap; font-weight: 700; }
+.deluxe-scoring .note, .deluxe-summary .note { font-size: 13px; margin-top: 6px; }
+.deluxe-summary .calc { font-weight: 600; color: #15713a; text-align: center; margin: -2px 0 6px; }
+.deluxe-summary .bonus-row { background: rgba(80, 200, 120, 0.25); }
+.deluxe-summary .scores th, .deluxe-summary .scores td { padding-left: 4px; padding-right: 4px; }
+.scores .gain { color: #15713a; }
+.scores .loss { color: #b3202f; }
+.bonus-banner { display: block; width: fit-content; margin: 0 auto 4px; padding: 2px 22px; border-radius: 12px; font-size: clamp(22px, 5vh, 34px); font-weight: 600; color: #fff; text-shadow: 0 2px 0 rgba(60, 0, 30, 0.4); background: linear-gradient(#ff7f9d, #d92c4f); border: 3px solid #ffe08a; }
+.bonus-banner.moon { background: linear-gradient(#8f7bff, #4a2fb3); }
+.bonus-banner.grandSlam { background: linear-gradient(90deg, #f0643c, #d92c7f 45%, #6a3fd0); }
+@media (prefers-reduced-motion: no-preference) {
+  .bonus-banner { animation: banner 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  @keyframes banner { from { transform: scale(0.4) rotate(-6deg); } }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .trick { --tw: clamp(36px, 12.6vh, 60px); height: calc(var(--tw) * 2.45); }
+  /* Beside the trick, where the width is. */
+  .hearts-center { position: relative; }
+  .hearts-chip, .trick-caption { position: absolute; top: 50%; transform: translateY(-50%); max-width: calc(50% - 94px); white-space: normal; text-align: center; border-radius: 14px; font-size: 12px; line-height: 1.25; padding: 3px 8px; }
+  .hearts-chip { right: 2px; }
+  .trick-caption { left: 2px; }
+  .bonus-banner { font-size: 20px; padding: 0 14px; }
+}

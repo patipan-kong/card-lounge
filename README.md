@@ -23,9 +23,9 @@ yet a Playgama release ([Phase 5.5 status](docs/tasks/phase-5-5-integration.md))
 **V0.5.0 (conversion and engagement)**: finalized on 16 December 2026, independent review GO, merged into `main` and tagged
 `v0.5.0` ([report](docs/tasks/v0-5-0-conversion-engagement.md)).
 
-**V0.5.1 (Casual Anime visual redesign)**: milestones A (assets) and B (lobby, setup, Crazy Eights) are on
-`feature/v0.5.1-casual-anime-redesign`, waiting for the owner's human playtest. Milestone C (the other five tables) has not
-started ([report](docs/tasks/v0-5-1-casual-anime-redesign.md), [artwork](docs/asset-manifest.md)).
+**V0.5.1 (Casual Anime visual redesign)**: all three milestones (assets, vertical slice, full rollout to six games with sound effects) are on
+`feature/v0.5.1-casual-anime-redesign`, waiting for an independent review and the owner's final human playtest
+([report](docs/tasks/v0-5-1-casual-anime-redesign.md), [artwork](docs/asset-manifest.md), [sounds](docs/audio-manifest.md)).
 
 ## Documentation
 

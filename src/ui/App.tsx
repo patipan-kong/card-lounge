@@ -31,7 +31,9 @@ import { Table } from './Table'
 import { SumTenTable } from './SumTenTable'
 import { OldMaidTable } from './OldMaidTable'
 import { GameSetup } from './GameSetup'
+import { SoundSetting } from './TableParts'
 import { Icon } from './Icon'
+import { sfx, unlockSound } from './sound'
 
 type Screen = 'title' | 'format' | 'table'
 declare const __APP_VERSION__: string
@@ -104,6 +106,12 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   }
   const changeLanguage = (next: Language) => { setLanguageState(next); changeSettings({ language: next }) }
   const changeSpeed = (speed: Speed) => changeSettings({ speed })
+  const changeSfx = (on: boolean) => {
+    changeSettings({ sfx: on })
+    if (!on) return
+    unlockSound() // a sample of what was switched on
+    sfx('tap')
+  }
 
   const recordMatch = (id: GameId, match: AnyMatch, meaningful: boolean, action: HumanAction | null) =>
     commit(s => recordStep(s, id, match, action), meaningful)
@@ -171,8 +179,8 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   }
 
   const tableProps = {
-    speed: settings.speed, language, externalPause: platform.paused || hidden,
-    onSpeed: changeSpeed, onLanguage: changeLanguage, onLeave: leaveTable, onPlayAgain: (format: AnyFormat) => playAgain({ game, format }), onFinish: finishMatch,
+    speed: settings.speed, language, sfx: settings.sfx, externalPause: platform.paused || hidden,
+    onSpeed: changeSpeed, onLanguage: changeLanguage, onSfx: changeSfx, onLeave: leaveTable, onPlayAgain: (format: AnyFormat) => playAgain({ game, format }), onFinish: finishMatch,
   }
 
   let content
@@ -246,7 +254,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   return (
     <LanguageContext.Provider value={language}>
       <div className="app" data-screen={screen} data-game={screen === 'title' ? undefined : game}>
-        {(screen !== 'table' || game === 'crazy-eights') && <div className="lounge" aria-hidden="true" />}
+        <div className="lounge" aria-hidden="true" />
         {content}
         {settingsOpen && (
           <Modal title={t('settings.title')} onClose={() => setSettingsOpen(false)} className="settings">
@@ -254,6 +262,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
               options={[{ value: 'en', label: 'English' }, { value: 'th', label: 'ไทย' }]} />
             <Segmented label={t('settings.speed')} value={settings.speed} onChange={changeSpeed}
               options={[{ value: 'normal', label: t('speed.normal') }, { value: 'fast', label: t('speed.fast') }]} />
+            <SoundSetting on={settings.sfx} onChange={changeSfx} />
           </Modal>
         )}
         {storageFailed && <div className="banner" role="status">{t('notice.storage')}</div>}

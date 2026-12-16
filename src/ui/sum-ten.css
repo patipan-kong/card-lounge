@@ -1,55 +1,32 @@
-.sum-ten-table {
-  --card-w: clamp(35px, min(13vw, 15vh), 88px);
-  --card-h: calc(var(--card-w) * 1.4);
-  box-sizing: border-box;
-  display: grid;
-  height: 100%;
-  padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
-  grid-template-columns: minmax(53px, 1fr) repeat(3, minmax(0, 1.25fr)) minmax(53px, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'header header header header header'
-    '. upper-left across upper-right .'
-    'left piles piles piles right'
-    'human human human human human';
-  gap: 3px;
-}
+/* Sum Ten: the stock, the discard and the wild indicator together on one tray. */
+.st-piles { display: flex; align-items: flex-start; gap: clamp(4px, 1.6vw, 22px); padding: clamp(7px, 1.4vh, 14px) clamp(5px, 1.2vw, 18px) clamp(4px, 0.8vh, 8px); border-radius: 22px; background: rgba(0, 40, 38, 0.32); box-shadow: inset 0 2px 8px rgba(0, 20, 20, 0.45), 0 1px 0 rgba(255, 255, 255, 0.18); }
+.table .st-piles { --card-w: clamp(46px, min(14.2vw, 14vh), 150px); }
+.st-pile { display: grid; justify-items: center; gap: 12px; width: calc(var(--card-w) * 1.08); font-size: clamp(11px, 1.8vh, 16px); font-weight: 600; line-height: 1.15; text-align: center; }
+.st-card { position: relative; display: block; line-height: 0; }
+.st-card .count { line-height: 1.5; bottom: -7px; }
+.st-label { min-height: 2.3em; display: grid; place-items: center; overflow-wrap: anywhere; }
+.st-pile:not(.can-draw, .st-indicator) .st-label { opacity: 0.75; }
+.st-pile.can-draw .st-label { color: #ffe9a8; }
+/* Not a pile to take from: a slightly tilted card with the wild rank named on it. */
+.st-indicator .card { transform: rotate(4deg); box-shadow: 0 0 0 3px #ffc32e, 0 4px 10px rgba(0, 20, 20, 0.5); }
+.st-card .st-rank { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); font-size: 12px; line-height: 1.5; white-space: nowrap; padding: 1px 8px; border-radius: 999px; background: linear-gradient(#ffe277, #ffb526); color: #4a2500; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
+.card.st-wild { border-color: #b57815; background: linear-gradient(#fff6d6, #ffe08a); }
+.card.st-wild::after { content: '★'; position: absolute; left: 7%; bottom: 5%; font-size: calc(var(--card-w) * 0.24); line-height: 1; color: #a05a00; }
+.card.st-wild .corner.bottom { display: none; }
 
-.sum-ten-table .table-header { min-height: 36px; }
-.dynamic-seat { min-width: 0; align-self: center; justify-self: center; width: 100%; }
-.st-opponent { display: grid; justify-items: center; gap: 2px; font-size: clamp(10px, 2.9vw, 15px); padding: 3px 0; border: 1px solid transparent; border-radius: 9px; }
-.st-opponent.st-active { border-color: var(--accent); background: var(--panel, #133f35); }
-.st-seat-name { display: flex; align-items: center; justify-content: center; gap: 4px; }
-.st-opponent .avatar { width: 17px; height: 17px; }
-.st-opponent-cards { display: flex; justify-content: center; }
-.st-opponent-cards .card { --card-w: clamp(9px, 2.7vw, 18px); border-width: 1px; margin: 0; }
-.st-opponent-cards .card + .card { margin-left: calc(var(--card-w) * -.57); }
-.st-piles { grid-area: piles; display: flex; gap: clamp(3px, 1vw, 18px); justify-content: center; align-items: center; min-width: 0; }
-.st-pile { display: grid; justify-items: center; align-content: start; align-self: stretch; margin: auto 0; min-width: 0; width: 32%; padding: 0 2px; text-align: center; font-size: clamp(11px, 2.8vw, 15px); }
-.st-pile > span { min-height: 2.3em; }
-.st-pile > small { min-height: 1em; }
-.st-pile:disabled { cursor: default; opacity: .77; }
-.st-pile:not(:disabled):is(button) .card { outline: 2px solid var(--accent); }
-.st-depleted { opacity: .35; }
-.st-indicator .card { outline: 2px dashed var(--accent); }
-.st-human { grid-area: human; min-width: 0; display: grid; grid-template-areas: 'info' 'hand' 'actions'; }
-.st-human-head { grid-area: info; display: flex; align-items: center; justify-content: center; gap: 5px 14px; flex-wrap: wrap; font-size: clamp(12px, 2.8vw, 16px); text-align: center; }
-.st-human-head .avatar { width: 22px; height: 22px; }
-.st-actions { grid-area: actions; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
-.st-actions:empty { min-height: 8px; }
-.sum-ten-table .hand { min-height: 0; padding-top: calc(var(--card-w) * .42); }
-.sum-ten-table .card.st-wild { border-color: #b57815; background: #fff0c7; }
-.sum-ten-table .card.st-wild::after { content: '★'; position: absolute; left: 5%; bottom: 4%; font-size: .8em; color: #885900; }
-.st-score-list { list-style: none; padding: 0; margin: 8px 0; }
-.st-score-list li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; }
-.st-reveal { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin: 10px 0; }
-.st-pair { display: flex; gap: 2px; padding: 4px; background: #cfeedd; border-radius: 6px; }
-.st-pair .card { --card-w: clamp(27px, 11vw, 47px); }
+.st-reveal { display: flex; justify-content: center; gap: 10px; margin: 4px 0 12px; }
+.st-pair { --card-w: clamp(34px, 11vw, 54px); display: flex; gap: 3px; padding: 6px; border-radius: 14px; background: #bdebd3; border: 2px solid #52c592; }
+@media (prefers-reduced-motion: no-preference) {
+  .st-pair { animation: pair-in 0.35s backwards cubic-bezier(0.3, 1.5, 0.6, 1); }
+  .st-pair:nth-child(2) { animation-delay: 0.12s; }
+  .st-pair:nth-child(3) { animation-delay: 0.24s; }
+  @keyframes pair-in { from { transform: scale(0.6); opacity: 0; } }
+}
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .sum-ten-table { --card-w: clamp(33px, 11vh, 55px); }
-  .st-human { grid-template-areas: 'info info' 'hand actions'; grid-template-columns: minmax(0, 1fr) auto; }
-  .st-actions { padding-inline: 6px; }
-  .sum-ten-table .hand { padding-top: calc(var(--card-w) * .36); }
+  .table .st-piles { --card-w: clamp(38px, 13vh, 60px); gap: 14px; padding: 5px 12px 2px; }
+  .st-pile { width: calc(var(--card-w) * 1.6); gap: 3px; }
+  .st-label { min-height: 0; padding-top: 5px; }
+  .st-reveal { margin: 0 0 5px; }
+  .st-pair { --card-w: 30px; padding: 3px 5px; }
 }
-

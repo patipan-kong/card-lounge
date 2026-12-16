@@ -4,31 +4,21 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, t
 import { rankOf, type Card } from '../core/cards'
 import { cutSize, isCut, matchResult, playerView, sortCards } from '../games/president/rules'
 import { ROUNDS, type Action, type Format, type GameEvent, type PlayerView, type TransferView } from '../games/president/types'
-import { number, t, type Language } from '../i18n/i18n'
+import { number, t } from '../i18n/i18n'
 import { presidentDriver } from '../match/president'
 import type { Seat } from '../match/result'
 import { touchInput } from '../platform/bridge'
 import type { PresidentMatch, Speed } from '../profile/save'
 import { Avatar, CardBack, CardFace } from './CardView'
-import { HowToPlay, Modal } from './Overlays'
+import { placeMood, presidentMoods } from './moods'
+import { sfx } from './sound'
 import {
-  animateFrom, flyBack, Hand, Opponent, reducedMotion, Results, seatAvatar, seatName, TableMenu, type Bubble, type Opponents,
+  animateFrom, dealCards, flyBack, Friend, Friends, Hand, motionMs, MyInfo, rectOf, Results, RoundSummary, seatAvatar, seatName,
+  TableFrame, TableOverlays, useOpeningDeal, type Bubble, type Opponents, type Overlay, type TableProps,
 } from './TableParts'
 import { Prompt, type Tip } from './Tip'
-import { ANIMATION_MS, useMatch, type EventBatch } from './useMatch'
-
-interface PresidentTableProps {
-  initial: PresidentMatch
-  speed: Speed
-  language: Language
-  externalPause: boolean
-  onSpeed: (speed: Speed) => void
-  onLanguage: (language: Language) => void
-  onChange: (match: PresidentMatch, meaningful: boolean, action: Action | null) => void
-  onLeave: () => void
-  onPlayAgain: (format: Format) => void
-  onFinish: () => void
-}
+import { useMatch, type EventBatch } from './useMatch'
+import './president.css'
 
 /** EC-14: how long "Nothing beats it" stays visible before the automatic pass. */
 export const AUTO_PASS_MS: Record<Speed, number> = { normal: 1100, fast: 600 }
@@ -68,12 +58,11 @@ function seatStatus(view: PlayerView, seat: Seat): string | undefined {
   return undefined
 }
 
-export function PresidentTable(props: PresidentTableProps) {
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [howTo, setHowTo] = useState(false)
+export function PresidentTable(props: TableProps<PresidentMatch, Action, Format>) {
+  const [overlay, setOverlay] = useState<Overlay>(null)
   const [showResults, setShowResults] = useState(false)
   const [selected, setSelected] = useState<Card[]>([])
-  const paused = props.externalPause || menuOpen || howTo
+  const paused = props.externalPause || overlay !== null
   const { match, batch, act, speedUp, hurrying } = useMatch(props.initial, presidentDriver, { speed: props.speed, paused, onChange: props.onChange })
   const state = match.state
   const view = useMemo(() => playerView(state, 0), [state])
@@ -87,6 +76,8 @@ export function PresidentTable(props: PresidentTableProps) {
   const handRef = useRef<HTMLDivElement>(null)
   const lastClick = useRef<DOMRect | null>(null)
   const [bubbles, setBubbles] = useState<Bubble[]>([])
+  useOpeningDeal(view.roundNumber === 1 && view.phase === 'playing' && view.played.length === 0,
+    () => dealCards(rectOf(pileRef.current), handRef.current, anchors.current, props.speed))
   useAnimations(batch, { anchors, pileRef, handRef, lastClick, speed: props.speed, setBubbles })
 
   // A new turn, pile or exchange step starts with nothing selected.
@@ -182,67 +173,60 @@ export function PresidentTable(props: PresidentTableProps) {
   const hand = sortCards(view.hand)
   const showExchange = view.transfers.length > 0 && view.played.length === 0
 
+  const points = (seat: number) => t('table.points', { points: number(view.scores[seat]) })
+  const moods = presidentMoods(batch.events)
+
   return (
-    <div className={`table president ${myTurn ? 'my-turn' : ''}`} onClick={() => { if (aiActing) speedUp() }}>
-      <header className="table-header">
-        <span className="round-label">{t(`format.${match.format}`)} · {t('table.round', { round: view.roundNumber, total: view.totalRounds })}</span>
-        <button type="button" className="menu-button" onClick={event => { event.stopPropagation(); setMenuOpen(true) }}>☰ {t('table.menu')}</button>
-      </header>
+    <>
+      <TableFrame game="president" className="president" myTurn={myTurn} settings={props} onOverlay={setOverlay}
+        detail={`${t(`format.${match.format}`)} · ${t('table.round', { round: view.roundNumber, total: view.totalRounds })}`}
+        onClick={() => { if (aiActing) speedUp() }}>
+        <Friends render={(seat, place) => (
+          <Friend key={seat} seat={seat} place={place} id={opponents[seat - 1]} mood={view.finished.includes(seat as Seat) ? 'happy' : moods[seat]} handSize={view.handSizes[seat]} score={points(seat)}
+            active={aiActing && view.turn === seat} bubble={bubbles[seat]} status={seatStatus(view, seat as Seat)}
+            className={view.finished.includes(seat as Seat) ? 'out' : view.phase === 'playing' && view.passed[seat] ? 'passed' : ''}
+            anchor={element => { anchors.current[seat] = element }} />
+        )} />
 
-      {([2, 1, 3] as Seat[]).map(seat => (
-        <Opponent key={seat} seat={seat} opponents={opponents} handSize={view.handSizes[seat]} score={view.scores[seat]}
-          active={aiActing && view.turn === seat} bubble={bubbles[seat]} status={seatStatus(view, seat)}
-          className={view.finished.includes(seat) ? 'out' : view.phase === 'playing' && view.passed[seat] ? 'passed' : ''}
-          anchor={element => { anchors.current[seat] = element }} />
-      ))}
+        <div className={showExchange ? 'center exchanging' : 'center'}>
+          <div className="pile" ref={pileRef} aria-live="polite">
+            {showExchange ? <ExchangePanel transfers={view.transfers} opponents={opponents} />
+              : target ? <PileView pile={view.pile} opponents={opponents} />
+                : view.phase === 'playing' && <p className="pile-lead">{view.turn === 0 ? t('pr.pile.yourLead') : t('pr.pile.lead', { name: seatName(opponents, view.turn) })}</p>}
+          </div>
+        </div>
 
-      <div className={showExchange ? 'center exchanging' : 'center'}>
-        <div className="pile" ref={pileRef} aria-live="polite">
-          {showExchange ? <ExchangePanel transfers={view.transfers} opponents={opponents} />
-            : target ? <PileView pile={view.pile} opponents={opponents} />
-              : view.phase === 'playing' && <p className="pile-lead">{view.turn === 0 ? t('pr.pile.yourLead') : t('pr.pile.lead', { name: seatName(opponents, view.turn) })}</p>}
+        <div className="me">
+          <div className={`prompt ${myTurn ? 'mine' : ''}`}>
+            <span className="prompt-text"><Prompt game="president" tip={tip}>{prompt}{aiActing && !hurrying ? <small> {touchInput() ? t('prompt.tapToSpeed') : t('prompt.clickToSpeed')}</small> : null}</Prompt></span>
+            {myTurn && !onlyPass && (
+              <span className="prompt-actions">
+                {giving
+                  ? <button type="button" className="primary" disabled={paused || selected.length !== giveCount} onClick={event => { event.stopPropagation(); give() }}>{t('pr.action.give')}</button>
+                  : <button type="button" className={selectedCut ? 'primary cut' : 'primary'} disabled={paused || !legalPlay} onClick={event => { event.stopPropagation(); playSelected() }}>{selectedCut ? `✂ ${t('pr.action.cut')}` : t('pr.action.play')}</button>}
+                {altCut && <button type="button" className="cut" disabled={paused} onClick={event => { event.stopPropagation(); playSelected(altCut) }}>✂ {t('pr.action.cut')}</button>}
+                {canPass && <button type="button" disabled={paused} onClick={event => { event.stopPropagation(); act({ type: 'pass', seat: 0 }) }}>{t('action.pass')}</button>}
+              </span>
+            )}
+          </div>
+          <MyInfo mood={moods[0]} score={points(0)} status={seatStatus(view, 0)} bubble={bubbles[0]} className={view.finished.includes(0) ? 'out' : ''}
+            anchor={element => { anchors.current[0] = element }} />
+          <Hand cards={hand} playable={playable} selected={new Set(selected)} myTurn={myTurn} blocked={paused || onlyPass}
+            onCard={onCard} handRef={handRef} classFor={card => [received.has(card) && view.played.length === 0 ? 'received' : '', myTurn && cutRanks.has(rankOf(card)) ? 'can-cut' : '', myTurn && counterRanks.has(rankOf(card)) ? 'can-counter' : ''].join(' ').trim()} />
         </div>
-      </div>
-
-      <div className="me">
-        <div className={`prompt ${myTurn ? 'mine' : ''}`}>
-          <span className="prompt-text"><Prompt game="president" tip={tip}>{prompt}{aiActing && !hurrying ? <small> {touchInput() ? t('prompt.tapToSpeed') : t('prompt.clickToSpeed')}</small> : null}</Prompt></span>
-          {myTurn && !onlyPass && (
-            <span className="prompt-actions">
-              {giving
-                ? <button type="button" className="primary" disabled={paused || selected.length !== giveCount} onClick={event => { event.stopPropagation(); give() }}>{t('pr.action.give')}</button>
-                : <button type="button" className={selectedCut ? 'primary cut' : 'primary'} disabled={paused || !legalPlay} onClick={event => { event.stopPropagation(); playSelected() }}>{selectedCut ? `✂ ${t('pr.action.cut')}` : t('pr.action.play')}</button>}
-              {altCut && <button type="button" className="cut" disabled={paused} onClick={event => { event.stopPropagation(); playSelected(altCut) }}>✂ {t('pr.action.cut')}</button>}
-              {canPass && <button type="button" disabled={paused} onClick={event => { event.stopPropagation(); act({ type: 'pass', seat: 0 }) }}>{t('action.pass')}</button>}
-            </span>
-          )}
-        </div>
-        <div className={`my-info ${view.finished.includes(0) ? 'out' : ''}`} ref={element => { anchors.current[0] = element }}>
-          <Avatar id="you" />
-          <span className="name">{t('table.you')}</span>
-          <span className="points">{t('table.points', { points: number(view.scores[0]) })}</span>
-          {seatStatus(view, 0) && <span className="status">{seatStatus(view, 0)}</span>}
-          {bubbles[0] && <span key={bubbles[0].key} className="bubble">{bubbles[0].text}</span>}
-        </div>
-        <Hand cards={hand} playable={playable} selected={new Set(selected)} myTurn={myTurn} blocked={paused || onlyPass}
-          onCard={onCard} handRef={handRef} classFor={card => [received.has(card) && view.played.length === 0 ? 'received' : '', myTurn && cutRanks.has(rankOf(card)) ? 'can-cut' : '', myTurn && counterRanks.has(rankOf(card)) ? 'can-counter' : ''].join(' ').trim()} />
-      </div>
+      </TableFrame>
 
       {(view.phase === 'roundOver' || view.phase === 'matchOver') && !showResults && (
-        <RoundSummary match={match} paused={paused}
+        <PresidentSummary match={match} paused={paused}
           onNext={() => view.phase === 'matchOver' ? setShowResults(true) : act({ type: 'nextRound' })} />
       )}
       {showResults && result && (
-        <Results opponents={opponents} scores={state.scores} placements={result.placements} note={t('results.highestWins')}
+        <Results opponents={opponents} scores={state.scores.map((_, seat) => points(seat))} placements={result.placements} note={t('results.highestWins')}
           paused={paused} onPlayAgain={() => props.onPlayAgain(match.format)} onMenu={props.onFinish} />
       )}
 
-      {menuOpen && (
-        <TableMenu speed={props.speed} language={props.language} onSpeed={props.onSpeed} onLanguage={props.onLanguage}
-          onHowTo={() => { setMenuOpen(false); setHowTo(true) }} onLeave={props.onLeave} onClose={() => setMenuOpen(false)} />
-      )}
-      {howTo && <HowToPlay game="president" onClose={() => setHowTo(false)} />}
-    </div>
+      <TableOverlays game="president" overlay={overlay} onOverlay={setOverlay} settings={props} />
+    </>
   )
 }
 
@@ -283,7 +267,7 @@ function ExchangePanel({ transfers, opponents }: { transfers: TransferView[]; op
       <ul>
         {transfers.map(move => (
           <li key={move.step}>
-            <span className="who">{seatName(opponents, move.from)} → {seatName(opponents, move.to)}</span>
+            <span className="move">{seatName(opponents, move.from)} → {seatName(opponents, move.to)}</span>
             <span className="cards">
               {move.cards ? move.cards.map(card => <CardFace key={card} card={card} className="tiny" />)
                 : Array.from({ length: move.count }, (_, index) => <CardBack key={index} className="tiny" />)}
@@ -296,32 +280,29 @@ function ExchangePanel({ transfers, opponents }: { transfers: TransferView[]; op
   )
 }
 
-function RoundSummary({ match, paused, onNext }: { match: PresidentMatch; paused: boolean; onNext: () => void }) {
+function PresidentSummary({ match, paused, onNext }: { match: PresidentMatch; paused: boolean; onNext: () => void }) {
   const state = match.state
   const end = state.round.end!
-  const opponents = match.opponents as Opponents
   const president = end.order[0]
-  const headline = president === 0 ? t('pr.summary.youPresident') : t('pr.summary.president', { name: seatName(opponents, president) })
+  const won = president === 0
   return (
-    <Modal title={t('summary.roundTitle', { round: state.round.number, total: ROUNDS[match.format] })} className="summary">
-      <p className="headline">{headline}</p>
+    <RoundSummary title={t('summary.roundTitle', { round: state.round.number, total: ROUNDS[match.format] })} hero={seatAvatar(match.opponents, president)}
+      headline={won ? t('pr.summary.youPresident') : t('pr.summary.president', { name: seatName(match.opponents, president) })} win={won}
+      celebrate={won && 'win'} sound={won && 'round'} paused={paused} onNext={onNext} next={state.phase === 'matchOver' ? t('summary.results') : t('summary.next')}>
       <table className="scores">
         <thead><tr><th /><th>{t('pr.summary.finish')}</th><th>{t('summary.round')}</th><th>{t('summary.total')}</th></tr></thead>
         <tbody>
           {end.order.map((seat, place) => (
             <tr key={seat} className={seat === 0 ? 'me-row' : ''}>
-              <td className="who-cell"><Avatar id={seatAvatar(opponents, seat)} /> {seatName(opponents, seat)}</td>
-              <td className="finish">{placeName(place + 1)} · {roleName(place + 1)}</td>
+              <td className="who-cell"><Avatar id={seatAvatar(match.opponents, seat)} mood={placeMood(place + 1, [1, 2, 3, 4])} /> {seatName(match.opponents, seat)}</td>
+              <td className="finish"><b>{placeName(place + 1)}</b> · {roleName(place + 1)}</td>
               <td className="num">{number(end.points[seat])}</td>
               <td className="num total">{number(state.scores[seat])}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <div className="modal-actions">
-        <button type="button" className="primary" disabled={paused} onClick={onNext}>{state.phase === 'matchOver' ? t('summary.results') : t('summary.next')}</button>
-      </div>
-    </Modal>
+    </RoundSummary>
   )
 }
 
@@ -336,8 +317,7 @@ function useAnimations(batch: EventBatch<GameEvent>, refs: {
 }) {
   useLayoutEffect(() => {
     if (batch.events.length === 0) return
-    const duration = reducedMotion() ? 0 : ANIMATION_MS[refs.speed]
-    const rect = (element: Element | null | undefined) => element?.getBoundingClientRect() ?? null
+    const duration = motionMs(refs.speed)
     // A new deal starts with no leftover bubbles from the last round.
     if (batch.events.some(event => event.type === 'deal')) refs.setBubbles([])
     const bubble = (seat: Seat, text: string) => refs.setBubbles(previous => {
@@ -347,8 +327,9 @@ function useAnimations(batch: EventBatch<GameEvent>, refs: {
     })
     batch.events.forEach((event, index) => {
       if (event.type === 'play') {
+        sfx(event.cut ? 'pair' : 'play')
         if (event.cut) bubble(event.seat, t('bubble.pr.cut'))
-        const from = event.seat === 0 ? refs.lastClick.current ?? rect(refs.handRef.current) : rect(refs.anchors.current[event.seat])
+        const from = event.seat === 0 ? refs.lastClick.current ?? rectOf(refs.handRef.current) : rectOf(refs.anchors.current[event.seat])
         const cards = refs.pileRef.current?.querySelectorAll<HTMLElement>('.pile-play.top .card')
         if (from && duration) cards?.forEach(card => animateFrom(card, from, duration))
       } else if (event.type === 'pass') {
@@ -361,7 +342,8 @@ function useAnimations(batch: EventBatch<GameEvent>, refs: {
         if (!cut || cut.type !== 'play' || cut.seat !== event.leader) bubble(event.leader, t('bubble.pr.leads'))
       } else if (event.type === 'exchange') {
         const { from, to, cards } = event.transfer
-        const fromRect = from === 0 ? rect(refs.handRef.current) : rect(refs.anchors.current[from])
+        sfx('draw')
+        const fromRect = from === 0 ? rectOf(refs.handRef.current) : rectOf(refs.anchors.current[from])
         const delay = index * 120
         if (to === 0 && fromRect && duration) {
           cards.forEach(card => {
@@ -369,15 +351,12 @@ function useAnimations(batch: EventBatch<GameEvent>, refs: {
             if (element) animateFrom(element, fromRect, duration * 1.6, delay)
           })
         } else {
-          const toRect = rect(refs.anchors.current[to])
+          const toRect = rectOf(refs.anchors.current[to])
           if (fromRect && toRect && duration) cards.forEach((_, i) => flyBack(fromRect, toRect, duration * 1.6, delay + i * 80))
         }
         bubble(from, t('bubble.pr.gave', { cards: countText(cards.length) }))
-      } else if (event.type === 'deal' && duration) {
-        const center = rect(refs.pileRef.current)
-        refs.handRef.current?.querySelectorAll<HTMLElement>('.card').forEach((card, i) => {
-          if (center) animateFrom(card, center, duration, i * 40)
-        })
+      } else if (event.type === 'deal') {
+        dealCards(rectOf(refs.pileRef.current), refs.handRef.current, refs.anchors.current, refs.speed)
       }
     })
     refs.lastClick.current = null

@@ -1,3 +1,7 @@
+// Shared styles first, so that each game's own rules, imported with its table, come after them.
+import './styles.css'
+import './lobby.css'
+import './table.css'
 import { createRoot } from 'react-dom/client'
 import { initialLanguage } from '../i18n/i18n'
 import { initBridge, reportLoadingProgress, touchInput } from '../platform/bridge'
@@ -5,9 +9,7 @@ import { checkBrowserStorage, initStorage } from '../platform/storage'
 import { getSave, loadSave } from '../profile/save'
 import { App } from './App'
 import { preloadLobby, preloadPortraits } from './art'
-import './styles.css'
-import './lobby.css'
-import './crazy-eights.css'
+import { initSound } from './sound'
 
 // Startup order (Playgama SDK required steps 2–4): the Bridge initialises first, the saved progress loads through it,
 // and only then does the game render. Without the Bridge the game starts at once in standalone mode.
@@ -22,6 +24,7 @@ async function boot() {
   reportLoadingProgress(100)
   createRoot(document.getElementById('root')!).render(<App initialLanguage={language} notice={notice} />)
   preloadPortraits()
+  initSound()
 }
 
 void boot()
