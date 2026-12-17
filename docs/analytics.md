@@ -85,7 +85,7 @@ Count unique **sessions** unless stated.
 | Cross-game engagement | `match_started` with `session_games` ≥ 2 ÷ `match_started` |
 | Onboarding completion, skip | `onboarding_completed`, `onboarding_skipped` ÷ `onboarding_started`, per game, by users |
 | Session duration | Bridge session measurements |
-| Interstitial show rate | Bridge `advertisement_interstitial_opened` ÷ `ad_opportunity` with `requested`, per `placement` (events) |
+| Interstitial show rate | Bridge `advertisement_interstitial_opened` ÷ `ad_opportunity` with `requested` (events). In total only: the Bridge event carries no placement |
 | Double Coins interest | `reward_offer_clicked` ÷ `reward_offer_shown` |
 | Double Coins completion | Bridge `advertisement_rewarded_rewarded` ÷ `advertisement_rewarded_opened` (events) |
 | Reward delivery | `reward_granted` ÷ Bridge `advertisement_rewarded_rewarded` (events); should be close to 100% |
