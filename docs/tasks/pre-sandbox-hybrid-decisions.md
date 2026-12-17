@@ -8,8 +8,8 @@ Background: [expansion specification](pre-sandbox-expansion-spec.md) and [econom
 | Living Lobby, Old Maid Discard All Pairs | 0.8.0-A | **Completed** (A-70, [report](v0-8-0-a-living-lobby.md)) |
 | Collection architecture, save compatibility | 0.8.0-B | **Completed** (A-72, [report](v0-8-0-b-collection-architecture.md)) |
 | Places and Character assets | 0.8.0-C | **Completed** (A-77, [report](v0-8-0-c-places-characters.md)) |
-| Daily Login, missions, Next Goal | 0.8.1 | Accepted by the owner (A-79), awaiting the independent final review ([report](v0-8-1-engagement.md)) |
-| Five Card Tables, four card backs (A-76) | 0.8.1.1 | Approved, after 0.8.1 ([task](v0-8-1-1-tables-card-backs.md)) |
+| Daily Login, missions, Next Goal | 0.8.1 | Completed, frozen (A-80) ([report](v0-8-1-engagement.md)) |
+| Five Card Tables, four card backs (A-76) | 0.8.1.1 | Approved, not started ([task](v0-8-1-1-tables-card-backs.md)) |
 | 12 languages, language selector | 0.8.2 | Approved, not implemented |
 | Music, sound effects, compliance, Sandbox RC | 0.9.0 | Approved, not implemented |
 
@@ -31,7 +31,7 @@ Magic Library will be named **Enchanted Café** from 0.8.0-C, with the same id a
 
 Existing Characters, card backs, prices and levels stay. Everything sold for Coins costs 8,420 in total. Cosmetic only.
 
-## Engagement (implemented in 0.8.1, accepted by the owner)
+## Engagement (completed in 0.8.1, frozen)
 
 - Daily Login: 50 Coins, automatic.
 - First completed match: 25 Coins per game.

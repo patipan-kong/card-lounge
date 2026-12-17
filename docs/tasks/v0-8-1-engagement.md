@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented on `feat/v0.8.1-engagement` from finalized V0.8.0-B commit `173ad25801202d3c89e532b9b60dcd025e365456`. The review corrections (`f624a58`) are integrated with the finalized V0.8.0-C (`0d71d4a`). **Final owner acceptance is granted for `d153b40b465610ca8164fc408f8f2f33ed15970f` (17 December 2026, A-79): 12 of 12. The Engagement UI and behaviour are frozen. Awaiting Astra's independent final review; a Go is required before the merge into `main`.** Not merged into `main`, tagged, packaged, deployed or uploaded.
+**Completed on 17 December 2026 (A-80) and merged into `main`. The Engagement Freeze is in force.** Implemented on `feat/v0.8.1-engagement` from finalized V0.8.0-B commit `173ad25801202d3c89e532b9b60dcd025e365456`. The review corrections (`f624a58`) are integrated with the finalized V0.8.0-C (`0d71d4a`). **Final owner acceptance is granted for `d153b40b465610ca8164fc408f8f2f33ed15970f` (17 December 2026, A-79): 12 of 12. Astra's independent final review of the same commit: Go, no conditions.** Only documentation changed after that commit. Not tagged, packaged, deployed or uploaded.
 
 - Daily Login adds 50 Coins for a new eligible UTC day from Bridge time. Failed or delayed time can retry without delaying Play Now.
 - Fifteen lifetime missions pay up to 2,000 Coins. Existing Records and restored unpaid completions are included once at startup. Newly earned match missions update the wallet, Records and payment markers in one save.
@@ -43,6 +43,8 @@ Checked in headless Chrome at 320×568, 360×640, 640×360, 780×360, 844×390, 
 | Owner Human Playtest, V0.8.1 | Pass, 7 of 7 |
 | Owner Human Playtest, Missions & Records UX Polish | Pass, 5 of 5 |
 | Total owner acceptance | 12 of 12 |
+| Astra's independent final review of `d153b40b465610ca8164fc408f8f2f33ed15970f` | Go, no conditions: no P0, P1, P2 or P3 finding, no required fixes, all earlier actionable findings closed |
+| Astra's own checks | Focused tests 12 of 12, responsive verification passed, the UI freeze of A-78 respected |
 | Automated tests, with the redesign | 650 of 650 (40 files) |
 | Type check and production build | Pass; the bundle contains no playtest controls |
 | Responsive, production build in headless Chrome: 320×568, 360×640, 412×915, 640×360, 780×360, 1366×768, English and Thai, every tab | No clipped text, no content outside the dialog, every tab and close button in view and at least 43 px high, no console errors |
@@ -51,6 +53,25 @@ Checked in headless Chrome at 320×568, 360×640, 640×360, 780×360, 844×390, 
 The accepted code was committed unchanged, so these checks were not repeated for the commit.
 
 The current Next Goal presentation is accepted. Any further visual enhancement of it is deferred and does not block the release.
+
+## Engagement Freeze
+
+The approved UI and behaviour are frozen: Daily Login, missions and their rewards, Next Goal, and the Missions and Records screens. A change needs a defect or a new owner decision.
+
+## Accepted limitations
+
+- A landscape window lower than 360 px scrolls in the Lobby. Portrait phones scroll to the last game tiles.
+- Moving the device clock forward after a suspension can bring the daily gift early. A damaged payment ledger withholds uncertain historical payments.
+
+## Still to verify in the Sandbox
+
+None of these can be settled locally, and none is claimed as verified:
+
+- Bridge UTC time on the real host, for the daily gift.
+- Durability of saved progress on the host, with a stale second tab included.
+- Live analytics, with the engagement events.
+- Hosted QA on physical devices, in English and Thai.
+- O-18, AI-made artwork against requirement 4.3.1: open, to be settled before a release.
 
 ## Owner playtest
 
