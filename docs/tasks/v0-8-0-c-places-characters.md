@@ -4,7 +4,8 @@ Authorized by the owner on 17 December 2026 (A-75). Branch `feat/v0.8.0-c-places
 
 ## Status
 
-**Implemented; awaiting the owner's playtest and an independent review.** Not merged, tagged, packaged, deployed or uploaded.
+**Approved by the owner, visually and functionally, on 17 December 2026; awaiting Astra's independent review** of candidate
+`b0aa9e3fcdb40b4385c699b2720b97452b26d61c`. With a Go and no blocking finding it is finalized as V0.8.0-A and B were. Not merged, tagged, packaged, deployed or uploaded.
 
 | Check | Result |
 | --- | --- |
@@ -12,6 +13,8 @@ Authorized by the owner on 17 December 2026 (A-75). Branch `feat/v0.8.0-c-places
 | Type check, production build, playtest build | Pass |
 | Production build in headless Chrome, 1366×768, 412×915, 360×640, English and Thai | Pass: bought and used Places and Chloe, right prices, kept after a reload, six version 1 matches kept, no console errors |
 | Every new Place at the lobby and one table, new Characters seated | Pass, 1366×768 and 412×915, in the artwork preview with the same files |
+| Owner playtest | **Pass**, 7 of 7, Samsung Galaxy S24 portrait and landscape included |
+| Independent technical review (Astra) | Pending |
 
 ## What changed
 
@@ -33,7 +36,7 @@ Prices, levels, rewards, game rules, AI, ads, save version and dependencies are 
 - **V0.8.1** is being built on `173ad25` in its own branch and also changes `Progress.tsx` and the text catalogs. This phase touches one line in
   each catalog and not `Progress.tsx`.
 
-## Owner playtest
+## Owner playtest (passed)
 
 1. Open the Collection. Do all Characters and Places have their own picture, and no "Coming soon" or "Test art"?
 2. Buy and use a Place and a Character. Is the room right in the lobby and at a table, upright and sideways?
