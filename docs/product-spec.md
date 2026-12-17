@@ -112,7 +112,7 @@ normal build (V0.8.0-B). No table themes.
   the repository). Phase 1 uses simple CSS placeholder cards.
 
 **AI characters**
-- A shared pool of **twelve named characters**, each with a collectible avatar; only those with final art take a seat (six until V0.8.0-C).
+- A shared pool of **twelve named characters**, each with a collectible avatar; all twelve take seats since V0.8.0-C.
 - Each match seats distinct characters, chosen with the seeded RNG; no duplicate avatars in a match, the player's own included.
 - The same opponents stay for the whole match and after save/resume.
 - AI characters may use avatars the human has not unlocked.

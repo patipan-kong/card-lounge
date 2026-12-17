@@ -24,7 +24,9 @@ const rich = (coins: number, level = 1): SaveData => {
 }
 const reloaded = (save: SaveData) => parseSave(JSON.stringify(save)).save
 const release = () => vi.stubEnv('DEV', false)
-afterEach(() => { vi.unstubAllEnvs() })
+/** The gate is empty since V0.8.0-C; a test may list ids as if their art were missing. */
+const pending = ART_PENDING as Set<string>
+afterEach(() => { vi.unstubAllEnvs(); pending.clear() })
 
 describe('the catalog (A-69)', () => {
   it('has 6 card backs, 13 characters and 7 places, all different, for 8,420 Coins', () => {
@@ -71,10 +73,34 @@ describe('characters and places', () => {
   })
 })
 
+describe('V0.8.0-C: the art of all items', () => {
+  it('is complete: a normal build offers, announces and shows every item', () => {
+    release()
+    expect(ART_PENDING.size).toBe(0)
+    let save = rich(8420, 30)
+    for (const id of ALL) save = owns(save.profile, id) ? save : buyItem(save, id)
+    expect([save.profile.coins, ALL.filter(id => !owns(save.profile, id))]).toEqual([0, []])
+    for (const id of PLACES) expect(equippedPlace(equipItem(save, id).profile)).toBe(id)
+    for (const id of AVATARS) expect(equippedAvatar(equipItem(save, id).profile)).toBe(id)
+    expect(unlockedBetween(1, 30)).toEqual(['cat-paw', 'starlight', 'c11', 'c12', 'magic-library', 'aurora-lounge'])
+  })
+  it('gives every place but the default its own two pictures and thumbnail', () => {
+    const rooms = PLACES.filter(id => id !== 'cozy-cafe')
+    for (const id of rooms) expect(Object.keys(placeStyle(id))).toEqual(['--place-landscape', '--place-portrait'])
+    expect(new Set(rooms.flatMap(id => (['landscape', 'portrait', 'thumb'] as const).map(view => placeArt(id, view)))).size).toBe(18)
+  })
+  it('D-13: an unlock kept in the save names only items that can be used', () => {
+    release()
+    const save = rich(0, 99)
+    for (const id of unlockedBetween(1, 99)) expect(Object.values(equipItem(save, id).profile.equipped)).toContain(id)
+  })
+})
+
 describe('items whose art is still to come', () => {
   const everything: SaveData = { ...rich(9999, 40), profile: { ...rich(9999, 40).profile, owned: ['c7', 'beach-club'],
     equipped: { cardBack: 'royal-lounge', table: 'green', avatar: 'c7', place: 'beach-club' } } }
   it('a normal build neither sells, equips, announces nor shows them, and keeps what the save says', () => {
+    for (const id of [...CHARACTER_IDS.slice(6), ...PLACES.slice(1)]) pending.add(id)
     expect(equippedPlace(everything.profile)).toBe('beach-club')
     release()
     for (const id of ['c8', 'sakura-cafe'] as const) expect(buyItem(everything, id)).toBe(everything)

@@ -6,7 +6,7 @@ import { newOldMaidMatch } from '../match/old-maid'
 import { newPresidentMatch } from '../match/president'
 import { newSumTenMatch } from '../match/sum-ten'
 import { newSavedMatch } from '../match/session'
-import { levelStart } from './economy'
+import { levelStart, PRICES } from './economy'
 import { missionProgress, missions, settleDaily, settleMissions } from './engagement'
 import { recordStep, settleOnLoad, startMatch } from './journey'
 import { nextGoal } from './next-goal'
@@ -142,6 +142,10 @@ describe('Next Goal', () => {
     expect(nextGoal(save)).toMatchObject({ kind: 'level', id: 'cat-paw', level: 2 })
     save.profile.xp = levelStart(9)
     save.profile.coins = 350
+    expect(nextGoal(save)).toMatchObject({ kind: 'coins', id: 'c7', remaining: 50 })
+    save.profile.coins = 300
+    expect(nextGoal(save)).toMatchObject({ kind: 'level', id: 'c11', level: 10 })
+    save.profile.xp = levelStart(10)
     expect(nextGoal(save)).toMatchObject({ kind: 'mission', mission: { id: 'play:president' } })
     for (let n = 0; n < 7; n++) save = recordCompleted(save, 'crazy-eights', 'standard', 3, 0)
     expect(nextGoal(save)).toMatchObject({ kind: 'mission', mission: { id: 'matches:10' } })
@@ -155,7 +159,7 @@ describe('Next Goal', () => {
     expect(nextGoal(save, 59)).toMatchObject({ kind: 'coins', id: 'cafe-latte' })
     expect(nextGoal(save)).toMatchObject({ kind: 'mission', mission: { id: 'matches:10' } })
     for (let n = 0; n < 44; n++) save = recordCompleted(save, 'hearts', 'quick', 1, 0)
-    save.profile.owned = ['cafe-latte', 'cherry-blossom', 'ocean-wave', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6']
+    save.profile.owned = Object.keys(PRICES)
     expect(nextGoal(settleMissions(save).save)).toBeUndefined()
   })
 })
