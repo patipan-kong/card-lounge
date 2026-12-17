@@ -246,8 +246,10 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
           <img className="lobby-friends" src={FRIENDS} alt="" draggable={false} />
           <img className="lobby-oliver" src={portrait('c1', 'happy')} alt="" draggable={false} />
           <button type="button" className="primary hero" data-mode={home.mode} onClick={playHome}>
-            <span className="hero-label"><Icon name="play" />{t(`home.${home.mode}`)}</span>
-            <small>{home.mode === 'continue' ? `${t(GAME_NAME[home.config.game])} · ${resumeDetail(home.config.game, home.match)}` : configDetail(home.config, settings.speed)}</small>
+            <span className="hero-face">
+              <span className="hero-label"><Icon name="play" />{t(`home.${home.mode}`)}</span>
+              <small>{home.mode === 'continue' ? `${t(GAME_NAME[home.config.game])} · ${resumeDetail(home.config.game, home.match)}` : configDetail(home.config, settings.speed)}</small>
+            </span>
           </button>
         </div>
         <h2 className="choose">{t('home.choose')}</h2>

@@ -18,6 +18,7 @@ export const en = {
   'om.invalid': 'Those cards have different ranks.',
   'om.discard': 'Discard pair',
   'om.discardAll': 'Discard All Pairs ({count})',
+  'om.discardAllShort': 'Discard All ({count})',
   'om.swap': 'Rearrange',
   'om.doneSwap': 'Finish rearranging',
   'om.swapPrompt': 'Tap two cards to swap them.',

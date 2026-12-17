@@ -176,7 +176,10 @@ export function OldMaidTable(props: TableProps<OldMaidMatch, Action, Config>) {
             {sortable && (
               <span className="prompt-actions om-actions">
                 {pairs.length > 0 && !swapping && (
-                  <button className={selected.length ? 'om-all' : 'om-all primary'} type="button" disabled={paused} onClick={discardAll}>{t('om.discardAll', { count: number(pairs.length) })}</button>
+                  <button className={selected.length ? 'om-all' : 'om-all primary'} type="button" disabled={paused} onClick={discardAll}>
+                    <span className="om-long">{t('om.discardAll', { count: number(pairs.length) })}</span>
+                    <span className="om-short">{t('om.discardAllShort', { count: number(pairs.length) })}</span>
+                  </button>
                 )}
                 {needPair && !swapping && <button className={selected.length ? 'primary' : ''} type="button" disabled={paused || selected.length !== 2} onClick={discard}>{t('om.discard')}</button>}
                 <button type="button" disabled={paused} aria-pressed={swapping} onClick={() => {

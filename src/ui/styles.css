@@ -53,6 +53,8 @@ h1, h2, p { margin: 0; }
 }
 .app button:not(.card, .stock, :disabled) { transition: transform 0.09s ease, filter 0.15s ease; }
 .app button:not(.card, .stock, :disabled):active { transform: translateY(2px) scale(0.985); }
+/* The press moves the button a little. Its hit area does not give way with it, or a press at the edge would be lost. */
+.app button.primary:not(.card, .hero, :disabled):active::before, .app .screen-actions button.hero:active::before { content: ''; position: absolute; inset: -8px; }
 @media (hover: hover) { .app button:not(.card, .stock, :disabled):hover { filter: brightness(1.05); } }
 .app button.primary:not(.card) { background: var(--gold-face); color: #4a2500; border: 2px solid var(--gold-edge); box-shadow: 0 3px 0 var(--gold-edge), inset 0 2px 0 rgba(255, 255, 255, 0.65); font-weight: 650; }
 .app button.primary:disabled:not(.card) { filter: saturate(0.4) brightness(0.9); }

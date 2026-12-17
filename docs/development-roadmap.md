@@ -31,7 +31,7 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | 0.5.1-C | The other five tables, setup polish, animation, sound effects, results | Complete (16 December 2026, A-63): review GO, playtest 11/11, merged, tag `v0.5.1` ([report](tasks/v0-5-1-casual-anime-redesign.md)) |
 | 0.6.0 | Basic Progression & Economy (A-64) | Complete (16 December 2026, A-65): review GO, playtest 8/8, merged, tag `v0.6.0` ([report](tasks/v0-6-0-progression-economy.md)) |
 | 0.7.0 | Minimum Monetization (A-66) | Complete (17 December 2026, A-67): review GO, owner playtest GO, merged, tag `v0.7.0` ([report](tasks/v0-7-0-minimum-monetization.md)) |
-| 0.8.0-A | Living Lobby and Old Maid Discard All Pairs (A-69) | Implemented on a branch; awaiting owner playtest and independent review ([report](tasks/v0-8-0-a-living-lobby.md)) |
+| 0.8.0-A | Living Lobby and Old Maid Discard All Pairs (A-69) | Owner playtest passed; review findings corrected on the branch; awaiting re-review ([report](tasks/v0-8-0-a-living-lobby.md)) |
 | 0.8.0-B | Collection architecture and save compatibility (O-17) | Approved, not started |
 | 0.8.0-C | Places and Character assets | Approved, not started |
 | 0.8.1 | Engagement & Missions: Daily Login, missions, Next Goal | Approved, not started |

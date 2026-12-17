@@ -44,17 +44,34 @@
   .lobby-group.right { transform-origin: 83% 95%; background: url('../assets/branding/group-right.webp') right bottom 5% / min(34%, 47vh) auto no-repeat; }
 }
 
-/* Answers to a press, also by touch. */
-.tile-icon { pointer-events: none; }
-.game-tile:has(.tile-open:active) { transform: translateY(3px) scale(0.975); box-shadow: 0 1px 0 var(--gd), 0 3px 8px rgba(90, 40, 30, 0.3); transition-duration: 0.06s; }
-.game-tile:has(.tile-open:active) .tile-icon { transform: scale(1.1) rotate(-5deg); transition-duration: 0.09s; }
-/* The whole tile answers; its button must not shrink inside it as well. */
-.app .game-tile button.tile-open:not(:disabled):active { transform: none; }
-.app button.hero { overflow: hidden; }
-.app .title-screen button.hero:active { animation: none; transform: translateY(5px) scale(0.975); }
+/* The lobby's main action: the button keeps its place and takes the press; only its face moves (review P2-01). The
+   hit area reaches a little further than the face at its largest, so every visible point of it works. */
+.app .title-screen button.hero { position: relative; align-items: stretch; padding: 0; border: none; background: none; box-shadow: none; }
+.app .title-screen button.hero:active { transform: none; }
+.app .title-screen button.hero::before { content: ''; position: absolute; inset: -4px -8px -8px; border-radius: inherit; }
+.hero-face { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; pointer-events: none; padding: 0.35em 1.2em 0.45em; border-radius: 999px; border: 2px solid var(--gold-edge); background: var(--gold-face); box-shadow: 0 0 0 3px #fff6dc, 0 7px 0 2px var(--gold-edge), 0 12px 22px rgba(100, 40, 0, 0.45), inset 0 3px 0 rgba(255, 255, 255, 0.7); }
+@media (orientation: landscape) and (max-height: 500px) { .hero-face { padding: 2px 12px; } }
+
+/* A press, also by touch, makes the tile answer as a whole; its button must not shrink inside it as well. While it is
+   held the button reaches past the moved tile, so letting go at the edge still counts. */
+.app .game-tile button.tile-open { position: relative; }
+.app .game-tile button.tile-open:active { transform: none; }
+.app .game-tile button.tile-open:active::before { content: ''; position: absolute; inset: -14px -12px; }
+.game-tile:has(.tile-open:active) { box-shadow: 0 1px 0 var(--gd), 0 3px 8px rgba(90, 40, 30, 0.3); }
 @media (hover: hover) { .game-tile:hover { box-shadow: 0 6px 0 var(--gd), 0 14px 22px rgba(90, 40, 30, 0.34); } }
 
+/* Less motion: a press shows as a darker, sunken surface, at once and in place. */
+@media (prefers-reduced-motion: reduce) {
+  .app .game-tile, .app .game-tile .tile-icon, .app .title-screen button.hero { transition: none; transform: none; }
+  .title-screen .hero:active .hero-face { filter: brightness(0.93); box-shadow: 0 0 0 3px #fff6dc, 0 7px 0 2px var(--gold-edge), inset 0 5px 8px rgba(120, 50, 0, 0.45); }
+  .game-tile:has(.tile-open:active) { filter: brightness(0.94); box-shadow: 0 4px 0 var(--gd), inset 0 4px 10px rgba(70, 25, 20, 0.4); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .hero-face { transition: transform 0.09s ease; }
+  .title-screen .hero:active .hero-face { animation: none; transform: translateY(5px) scale(0.975); }
+  .game-tile:has(.tile-open:active) { transform: translateY(3px) scale(0.975); transition-duration: 0.06s; }
+  .game-tile:has(.tile-open:active) .tile-icon { transform: scale(1.1) rotate(-5deg); transition-duration: 0.09s; }
   .lounge .sunlight { animation: sunlight 9s ease-in-out infinite alternate; }
   .lounge .dust { animation: dust 11s linear infinite; }
   .lounge .dust + .dust { animation-duration: 14s; animation-delay: -7s; }
@@ -66,8 +83,8 @@
   .lobby-group.right { animation: breathe 2.7s -1.4s ease-in-out infinite alternate; }
   .lobby-friends { transform-origin: 50% 100%; animation: breathe 2.5s ease-in-out infinite alternate; }
   .lobby-oliver { transform-origin: 50% 100%; animation: breathe-oliver 2.1s -0.7s ease-in-out infinite alternate; }
-  .title-screen .hero { animation: invite 2.4s ease-in-out infinite; }
-  .app button.hero::after { content: ''; position: absolute; inset: -10% auto -10% 0; width: 34%; pointer-events: none; transform: translateX(-160%) skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent); animation: shine 4.8s 0.9s ease-in-out infinite; }
+  .hero-face { animation: invite 2.4s ease-in-out infinite; }
+  .hero-face::after { content: ''; position: absolute; inset: -10% auto -10% 0; width: 34%; pointer-events: none; transform: translateX(-160%) skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent); animation: shine 4.8s 0.9s ease-in-out infinite; }
   /* Opening a game's setup: short, and its buttons work from the first frame. */
   .format-screen .setup-panel { animation: step-in 0.22s ease-out; }
   .format-screen .setup-icon { animation: icon-in 0.34s cubic-bezier(0.3, 1.6, 0.5, 1); }
@@ -82,8 +99,8 @@
   @keyframes step-in { from { opacity: 0.2; transform: translateY(14px); } }
   @keyframes icon-in { from { transform: scale(0.6) rotate(-10deg); } }
 }
-.app:not([data-live]) :is(.lounge > *, .lobby-group, .lobby-friends, .lobby-oliver, .title-screen .hero, .hero::after) { animation-play-state: paused; }
-.app:not([data-live]) button.hero::after { animation-play-state: paused; }
+.app:not([data-live]) :is(.lounge > *, .lobby-group, .lobby-friends, .lobby-oliver, .hero-face) { animation-play-state: paused; }
+.app:not([data-live]) .hero-face::after { animation-play-state: paused; }
 /* Upright there is room on each side of the logo only: two cards. */
 @media (orientation: portrait) {
   .lobby-card { --card-w: clamp(32px, 10vw, 76px); }

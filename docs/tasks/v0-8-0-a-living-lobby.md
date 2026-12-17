@@ -4,17 +4,46 @@ Authorized by the owner on 17 December 2026 (A-69). Branch `feat/v0.8.0-a-living
 
 ## Status
 
-**Implemented. Awaiting the owner's playtest and an independent review.** Not merged, tagged, packaged or uploaded.
+**Owner playtest passed. The four findings of the independent review are corrected; awaiting Astra's focused re-review.**
+Not merged, tagged, packaged or uploaded.
 
 | Check | Result |
 | --- | --- |
 | Automated tests | 625 of 625 (614 before, 11 new) |
 | Type check, production build | Pass |
 | Browser (headless Chrome, mocked SDK) | Pass, see Verification |
-| Owner playtest, physical phone | **Not done** |
+| Owner playtest | **Pass**, all eight checklist items, including the Galaxy S24 |
+| Independent review of `357b3ba` (Astra 6.3) | **Conditional Go**; see Review corrections |
 
 `src/games`, `src/core`, `src/profile` and `src/platform` are unchanged. No new dependency or asset; save version still 1. The version
 number still says 0.7.0, because V0.8.0 is not finalized.
+
+## Review corrections
+
+| Finding | Correction |
+| --- | --- |
+| P2-01 A press at the edge of a primary button was lost, because the button moved away from the pointer | The lobby's main button (Play Now, Continue, Play Again) stands still and only its face moves. The game tiles, setup Start and the results' Play Again keep their hit area while they are held |
+| P2-02 At 320×568 the tips and buttons covered the friends' cards in Old Maid | Up to 350 px wide: a short label, **Discard All (N)** / **ทิ้งทั้งหมด (N)**, one row of buttons, and slightly smaller tip text, portraits and own-player plate. Every function stays visible |
+| P3-01 Presses moved with reduced motion | The new press effects are static there: darker, with an inner shadow, at once and in place |
+| P3-02 The light sweep was also present, paused, on the setup screen | It belongs to the lobby's main button only |
+
+Gameplay, AI, economy, advertising, the save format, analytics and all approved motion are unchanged. The changes are in styles, two
+small markup edits and one new text per language.
+
+| Verified | Before (`357b3ba`) | After |
+| --- | --- | --- |
+| Presses at the edges of seven button states, on 1366×768 and 412×915, normal and reduced motion | Every button lost some, up to 11 of 36 | None lost |
+| Old Maid opening with tips, 320×568, English and Thai; 3, 4 and 6 players | Two button rows in English; friends' cards covered by up to 26 px | One row, nothing covered |
+| The same at 360×640, 412×915, 640×360 and 1366×768 | 5 px covered at 360×640 with 4 players | Nothing covered |
+
+Also checked at 320×568: button height 44 px, and discarding by hand and Discard All with the keyboard. In the lobby the layout is as in V0.7.0.
+
+Known and unchanged: in a nearly square 700×700 window with 4 players, the tip covers 21 px of two friends' cards. V0.7.0 does the same.
+The general 2 px press movement of ordinary buttons is older than this version and stays, also with reduced motion.
+
+| Before | After |
+| --- | --- |
+| ![Before](../art/v0.8.0-a/old-maid-320-before.png) | ![After](../art/v0.8.0-a/old-maid-320-after.png) |
 
 ## Living Lobby
 
@@ -49,7 +78,8 @@ All motion is in `src/ui/lobby-motion.css`; the decoration is `LobbyAmbience` in
 - **Equivalence:** for 3 to 6 players, at every moment of whole matches where the human may discard, one press gives exactly the state
   that discarding by hand gives: turn, phase, target, random streams, scores and pay. Also tested: three and four of a rank, Queens, hand and
   bulk mixed, becoming safe, the end of a round, a second press, and saving.
-- **Lobby:** the same button lies under every point as in V0.7.0 (about 29,000 points on four screens). Play Now works on the first press, also by
+- **Lobby:** the same button lies under every point as in V0.7.0 (about 29,000 points on four screens); since the review corrections, Play Now
+  also answers in a few pixels of empty space around it. Play Now works on the first press, also by
   touch. Continue, all six setups, dialogs, pause, hidden page and reduced motion pass.
 - **Old Maid in the browser:** eight screen, language and player combinations from 320×568 to 1366×768; pressing twice in the same
   instant discards once; a reload right after it resumes without the pairs. Two whole matches with 3 and 6 players.
@@ -58,12 +88,10 @@ All motion is in `src/ui/lobby-motion.css`; the decoration is `LobbyAmbience` in
 
 ## Known limits
 
-- Smoothness on the Galaxy S24 and the look of the motion need the owner.
-- At 320 px wide, the three Old Maid buttons take two rows.
 - Advertising at rest is covered by the same switch as pause; it was not replayed with a real ad.
 - Headless Chrome only; Safari and Firefox were not run.
 
-## Owner playtest
+## Owner playtest (passed)
 
 1. Open the lobby and wait five seconds. Does it feel alive, and not restless?
 2. Does Play Now invite a press? Is the light sweep pleasant or too much?

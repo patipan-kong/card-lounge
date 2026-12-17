@@ -22,10 +22,23 @@
 .old-maid-table .hand .card.playable { transform: none; }
 .old-maid-table .hand .card.selected, .old-maid-table .hand .card.selected:hover { transform: translateY(-15%); }
 .app .om-actions button { white-space: nowrap; }
-/* Three buttons in one row on a phone; only a very narrow one needs a second row. */
+.om-short { display: none; }
+/* Three buttons in one row on a phone. The smallest also get a shorter label and a smaller tip, which keeps the
+   friends' hands and the pile in view (review P2-02). */
 @media (orientation: portrait) and (max-width: 480px) {
-  .om-actions { flex-wrap: wrap; justify-content: center; gap: 5px; }
-  .app .om-actions button { font-size: clamp(13px, 3.4vw, 16px); padding-inline: 0.45em; }
+  .om-actions { gap: 5px; }
+  .app .om-actions button { font-size: clamp(13px, 3.4vw, 16px); padding-inline: 0.45em; min-width: 48px; }
+}
+@media (orientation: portrait) and (max-width: 360px) {
+  .old-maid-table .tip { font-size: 12px; line-height: 1.2; flex-wrap: nowrap; }
+  .old-maid-table .tip-text { flex: 1 1 auto; }
+}
+@media (orientation: portrait) and (max-width: 350px) {
+  .om-long { display: none; }
+  .om-short { display: inline; }
+  .old-maid-table { --bust: 64px; }
+  .old-maid-table .my-info .avatar { width: 28px; height: 28px; }
+  .old-maid-table .om-hand.two { --cap: 14vw; }
 }
 @media (orientation: portrait) {
   .om-draw { --card-w: clamp(31px, min(8.6vw, 6.5vh), 78px); }

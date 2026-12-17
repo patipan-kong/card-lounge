@@ -20,6 +20,7 @@ export const th: Record<MessageId, string> = {
   'om.invalid': 'ไพ่สองใบนี้มีแต้มต่างกัน',
   'om.discard': 'ทิ้งคู่',
   'om.discardAll': 'ทิ้งไพ่คู่ทั้งหมด ({count})',
+  'om.discardAllShort': 'ทิ้งทั้งหมด ({count})',
   'om.swap': 'จัดไพ่',
   'om.doneSwap': 'จัดไพ่เสร็จ',
   'om.swapPrompt': 'แตะไพ่สองใบเพื่อสลับตำแหน่ง',
