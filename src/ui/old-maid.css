@@ -21,6 +21,12 @@
 .old-maid-table .hand .card { margin-left: 0 !important; }
 .old-maid-table .hand .card.playable { transform: none; }
 .old-maid-table .hand .card.selected, .old-maid-table .hand .card.selected:hover { transform: translateY(-15%); }
+.app .om-actions button { white-space: nowrap; }
+/* Three buttons in one row on a phone; only a very narrow one needs a second row. */
+@media (orientation: portrait) and (max-width: 480px) {
+  .om-actions { flex-wrap: wrap; justify-content: center; gap: 5px; }
+  .app .om-actions button { font-size: clamp(13px, 3.4vw, 16px); padding-inline: 0.45em; }
+}
 @media (orientation: portrait) {
   .om-draw { --card-w: clamp(31px, min(8.6vw, 6.5vh), 78px); }
   .om-hand.two { --n: var(--two); --cap: min(15vw, 9.5vh); }

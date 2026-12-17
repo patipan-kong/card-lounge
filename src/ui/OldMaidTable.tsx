@@ -6,7 +6,7 @@ import { canSwap, isPair, matchResult, playerView } from '../games/old-maid/rule
 import type { Action, Config } from '../games/old-maid/types'
 import { ROUNDS } from '../match/dynamic-config'
 import { number, t } from '../i18n/i18n'
-import { oldMaidDriver } from '../match/old-maid'
+import { oldMaidDriver, pairsIn, type TableAction } from '../match/old-maid'
 import type { OldMaidMatch } from '../profile/save'
 import { Avatar, CardFace } from './CardView'
 import { oldMaidMoods } from './moods'
@@ -20,18 +20,34 @@ import { Prompt, type Tip } from './Tip'
 import { useMatch } from './useMatch'
 import './old-maid.css'
 
+/** A copy of a card in the hand, at the same size, for a flight that starts after the card itself is gone. */
+function flyingFace(card: HTMLElement): HTMLElement {
+  const copy = card.cloneNode(true) as HTMLElement
+  copy.removeAttribute('style')
+  copy.classList.remove('playable', 'selected', 'dimmed')
+  copy.style.setProperty('--card-w', `${card.offsetWidth}px`)
+  return copy
+}
+
 export function OldMaidTable(props: TableProps<OldMaidMatch, Action, Config>) {
   const [overlay, setOverlay] = useState<Overlay>(null)
   const [showResults, setShowResults] = useState(false)
   const [rearrange, setRearrange] = useState(false)
   const [selection, setSelection] = useState<{ snapshot: OldMaidMatch; cards: Card[]; invalid?: boolean } | null>(null)
   const paused = props.externalPause || overlay !== null
-  const { match, act } = useMatch(props.initial, oldMaidDriver, { paused, speed: props.speed, onChange: props.onChange })
+  const { match, act } = useMatch(props.initial, oldMaidDriver, {
+    paused, speed: props.speed,
+    // To the tips and the analytics, discarding every pair at once is the same play as discarding one.
+    onChange: (next, meaningful, action) => props.onChange(next, meaningful,
+      action?.type === 'discardAll' ? { type: 'discard', seat: 0, cards: next.state.round.pairs.at(-1)! } : action),
+  })
   const submitted = useRef<OldMaidMatch | null>(null)
   const handRef = useRef<HTMLDivElement>(null)
   const pairsRef = useRef<HTMLDivElement>(null)
   const anchors = useRef<(HTMLElement | null)[]>([])
   const lastCard = useRef<DOMRect | null>(null)
+  /** The cards of a Discard All Pairs, pair by pair, as they stood in the hand. Only the animation below uses them. */
+  const bulk = useRef<{ face: HTMLElement; from: DOMRect }[][]>([])
   const state = match.state
   const { round, playerCount, format, scores } = state
   const playing = state.phase === 'playing'
@@ -49,12 +65,15 @@ export function OldMaidTable(props: TableProps<OldMaidMatch, Action, Config>) {
   const seatClass = (seat: number) => safe(seat) ? 'out' : playing && seat === round.target ? 'target' : ''
   const result = !playing ? state.history.at(-1)! : null
 
-  const submit = (action: Action, from: Element | null | undefined = null) => {
-    if (paused || submitted.current === match) return
+  const pairs = needPair ? pairsIn(round.hands[0]) : []
+
+  const submit = (action: TableAction, from: Element | null | undefined = null) => {
+    if (paused || submitted.current === match) return false
     lastCard.current = rectOf(from)
-    if (!act(action)) return
+    if (!act(action)) return false
     submitted.current = match
     setSelection(null)
+    return true
   }
   const select = (card: Card) => {
     if (paused || submitted.current === match) return
@@ -70,6 +89,15 @@ export function OldMaidTable(props: TableProps<OldMaidMatch, Action, Config>) {
     const [a, b] = selected
     if (!isPair(a, b)) setSelection({ snapshot: match, cards: selected, invalid: true })
     else submit({ type: 'discard', seat: 0, cards: [a, b] }, handRef.current?.querySelector(`[data-card="${a}"]`))
+  }
+  const discardAll = () => {
+    if (paused || submitted.current === match || !needPair || swapping) return
+    const leaving = pairs.map(pair => pair.flatMap(card => {
+      const face = handRef.current?.querySelector<HTMLElement>(`[data-card="${card}"]`)
+      return face ? [{ face: flyingFace(face), from: face.getBoundingClientRect() }] : []
+    }))
+    // Only an accepted press has something to show.
+    if (submit({ type: 'discardAll' })) bulk.current = leaving
   }
   const prompt = !playing ? '' : swapping ? t('om.swapPrompt') : needPair ? t(invalid ? 'om.invalid' : 'om.pairPrompt')
     : myDraw ? t('om.drawFrom', { name: name(myDraw.target) })
@@ -97,6 +125,14 @@ export function OldMaidTable(props: TableProps<OldMaidMatch, Action, Config>) {
       else if (to) flyBack(from, to, duration)
     } else if (move?.type === 'pairs') {
       sfx('pair')
+      const all = bulk.current, to = rectOf(pairsRef.current)
+      bulk.current = []
+      if (move.seat === 0 && all.length && to && duration) {
+        // All pairs leave together, each a moment after the one before: done within 350 ms however many there are.
+        const flight = Math.min(duration, 220)
+        all.forEach((cards, index) => cards.forEach(({ face, from }) => flyBack(from, to, flight, index * 110 / all.length, face)))
+        return
+      }
       const from = move.seat === 0 ? lastCard.current : rectOf(anchors.current[move.seat])
       if (from && duration) pairsRef.current?.querySelectorAll<HTMLElement>('.card.face').forEach(card => animateFrom(card, from, duration))
     }
@@ -139,7 +175,10 @@ export function OldMaidTable(props: TableProps<OldMaidMatch, Action, Config>) {
             <span className="prompt-text"><Prompt game="old-maid" tip={tip}>{prompt}</Prompt></span>
             {sortable && (
               <span className="prompt-actions om-actions">
-                {needPair && !swapping && <button className="primary" type="button" disabled={paused || selected.length !== 2} onClick={discard}>{t('om.discard')}</button>}
+                {pairs.length > 0 && !swapping && (
+                  <button className={selected.length ? 'om-all' : 'om-all primary'} type="button" disabled={paused} onClick={discardAll}>{t('om.discardAll', { count: number(pairs.length) })}</button>
+                )}
+                {needPair && !swapping && <button className={selected.length ? 'primary' : ''} type="button" disabled={paused || selected.length !== 2} onClick={discard}>{t('om.discard')}</button>}
                 <button type="button" disabled={paused} aria-pressed={swapping} onClick={() => {
                   setSelection(null)
                   setRearrange(!rearrange)

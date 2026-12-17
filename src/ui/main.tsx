@@ -1,6 +1,7 @@
 // Shared styles first, so that each game's own rules, imported with its table, come after them.
 import './styles.css'
 import './lobby.css'
+import './lobby-motion.css'
 import './table.css'
 import './progress.css'
 import { createRoot } from 'react-dom/client'

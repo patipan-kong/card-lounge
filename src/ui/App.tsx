@@ -28,7 +28,7 @@ import {
 } from '../profile/save'
 import { commit, forgetStart, markReady, track } from './analytics'
 import { cardBack, FRIENDS, gameIcon, LOGO, portrait, toPortrait } from './art'
-import { HumanPortrait } from './CardView'
+import { CardBack, CardFace, HumanPortrait } from './CardView'
 import { Confirm, GAME_NAME, HowToPlay, Modal, Segmented } from './Overlays'
 import { Collection, ProfilePlate, Records, TableGame } from './Progress'
 import { HeartsTable } from './HeartsTable'
@@ -240,6 +240,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
     content = (
       <div className="screen title-screen">
         <div className="lobby-scene">
+          <div className="lobby-group left" /><div className="lobby-group right" />
           <h1 className="logo"><img src={LOGO} alt={t('app.title')} draggable={false} /></h1>
           <p className="subtitle">{t('app.subtitle')}</p>
           <img className="lobby-friends" src={FRIENDS} alt="" draggable={false} />
@@ -282,12 +283,15 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
     )
   }
 
+  // The lobby moves only while it is what the player sees: not under a dialog, a pause, a hidden page or an ad.
+  const live = screen === 'title' && !settingsOpen && !collection && !recordsOpen && notice === 'none' && !platform.paused && !hidden && !adActive
+
   return (
     <LanguageContext.Provider value={language}>
       {/* `inert`: while an ad is on its way or on screen, nothing here takes a press, a key or the focus. */}
-      <div className="app" inert={adActive} data-screen={screen} data-game={screen === 'title' ? undefined : game}
+      <div className="app" inert={adActive} data-screen={screen} data-game={screen === 'title' ? undefined : game} data-live={live || undefined}
         style={{ '--card-back': `url("${cardBack(equippedBack(save.profile))}")` } as CSSProperties}>
-        <div className="lounge" aria-hidden="true" />
+        <div className="lounge" aria-hidden="true">{screen === 'title' && <LobbyAmbience />}</div>
         {content}
         {settingsOpen && (
           <Modal title={t('settings.title')} onClose={() => setSettingsOpen(false)} className="settings">
@@ -317,6 +321,17 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
     </LanguageContext.Provider>
   )
 }
+
+/** Cards, sunlight and dust in the room behind the lobby (lobby-motion.css). Pure decoration. */
+const LobbyAmbience = () => (
+  <>
+    <i className="sunlight" /><i className="dust" /><i className="dust" />
+    <div className="lobby-card"><CardFace card="AH" /></div>
+    <div className="lobby-card"><CardFace card="QS" /></div>
+    <div className="lobby-card"><CardBack /></div>
+    <div className="lobby-card"><CardBack /></div>
+  </>
+)
 
 function formatLength(game: GameId, format: AnyFormat): string {
   if (game === 'hearts-deluxe') return t('format.toThreshold', { target: signed(RULES[game].target(format as HeartsFormat)!) })

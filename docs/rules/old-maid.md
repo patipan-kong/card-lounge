@@ -7,7 +7,7 @@ Phase 5 implements the owner-approved Old Maid specification. Play with one huma
 - Remove the queen of clubs and deal all 51 remaining cards clockwise, beginning with the starter. Some hands can have one more card than others.
 - The seeded match chooses the first starter. The previous round's loser starts each later round.
 - Any two distinct cards of the same rank form a pair, including Queens of different suits. Suit and color have no effect.
-- Beginning with the starter, each player clears all pairs from their opening hand. The human selects two cards and confirms each discard. AI discards automatically. Empty hands are safe.
+- Beginning with the starter, each player clears all pairs from their opening hand. The human selects two cards and confirms each discard, or presses **Discard All Pairs** (A-69): a shortcut for the same discards in hand order. Of three equal ranks the first two go and the third stays. AI discards automatically. Empty hands are safe.
 - Once everyone has cleared their opening pairs, the starter takes the first normal turn. If safe, skip clockwise to the next player with cards. If only the final Queen remains, score the round immediately.
 
 ## Turns

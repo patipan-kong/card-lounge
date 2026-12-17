@@ -16,7 +16,7 @@ phases. The Phase 3B brief (A-49) adds Hearts Deluxe as a sixth game without ren
 | 5 | Old Maid (อีแก่กินน้ำ) (A-51) | Approved; gameplay frozen (A-53) | 0.4.0 |
 | 5.5 | Six-game integration (A-52) | **COMPLETE** (10 December 2026): Codex GO, owner smoke test 10/10, merged into `main`, tag `v0.4.0` | 0.4.0 |
 
-## Versions from V0.5.0 (A-54, revised by A-57 and A-68)
+## Versions from V0.5.0 (A-54, revised by A-57, A-68 and A-69)
 
 The owner put Time to Sandbox first. This table replaces the former Phases 6 (Shared Progression & Economy), 7 (Visual &
 Polish) and 8 (Sandbox RC). Later versions are planning targets, not approval to implement them. Playgama's qualification
@@ -31,10 +31,12 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | 0.5.1-C | The other five tables, setup polish, animation, sound effects, results | Complete (16 December 2026, A-63): review GO, playtest 11/11, merged, tag `v0.5.1` ([report](tasks/v0-5-1-casual-anime-redesign.md)) |
 | 0.6.0 | Basic Progression & Economy (A-64) | Complete (16 December 2026, A-65): review GO, playtest 8/8, merged, tag `v0.6.0` ([report](tasks/v0-6-0-progression-economy.md)) |
 | 0.7.0 | Minimum Monetization (A-66) | Complete (17 December 2026, A-67): review GO, owner playtest GO, merged, tag `v0.7.0` ([report](tasks/v0-7-0-minimum-monetization.md)) |
-| 0.8.0 | Places Collection and Old Maid UX (D-09, D-10) | Not started; waiting for the approved specification |
-| 0.8.1 | Daily Login and Mission System (D-09) | Not started; waiting for the approved specification |
-| 0.8.2 | Global Localization: 12 languages, standalone language selector (D-09) | Not started; waiting for the approved specification |
-| 0.9.0 | Audio Compliance (O-15), background music, final polish and Sandbox RC; upload only with owner approval | Not started; waiting for the approved specification |
+| 0.8.0-A | Living Lobby and Old Maid Discard All Pairs (A-69) | Implemented on a branch; awaiting owner playtest and independent review ([report](tasks/v0-8-0-a-living-lobby.md)) |
+| 0.8.0-B | Collection architecture and save compatibility (O-17) | Approved, not started |
+| 0.8.0-C | Places and Character assets | Approved, not started |
+| 0.8.1 | Engagement & Missions: Daily Login, missions, Next Goal | Approved, not started |
+| 0.8.2 | Global Localization: 12 languages, standalone language selector | Approved, not started |
+| 0.9.0 | Audio, compliance (O-15), final polish and Sandbox RC; upload only with owner approval | Approved, not started |
 | 0.9.x | Data-driven Sandbox Optimization against the actual qualification metrics | Not started |
 | 1.0.0 | Production Release | Not started |
 
