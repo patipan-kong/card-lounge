@@ -47,6 +47,27 @@ Definitions and queries: [analytics.md](../analytics.md#active-play-time).
 
 Ads need no rule of their own: they open only after a round or match has ended, when the clock is stopped, and the ad lock also stops it.
 
+## Focused source review
+
+ChatGPT read the source of `bdb28ab4a5c62dc63bf5fe677e11c770f4599ec3` (17 December 2026): **Conditional Go**. Scope, save compatibility, cumulative
+timing, stage payloads and CSS are satisfactory. Both findings are answered in [analytics.md](../analytics.md#active-play-time); no code
+changed, so the archive above stands.
+
+**P2, time lost in a crash: confirmed; the old wording ("at most about 15 seconds after the latest move") was wrong.** Measured in Chrome on the
+archive's build, 20 seconds at the table with the player's turn open:
+
+| End of the page | Saved at the table | Saved with the menu open |
+| --- | --- | --- |
+| Renderer killed | 0.9 s | 2.6 s |
+| Page left normally | 21.0 s, which includes one more second at the table | 20.0 s |
+
+- The menu does not make it worse: a crash just before opening it loses the same time. A checkpoint there would cover only that case and leave the
+  common one, a player thinking at a visible table, so the limit is documented instead.
+- **Order of events:** Chrome sent `pagehide`, then `visibilitychange`. The whole time was already stored at the first, and the second added
+  1 ms at most. The reverse order gives the same total, because each call moves only what has passed since the one before.
+
+**P3, round counts: accepted.** They are now described as a drop-off proxy, with the reasons and the limits.
+
 ## Not verified
 
 - Receipt by Playgama (O-11) and full screen on real phones (O-20) stay hosted checks, as do real ads, physical phones and Safari.

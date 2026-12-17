@@ -80,8 +80,12 @@ Use `source=match` for organic mission completion. A replayed Results screen gen
 - **Cumulative:** the value is the total since the match started, kept in the save through leaving, reloading and resuming. It is
   not the time since the previous event.
 - The clock is monotonic (`performance.now`). Some systems let it run while the computer sleeps.
-- **Absent** for a match started before V0.9.1, whose earlier time is unknown. A crash can lose the time since the last save (at
-  most about 15 seconds after the latest move). A save restored from an older copy goes back to that copy's total.
+- **Absent** for a match started before V0.9.1, whose earlier time is unknown.
+- **When it is saved:** played time joins the match with every move of any player, and when the page is hidden or closed, the platform pauses,
+  or the player leaves. Moves are written to storage within 15 seconds, the other moments at once. Opening the menu is not such a moment.
+- **After a crash or a killed process** everything since the last write is missing: the time since the latest move, **however long the player
+  had been thinking or had the menu open after it**, and up to 15 seconds of earlier moves. The total is then too low, never too high. This is an
+  accepted limit; there is no periodic saving for it. A save restored from an older copy goes back to that copy's total.
 
 **Adding up without counting twice.** A match ends at most once, in `match_completed` or `match_abandoned`:
 
@@ -114,13 +118,23 @@ Checked on 17 December 2026 on another game of this account. The tool reads **on
 
 | Question | Ask for | Then |
 | --- | --- | --- |
-| Where do players stop? | `stage` on `match_started` and on `round_completed` | Compare the counts of one game and format by hand: starts, round 1, round 2. The fall between two rounds contains everyone who stopped, closed tabs too |
+| Where do players stop? | `stage` on `match_started` and on `round_completed` | Compare the counts of one game and format by hand: starts, round 1, round 2. The fall between two rounds is a **proxy** ([below](#reading-the-round-counts)) |
 | Where do they leave or give up? | `stage` on `match_left` and on `match_abandoned` | Two separate lists |
 | How long is a completed match? | `active_seconds` on `match_completed` | Median; all games together |
 | How much is played? | `active_seconds` on both ending events | Add the two sums, divide by sessions or users |
 
-A match resumed in another period appears there without its start, so compare periods of at least a few days. Counts are events; a match restored
-from an older save can repeat a round.
+### Reading the round counts
+
+The difference between two `round_completed` counts is a **drop-off proxy, not an abandonment rate**. The counts are events in a period, not one
+group of matches followed from start to end:
+
+- A match started before the period and resumed in it adds later rounds without its start, so a later round can even outnumber an earlier one.
+- A match still unfinished when the period ends looks like drop-off, although it may be resumed later. Nothing tells the two apart.
+- A crash or a lost upload removes a round that was played; a match restored from an older save can repeat one.
+
+Use it to find the rounds worth a closer look, over longer periods and with the number of sessions and users beside it. For confirmed
+abandonment use `match_abandoned`, which misses everyone who never came back. An exact rate would need each match followed on its own,
+which the tool does not do.
 
 ## Internal metrics
 
