@@ -1,8 +1,8 @@
 # V0.8.1.1: Card Tables and more card backs
 
-Scope approved by the owner on 17 December 2026 (A-76), amended the same day (A-81): the tables are painted. **Status: accepted by the
-owner (A-82), waiting for Astra's independent final review.** Approved candidate
-`597654d2835f5775553510ee4e3af6839eceae31`, branch `feat/v0.8.1.1-collection`, from `9aa9a8f`. It ends before V0.8.2, so that the new names are
+Scope approved by the owner on 17 December 2026 (A-76), amended the same day (A-81): the tables are painted. **Status: completed,
+Collection Freeze (A-83).** Approved implementation `597654d2835f5775553510ee4e3af6839eceae31`, reviewed at
+`9b76bafe09309c259b1869fbcb24d3fdfbc7977d`, branch `feat/v0.8.1.1-collection`, from `9aa9a8f`. It ends before V0.8.2, so that the new names are
 translated once.
 
 | Item | Kind | Unlock |
@@ -61,6 +61,33 @@ Approved visual direction, as implemented:
 | Aurora | Green and violet northern lights over mountains, on a dark blue night sky |
 
 The catalog stays at 35 items, 10,170 Coins: 10 card backs, 13 characters, 7 Places and 5 tables.
+
+## Independent final review and Collection Freeze
+
+Astra, 17 December 2026, at `9b76bafe09309c259b1869fbcb24d3fdfbc7977d`: **Go**. P0, P1, P2 and P3: 0 each. No required fixes. 146 of 146 independent focused
+tests passed. The 654 of 654 tests, type check and production build below were not repeated for the finalization, which changes documentation only.
+
+**Collection Freeze (A-83):** 35 items in four categories; everything sold for Coins costs 10,170 in total. Items, names, artwork, prices and
+unlock levels change only through a separate approved task. Translating the names in V0.8.2 is not a change of the catalog.
+
+## Handoff to V0.8.2 localization
+
+Start from `main` with A-83 in the decision log. Compared with the preparation base `0d71d4a`, the English and Thai catalogs grew from 384 to 420 texts.
+The ten drafts on `codex/v0.8.2-global-localization` (`1fe9abb`) hold 346 each and no key that is gone, so **74 texts are missing in each**:
+
+| Group | Texts | Source |
+| --- | --- | --- |
+| Deferred Collection, item, Place and Records texts, without the removed `records.streakValue` | 37 | Preparation base |
+| New in V0.8.1: `daily.*`, `mission.*`, `goal.*`, `records.winRate`, `records.percent`, `records.bestStreak` | 25 | A-80 |
+| New in V0.8.1.1 (below) | 12 | A-83 |
+
+- **New in V0.8.1.1:** `reward.unlockedTable` (keep `{item}`), `collection.tables`, `collection.tableNote`, `item.matchaGarden`, `item.palmBreeze`,
+  `item.snowflake`, `item.aurora`, `tabletop.cafeOak`, `tabletop.walnut`, `tabletop.picnicGingham`, `tabletop.blueMosaic`,
+  `tabletop.moonlitMarble`.
+- **Source text changed since the preparation base:** `records.streak`, `records.empty` and `collection.backNote` (now levels 2, 5 and 25). Use the
+  text on `main`.
+- **Names:** `place.magicLibrary` is Enchanted Café. `item.aurora` is a card back and `place.auroraLounge` a Place; keep them distinct.
+- **Tight places:** the four Collection tabs at 320 to 390 px wide, and the names on the item tiles. English and Thai fit; longer languages need a look.
 
 ## Verification
 

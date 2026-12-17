@@ -9,8 +9,8 @@ Background: [expansion specification](pre-sandbox-expansion-spec.md) and [econom
 | Collection architecture, save compatibility | 0.8.0-B | **Completed** (A-72, [report](v0-8-0-b-collection-architecture.md)) |
 | Places and Character assets | 0.8.0-C | **Completed** (A-77, [report](v0-8-0-c-places-characters.md)) |
 | Daily Login, missions, Next Goal | 0.8.1 | Completed, frozen (A-80) ([report](v0-8-1-engagement.md)) |
-| Five Card Tables, four card backs (A-76, A-81) | 0.8.1.1 | Accepted by the owner (A-82), waiting for the independent final review ([task](v0-8-1-1-tables-card-backs.md)) |
-| 12 languages, language selector | 0.8.2 | Approved, not implemented |
+| Five Card Tables, four card backs (A-76, A-81) | 0.8.1.1 | **Completed**, Collection Freeze (A-83) ([report](v0-8-1-1-tables-card-backs.md)) |
+| 12 languages, language selector | 0.8.2 | In preparation ([handoff](v0-8-1-1-tables-card-backs.md#handoff-to-v082-localization)) |
 | Music, sound effects, compliance, Sandbox RC | 0.9.0 | Approved, not implemented |
 
 18 December 2026 stays a flexible Sandbox target. Quality comes first.
