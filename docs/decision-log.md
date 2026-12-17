@@ -126,7 +126,7 @@ Phase 0 approved by the owner on 8 December 2026.
 | D-10 | Old Maid **Discard All Pairs**: one action instead of selecting every pair by hand (owner's playtest, 17 December 2026). A future improvement, not a V0.7.0 defect; related to the automatic opening discard of A-51. | Implemented and approved in 0.8.0-A (A-69, A-70) |
 | D-11 | Old Maid with 4 players in a nearly square window (700×700): the tip covers 21 px of two friends' cards. The same in V0.7.0. | Backlog, not blocking (A-70) |
 | D-12 | Ordinary buttons, setup Start included, move 2 px when pressed, also with reduced motion. Older than V0.8.0. | Backlog, not blocking (A-70) |
-| D-13 | Finding P3-01 of Astra's V0.8.0-B review. Reassess in 0.8.0-C, once all pending artwork is in; historical reward data must be preserved. | Accepted, not blocking (A-72) |
+| D-13 | **Historical unlock announcement for an unavailable cosmetic** (P3-01 of Astra's V0.8.0-B review). A match that unlocked a pending item in a playtest build still announces it on its results in a normal build, while the Collection says "Coming soon". No early purchase or use, double reward or save damage; normal play does not cause it. Reassess in 0.8.0-C; stored reward history must stay ([details](tasks/v0-8-0-b-collection-architecture.md#d-13-historical-unlock-announcement)). | Accepted, not blocking (A-72) |
 
 ## Open questions
 

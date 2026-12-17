@@ -100,6 +100,20 @@ changes between moods. Fallback: the lounge cat. The frame colours in `character
 - The version number still says 0.7.0, because V0.8.0 is not finalized.
 - Headless Chrome only.
 
+## D-13: historical unlock announcement
+
+P3-01 of Astra's review. P3, accepted as non-blocking (A-72); documentation only for now.
+
+- **Reproduce:** in a playtest build, start Crazy Eights Quick just below level 10 and finish it, which unlocks Ethan. Open that save in a normal
+  build and choose See results on the finished match.
+- **Actual:** the results say "Level 10! New character: Ethan", while the Collection shows Ethan as "Coming soon".
+- **Cause:** the saved reward summary keeps the unlocked id (`readEarned` in `src/profile/save.ts`), and the announcement (`LevelUp` in
+  `src/ui/Progress.tsx`) does not check whether the item is available.
+- **Impact:** a misleading announcement only. No early purchase or use, no double reward, no save damage. Normal progress in a normal build does
+  not create it.
+- **In V0.8.0-C**, once all twelve items have their art: if it can still happen, leave unavailable items out when the announcement is drawn and
+  keep the stored history. If it no longer applies, verify and close D-13 without a code change.
+
 ## Owner playtest (passed)
 
 1. Open the playtest build with your existing progress. Are level, Coins, Records and saved matches as before?
