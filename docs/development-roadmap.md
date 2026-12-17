@@ -34,7 +34,7 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | 0.8.0-A | Living Lobby and Old Maid Discard All Pairs (A-69) | **Completed**, approved by the owner and merged (A-70) ([report](tasks/v0-8-0-a-living-lobby.md)) |
 | 0.8.0-B | Collection architecture and save compatibility (O-17) | **Completed**, approved by the owner and merged (A-72) ([report](tasks/v0-8-0-b-collection-architecture.md)) |
 | 0.8.0-C | Places and Character assets; Magic Library renamed Enchanted Café (A-73) | **Completed**, approved by the owner and merged (A-77) ([report](tasks/v0-8-0-c-places-characters.md)) |
-| 0.8.1 | Engagement & Missions: Daily Login, missions, Next Goal | **Implemented** and integrated with 0.8.0-C; Missions and Records UI accepted and frozen (A-78); awaiting the independent final review ([report](tasks/v0-8-1-engagement.md)) |
+| 0.8.1 | Engagement & Missions: Daily Login, missions, Next Goal | **Implemented** and integrated with 0.8.0-C; owner acceptance 12 of 12, Engagement UI and behaviour frozen (A-79); awaiting the independent final review ([report](tasks/v0-8-1-engagement.md)) |
 | 0.8.1.1 | Five Card Tables, four more card backs (A-76); then the catalog is frozen for the Sandbox | Scope approved; starts after 0.8.1 is finalized ([task](tasks/v0-8-1-1-tables-card-backs.md)) |
 | 0.8.2 | Global Localization: 12 languages, standalone language selector | Approved, not started |
 | 0.9.0 | Audio, compliance (O-15), final polish and Sandbox RC; upload only with owner approval | Approved, not started |

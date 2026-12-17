@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented on `feat/v0.8.1-engagement` from finalized V0.8.0-B commit `173ad25801202d3c89e532b9b60dcd025e365456`. The review corrections (`f624a58`) are integrated with the finalized V0.8.0-C (`0d71d4a`). The Missions and Records redesign passed the owner's playtest 5 of 5 and its UI is frozen (A-78). **Awaiting Astra's independent final review.** Not merged into `main`, tagged, packaged, deployed or uploaded.
+Implemented on `feat/v0.8.1-engagement` from finalized V0.8.0-B commit `173ad25801202d3c89e532b9b60dcd025e365456`. The review corrections (`f624a58`) are integrated with the finalized V0.8.0-C (`0d71d4a`). **Final owner acceptance is granted for `d153b40b465610ca8164fc408f8f2f33ed15970f` (17 December 2026, A-79): 12 of 12. The Engagement UI and behaviour are frozen. Awaiting Astra's independent final review; a Go is required before the merge into `main`.** Not merged into `main`, tagged, packaged, deployed or uploaded.
 
 - Daily Login adds 50 Coins for a new eligible UTC day from Bridge time. Failed or delayed time can retry without delaying Play Now.
 - Fifteen lifetime missions pay up to 2,000 Coins. Existing Records and restored unpaid completions are included once at startup. Newly earned match missions update the wallet, Records and payment markers in one save.
@@ -40,13 +40,17 @@ Checked in headless Chrome at 320×568, 360×640, 640×360, 780×360, 844×390, 
 
 | Check | Result |
 | --- | --- |
+| Owner Human Playtest, V0.8.1 | Pass, 7 of 7 |
 | Owner Human Playtest, Missions & Records UX Polish | Pass, 5 of 5 |
+| Total owner acceptance | 12 of 12 |
 | Automated tests, with the redesign | 650 of 650 (40 files) |
 | Type check and production build | Pass; the bundle contains no playtest controls |
 | Responsive, production build in headless Chrome: 320×568, 360×640, 412×915, 640×360, 780×360, 1366×768, English and Thai, every tab | No clipped text, no content outside the dialog, every tab and close button in view and at least 43 px high, no console errors |
 | Keyboard | Tab stays in the dialog and reaches the scrolling content; closing returns the focus |
 
 The accepted code was committed unchanged, so these checks were not repeated for the commit.
+
+The current Next Goal presentation is accepted. Any further visual enhancement of it is deferred and does not block the release.
 
 ## Owner playtest
 
