@@ -1,0 +1,70 @@
+/* Twelve languages (V0.8.2): their fonts, the language dialog and right-to-left text. Loaded last, after the shared styles. */
+
+/* Every file holds only the characters the texts use (scripts/localization-glyphs.mjs) and is fetched only when one of
+   them is on screen. Licences: assets/fonts/*-OFL.txt. The files for 600 are cut at 700, which matches Mitr's 600 to the eye. */
+@font-face { font-family: Mitr; font-weight: 400; font-display: swap; src: url('../assets/fonts/mitr-ext-400.woff2') format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: Mitr; font-weight: 600; font-display: swap; src: url('../assets/fonts/mitr-ext-600.woff2') format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: 'Rubik Lounge'; font-weight: 400; font-display: swap; src: url('../assets/fonts/rubik-ru-400.woff2') format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Rubik Lounge'; font-weight: 600; font-display: swap; src: url('../assets/fonts/rubik-ru-600.woff2') format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Rubik Lounge'; font-weight: 400; font-display: swap; src: url('../assets/fonts/rubik-ar-400.woff2') format('woff2'); unicode-range: U+0600-06FF; }
+@font-face { font-family: 'Rubik Lounge'; font-weight: 600; font-display: swap; src: url('../assets/fonts/rubik-ar-600.woff2') format('woff2'); unicode-range: U+0600-06FF; }
+@font-face { font-family: 'MPLUS Lounge'; font-weight: 400; font-display: swap; src: url('../assets/fonts/mplus-ja-400.woff2') format('woff2'); }
+@font-face { font-family: 'MPLUS Lounge'; font-weight: 600; font-display: swap; src: url('../assets/fonts/mplus-ja-600.woff2') format('woff2'); }
+@font-face { font-family: 'Noto KR Lounge'; font-weight: 400; font-display: swap; src: url('../assets/fonts/notosanskr-ko-400.woff2') format('woff2'); }
+@font-face { font-family: 'Noto KR Lounge'; font-weight: 600; font-display: swap; src: url('../assets/fonts/notosanskr-ko-600.woff2') format('woff2'); }
+@font-face { font-family: 'Noto SC Lounge'; font-weight: 400; font-display: swap; src: url('../assets/fonts/notosanssc-zh-400.woff2') format('woff2'); }
+@font-face { font-family: 'Noto SC Lounge'; font-weight: 600; font-display: swap; src: url('../assets/fonts/notosanssc-zh-600.woff2') format('woff2'); }
+/* The languages' own names, so that the dialog does not fetch six whole languages. */
+@font-face { font-family: 'Lounge Names'; font-weight: 600; font-display: swap; src: url('../assets/fonts/mitr-names-600.woff2') format('woff2'); unicode-range: U+1EBF, U+1EC7; }
+@font-face { font-family: 'Lounge Names'; font-weight: 600; font-display: swap; src: url('../assets/fonts/rubik-names-600.woff2') format('woff2'); unicode-range: U+0400-04FF, U+0600-06FF; }
+@font-face { font-family: 'Lounge Names'; font-weight: 600; font-display: swap; src: url('../assets/fonts/mplus-names-600.woff2') format('woff2'); unicode-range: U+65E5, U+672C, U+8A9E; }
+@font-face { font-family: 'Lounge Names'; font-weight: 600; font-display: swap; src: url('../assets/fonts/notosanskr-names-600.woff2') format('woff2'); unicode-range: U+AC00-D7A3; }
+@font-face { font-family: 'Lounge Names'; font-weight: 600; font-display: swap; src: url('../assets/fonts/notosanssc-names-600.woff2') format('woff2'); unicode-range: U+4E2D, U+4F53, U+6587, U+7B80; }
+
+:root:is(:lang(ru), :lang(ar)) { --friendly: Mitr, 'Rubik Lounge', system-ui, 'Segoe UI', Tahoma, Arial, sans-serif; }
+:root:lang(ja) { --friendly: Mitr, 'MPLUS Lounge', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', Meiryo, sans-serif; }
+:root:lang(ko) { --friendly: Mitr, 'Noto KR Lounge', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+:root:lang(zh) { --friendly: Mitr, 'Noto SC Lounge', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+/* Korean breaks lines between words, as European languages do. */
+:root:lang(ko) body { word-break: keep-all; overflow-wrap: break-word; }
+
+/* A long second line breaks in two even halves instead of leaving a single word. */
+.app :is(.hero small, .next-goal) { text-wrap: balance; }
+
+/* The globe: an icon among the labelled buttons, so it is found without reading the current language. */
+.app .lobby-buttons button.language-button { padding: 0; width: 44px; }
+@media (orientation: portrait) and (max-width: 560px) {
+  /* No room beside the other three: below the last of them. */
+  .app .lobby-buttons button.language-button { position: absolute; top: calc(100% + 8px); inset-inline-end: 0; }
+}
+.app .language-row { display: inline-flex; align-items: center; justify-content: center; gap: 0.4em; }
+.language-row bdi, .language-options button { font-family: Mitr, 'Lounge Names', var(--friendly); }
+
+.app .modal.language-dialog { width: min(34rem, 100%); }
+.language-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr)); gap: 8px; }
+.app .language-options button { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 44px; padding: 0 14px; text-align: start; }
+.app .language-options .automatic { grid-column: 1 / -1; }
+.app .language-options button[aria-pressed='true'] { border-color: #825628; background: #ffe6ac; }
+@media (orientation: landscape) and (max-height: 500px) { .language-options { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } }
+
+/* Right to left. The card table keeps its physical layout, so seats, turn order, passing and flights stay as they are;
+   only its texts turn around. */
+:root[dir='rtl'] .app[data-screen='table'] :is(.table, .coins) { direction: ltr; }
+:root[dir='rtl'] .app[data-screen='table'] .table :is(.game-badge span, .points, .exchange :is(h3, b), .prompt-text, .tip, .bubble, .seat-status, .status, .chosen-suit, .pile-lead, .pile-type, .pile-by, .hearts-chip, .trick-caption, .om-count, .st-label) { direction: rtl; }
+:root[dir='rtl'] .app[data-screen='table'] .table :is(.primary, .cut, .om-long, .om-short, .prompt button) { unicode-bidi: plaintext; }
+:root[dir='rtl'] .coins { unicode-bidi: isolate; }
+/* A number alone reads from the left; "Points: 3" starts with a word and reads from the right. */
+:root[dir='rtl'] .num { unicode-bidi: plaintext; }
+/* "Back" points to where reading starts. The passing arrow uses the same picture and stays physical. */
+:root[dir='rtl'] .screen-actions .soft:not(:last-child) .icon { transform: scaleX(-1); }
+
+/* Longer words than English: a smaller size where a phone has no room for another line. */
+:root:lang(ja) .tile-name { word-break: keep-all; }
+@media (orientation: portrait) and (max-width: 760px) { :root:lang(ja) .tile-name { font-size: clamp(14px, 4.3vw, 24px); } }
+@media (orientation: landscape) and (max-height: 500px) {
+  :root:is(:lang(de), :lang(es), :lang(fr), :lang(ja), :lang(ru)) .tile-name { font-size: 13px; }
+  :root:is(:lang(fr), :lang(ru)) .app .next-goal { font-size: 12px; line-height: 1.2; }
+  :root:lang(ru) .app .subtitle { font-size: 10.5px; }
+  :root:lang(ru) .app .game-tabs button { font-size: 10.5px; }
+}
+@media (max-width: 760px) { :root:is(:lang(de), :lang(ru)) .app .items[data-tab='avatar'] button { font-size: 12px; } }

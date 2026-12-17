@@ -99,7 +99,7 @@ export const th: Record<MessageId, string> = {
   'title.resumeDetail': '{format} · รอบที่ {round} จาก {total}',
 
   'settings.title': 'ตั้งค่า',
-  'settings.language': 'ภาษา',
+  'settings.language': 'ภาษา', 'language.auto': 'อัตโนมัติ',
   'settings.speed': 'ความเร็ว AI',
   'settings.sfx': 'เสียงเอฟเฟกต์', 'settings.on': 'เปิด', 'settings.off': 'ปิด',
   'speed.normal': 'ปกติ',

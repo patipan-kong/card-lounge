@@ -1,6 +1,97 @@
-# V0.8.2 Global Localization preparation
+# V0.8.2 Global Localization
 
 ## Status
+
+**Implementation candidate, waiting for owner acceptance (A-84).** Branch `feat/v0.8.2-global-localization`, started from the finalized V0.8.1.1
+`main` (`706f98e`). The preparation checkpoint `1fe9abb` is included unchanged as its own commit; its branch and worktree were not touched.
+Not merged, tagged, packaged, deployed or uploaded. No V0.9.0 audio work is included.
+
+**Native-language review: not done in any of the ten new languages** (Simplified Chinese, Japanese, Korean, Arabic, Russian, Vietnamese, German,
+French, Spanish, Brazilian Portuguese). The texts are AI-written. Each catalog says so in its first line.
+
+## What was built
+
+- **Texts:** 12 catalogs with the same 421 keys. The 74 deferred texts (Collection, Places, Records, V0.8.1 engagement, V0.8.1.1 items) and one new
+  key, `language.auto`, are filled in. A missing text is a compile error; tests check placeholders, empty texts and texts left in English.
+  Character names stay in Latin letters (A-47, A-69).
+- **Choice of language:** the player's saved choice, else the language the Playgama Bridge reports, else English. The browser's language is never
+  used, nor is the Bridge's own mock platform. `settings.language` keeps its place in save version 2: `null` means Automatic.
+- **Selector:** a globe in the Lobby and a Language button in the table menu open one dialog: Automatic, then the 12 languages by their own names.
+  A choice applies at once, also during a match. The row in Settings is gone.
+- **Loading:** English is in the main bundle; every other language is a separate file, loaded before the first render. If it cannot be loaded the
+  game runs in English and the saved choice stays for the next start.
+- **Fonts:** local subsets with only the characters the texts use, fetched only when one is on screen. A test reads each WOFF2 file and fails if a
+  used character is missing. Sources, revision and licences: [asset manifest](../asset-manifest.md).
+- **Arabic:** right-to-left Lobby, dialogs and texts with Latin digits. The table keeps its physical layout.
+
+## Verification
+
+| Check | Result |
+| --- | --- |
+| `npm test`, one final run | 694 of 694 in 42 files |
+| Type check, production build | Pass |
+| Layout, 12 languages on 14 screens at 360×640, 412×915, 640×360 and 1366×768 | Findings fixed and the affected cases checked again; the rest is under Known limits |
+| Arabic against English, same saves, all six games at 360×640, 640×360 and 1366×768 | Same seat order, card order, piles and buttons; nothing is mirrored. Differences of up to 9 px (Old Maid on a low window: 22 px) come from the size of the labels |
+| One round of every game played in Arabic to its result | Pass; order of words, scores and signs corrected |
+| Choice: rapid changes, reload, back to Automatic, `de-AT`, unsupported language, no host | Pass |
+| Change during a match | Saved match and hand identical; focus returns to the menu |
+| Language file blocked | English; saved choice kept; French again at the next start |
+| Save with six matches | All matches, XP, Coins, Collection, Missions and Records unchanged after language changes |
+| Packaging script | Updated for the new fonts and licences, **not run** (packaging needs approval) |
+
+Emulated windows in Chrome. Physical phones, Safari and the real Playgama host were not tested.
+
+## Sizes
+
+KB (1,024 bytes), production build. "Text" is the language file, raw / gzip. "Fonts" is both weights; WOFF2 is already compressed.
+
+| Language | Text | Fonts beyond Mitr Latin (44.2) |
+| --- | --- | --- |
+| English | in the main bundle | 0 |
+| Thai | 38.1 / 8.3 | 27.9 |
+| Chinese (Simplified) | 21.4 / 7.9 | 124.0 |
+| Japanese | 26.4 / 8.1 | 115.8 |
+| Korean | 25.7 / 8.0 | 49.6 |
+| Arabic | 29.9 / 8.4 | 28.1 |
+| Russian | 32.8 / 9.1 | 9.1 |
+| Vietnamese | 24.9 / 7.7 | 20.5 |
+| German | 23.4 / 7.8 | 0 |
+| French | 24.2 / 7.8 | 0, or 20.5 where œ is shown |
+| Spanish | 23.2 / 7.6 | 0 |
+| Portuguese (Brazil) | 23.1 / 7.6 | 0 |
+
+The whole build is 7.0 MB, 0.6 MB more than V0.8.1.1. A player downloads one language of it.
+
+## Known limits
+
+- No native speaker has reviewed the new languages. Review the rules pages first, then buttons, then names.
+- A player without a saved choice outside a host that reports a language now starts in English, also with a Thai browser. This is the approved rule
+  (Playgama 3.4.2); before, the browser's language was used.
+- At 640×360 the Russian subtitle touches the corner of the profile plate by 4 px. Long names use smaller letters there.
+- Some long labels take two lines on a 360 px phone (Japanese "Milestones", Vietnamese "Normal" speed).
+- Older and unchanged in every language: with several saved matches the Lobby scrolls on upright phones; the "new" dot touches the first letter of
+  "Level" on phones up to 390 px; the Hearts "Cards passed" overflow is deferred to V0.9.0.
+- When a text changes, its font subset must be exported again (`scripts/localization-glyphs.mjs`); the test stops the change otherwise.
+
+## Owner playtest
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 1 | Lobby: press the globe, choose a few languages | The change is immediate; the dialog stays open and your choice is marked |
+| 2 | Reload | Your choice is kept |
+| 3 | Choose Automatic | English on this test page; on Playgama the platform's language |
+| 4 | Start a match, open the menu, change the language | Same cards, same turn, new language |
+| 5 | Play a round in Arabic on a phone, upright and sideways | Texts read from the right; friends, turn order and cards stay where they are |
+| 6 | Look at German, Japanese and Chinese: Lobby, How to Play, Collection, Missions, Records | Nothing is cut off; letters are complete |
+| 7 | Thai and English, as before | Nothing has changed except the globe |
+
+---
+
+# Preparation notes (before integration)
+
+Kept as written by the preparation task. Where they differ, the sections above describe the final state.
+
+## Preparation status
 
 Prepared in isolation from finalized V0.8.0-C (`0d71d4aa30eb93d52652f484094f7bae88350a89`). Scope follows [A-68 and A-69](../decision-log.md), the [approved Hybrid decisions](pre-sandbox-hybrid-decisions.md), and [localization section 7](pre-sandbox-expansion-spec.md#7-localization-and-language-selector). The app continues to run its existing EN/TH flow until integration. This branch adds no changes to the existing App, Bridge boot, Save V2, gameplay, rewards, Records, Collection, ads or analytics.
 

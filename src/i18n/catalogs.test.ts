@@ -1,17 +1,17 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { defaultSave, parseSave } from '../profile/save'
 import { LanguageDialog } from '../ui/LanguageDialog'
-import { formatDate, formatNumber, loadCatalog, translate, type Catalog } from './catalogs'
+import { catalogOf, loadCatalog } from './catalogs'
 import { en, type MessageId } from './en'
-import { interfaceDirection, LANGUAGES, LOCALES, preferredLanguage, savedLanguage, tableDirection } from './languages'
+import { activeLanguage, number, setLanguage, signed, t } from './i18n'
+import { automaticLanguage, interfaceDirection, LANGUAGES, LOCALES, savedLanguage, type Language } from './languages'
 
 const messageIds = Object.keys(en) as MessageId[]
-const deferred = /^(collection|item|place|records|mission|daily|goal)\./
-const draftIds = messageIds.filter(id => !deferred.test(id))
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map(match => match[1]).sort()
 
-// Shared spellings in these catalogs are intentional, including symbols and product vocabulary.
+// Spelled as in English on purpose somewhere: symbols, names and words the languages share.
 const shared = new Set<MessageId>([
   'app.title', 'app.version', 'common.ok', 'speed.normal', 'format.standard', 'menu.title',
   'table.menu', 'table.points', 'time.range', 'summary.total', 'he.summary.hand',
@@ -19,80 +19,93 @@ const shared = new Set<MessageId>([
   'he.trick.points', 'hd.bonus.allHearts', 'hd.bonus.moon', 'hd.bonus.grandSlam', 'hd.summary.bonus',
   'hd.summary.calcQueen', 'hd.summary.calcJack', 'hd.summary.hearts', 'hd.summary.special', 'reward.xp',
   'rank.2', 'rank.3', 'rank.4', 'rank.5', 'rank.6', 'rank.7', 'rank.8', 'rank.9', 'rank.T',
+  'mission.title', 'mission.progress', 'records.percent', 'collection.title', 'collection.tables', 'item.royalLounge', 'item.aurora',
 ])
 
-function verifyCatalog(messages: Catalog, ids: readonly MessageId[]) {
-  expect(Object.keys(messages).sort()).toEqual([...ids].sort())
-  for (const id of ids) {
-    const value = messages[id]
-    expect(value?.trim(), id).toBeTruthy()
-    expect(placeholders(value!), id).toEqual(placeholders(en[id]))
-    if (!shared.has(id)) expect(value?.trim(), id).not.toBe(en[id].trim())
-  }
-}
+const isolated = (text: string) => text.replace(/[⁦⁩]/g, '|')
+afterEach(() => setLanguage('en'))
 
-describe('language preferences', () => {
-  it('honors saved choices and reads supported Bridge tags without a browser fallback', () => {
-    for (const language of LANGUAGES) {
-      expect(savedLanguage(language)).toBe(language)
-      expect(preferredLanguage(language, 'de')).toBe(language)
-      expect(preferredLanguage(null, LOCALES[language].tag)).toBe(language)
-    }
-    expect(preferredLanguage(null, 'ZH_cn')).toBe('zh')
-    expect(preferredLanguage(null, 'zh-TW')).toBe('en')
-    expect(preferredLanguage(null, 'zh-Hant-CN')).toBe('en')
-    expect(preferredLanguage(null, 'zh-Latn')).toBe('en')
-    expect(preferredLanguage('constructor', 'pt-PT')).toBe('pt')
-    expect(preferredLanguage(null, 'uk-UA')).toBe('en')
-    expect(preferredLanguage(null, null)).toBe('en')
-    expect(preferredLanguage(null, 'thai')).toBe('en')
-    expect(savedLanguage('de-DE')).toBeNull()
-    expect(savedLanguage({ lang: 'th' })).toBeNull()
+describe('choice of language', () => {
+  it('Automatic reads the platform language; everything unsupported is English', () => {
+    for (const language of LANGUAGES) expect(automaticLanguage(LOCALES[language].tag)).toBe(language)
+    const cases = { ZH_cn: 'zh', 'zh-TW': 'en', 'zh-Hant-CN': 'en', 'pt-PT': 'pt', 'uk-UA': 'en', thai: 'en', '': 'en', '!': 'en' }
+    for (const [tag, language] of Object.entries(cases)) expect(automaticLanguage(tag), tag).toBe(language)
+    expect(automaticLanguage(null)).toBe('en')
   })
 
-  it('formats Arabic numbers and dates using Latin digits', () => {
-    expect(interfaceDirection('ar')).toBe('rtl')
-    expect(tableDirection).toBe('ltr')
-    expect(interfaceDirection('th')).toBe('ltr')
-    expect(formatNumber('ar', 1234)).toMatch(/1.234/)
-    expect(formatDate('ar', new Date('2026-12-17T00:00:00Z'), { year: 'numeric', timeZone: 'UTC' })).toContain('2026')
-    expect(formatNumber('de', 1234)).toBe('1.234')
+  it('a save keeps each of the twelve languages; an unknown value becomes Automatic and costs nothing else', () => {
+    const read = (language: unknown) => {
+      const save = defaultSave()
+      return parseSave(JSON.stringify({ ...save, profile: { ...save.profile, coins: 77, settings: { ...save.profile.settings, language } } }))
+    }
+    for (const language of LANGUAGES) expect(read(language).save.profile.settings.language).toBe(language)
+    for (const value of [null, undefined, 'xx', 'de-DE', 'constructor', { lang: 'th' }]) {
+      const { save, notice } = read(value)
+      expect(save.profile.settings.language).toBeNull()
+      expect([save.profile.coins, notice]).toEqual([77, 'none'])
+    }
+    expect(savedLanguage('toString')).toBeNull()
+  })
+
+  it('a catalog that cannot be loaded leaves English, and the next attempt works', async () => {
+    vi.resetModules()
+    const fresh = await import('./catalogs'), i18n = await import('./i18n')
+    expect(await fresh.loadCatalog('ar', { ar: () => Promise.reject(Error('offline')) })).toBe(false)
+    i18n.setLanguage('ar')
+    expect([i18n.activeLanguage(), i18n.t('common.close')]).toEqual(['en', 'Close'])
+    expect(await fresh.loadCatalog('ar')).toBe(true)
+    i18n.setLanguage('ar')
+    expect(i18n.activeLanguage()).toBe('ar')
+  })
+
+  it('the dialog shows Automatic and the twelve native names, with the player’s choice marked', () => {
+    const html = (choice: Language | null) => renderToStaticMarkup(createElement(LanguageDialog, { active: 'en', choice, onChoose: () => {}, onClose: () => {} }))
+    for (const choice of [null, 'ar'] as const) {
+      expect(html(choice).match(/aria-pressed=/g)).toHaveLength(13)
+      expect(html(choice).match(/aria-pressed="true"/g)).toHaveLength(1)
+    }
+    expect(html(null)).toContain('class="automatic" aria-pressed="true"')
+    for (const { name } of Object.values(LOCALES)) expect(html(null)).toContain(name)
   })
 })
 
-describe('catalog preparation', () => {
-  it('keeps English available without fetching a chunk and falls back when loading fails', async () => {
-    const failure = async () => { throw new Error('Chunk unavailable') }
-    expect(await loadCatalog('en', { en: failure })).toEqual({ language: 'en', messages: en })
-    expect(await loadCatalog('ar', { ar: failure })).toEqual({ language: 'en', messages: en })
-    expect(await loadCatalog('ja', {})).toEqual({ language: 'en', messages: en })
-  })
-
-  it('falls back per key for missing or blank draft entries and uses only supplied values', () => {
-    const catalog = { language: 'ar' as const, messages: { 'om.drawFrom': ' ', 'pr.prompt.exchange': '{name} {name}' } }
-    expect(translate(catalog, 'om.drawFrom', { name: 'Kai' })).toBe('Choose a hidden card from Kai.')
-    expect(translate(catalog, 'collection.title')).toBe('Collection')
-    expect(translate(catalog, 'pr.prompt.exchange', { name: 'Kai' })).toBe('Kai Kai')
-    expect(translate(catalog, 'pr.prompt.exchange', {})).toBe('{name} {name}')
-  })
-
-  it.each(LANGUAGES.filter(language => language !== 'en'))('validates %s keys, placeholders and translated values', async language => {
-    const catalog = await loadCatalog(language)
-    expect(catalog.language).toBe(language)
-    verifyCatalog(catalog.messages, language === 'th' ? messageIds : draftIds)
-  })
-
-  it('renders the standalone selector with native names and exactly one current choice', () => {
-    const html = renderToStaticMarkup(createElement(LanguageDialog, {
-      active: 'ar', title: 'اللغة', onChoose: () => {}, onClose: () => {},
-    }))
-    expect(html).toContain('role="dialog"')
-    expect(html).toContain('class="language-options" dir="rtl"')
-    expect(html.match(/aria-pressed=/g)).toHaveLength(12)
-    expect(html.match(/aria-pressed="true"/g)).toHaveLength(1)
-    for (const { tag, name } of Object.values(LOCALES)) {
-      expect(html).toContain(`lang="${tag}"`)
-      expect(html).toContain(name)
+describe('catalogs', () => {
+  it.each(LANGUAGES.filter(language => language !== 'en'))('%s has exactly the English keys, with placeholders and a translation', async language => {
+    expect(await loadCatalog(language)).toBe(true)
+    const messages = catalogOf(language)!
+    expect(Object.keys(messages).sort()).toEqual([...messageIds].sort())
+    for (const id of messageIds) {
+      const text: string = messages[id]
+      expect(text.trim(), id).toBeTruthy()
+      expect(text, id).toBe(text.normalize('NFC'))
+      expect(placeholders(text), id).toEqual(placeholders(en[id]))
+      if (!shared.has(id)) expect(text, id).not.toBe(en[id])
     }
+  })
+
+  it.each(LANGUAGES)('%s gives every item, mission and tab its own name', async language => {
+    await loadCatalog(language)
+    const messages = catalogOf(language)!
+    for (const group of [/^(item|place|tabletop)\./, /^game\.[a-zA-Z]+$/, /^mission\.group\./, /^collection\.(backs|avatars|places|tables)$/, /^suit\./]) {
+      const names = messageIds.filter(id => group.test(id)).map(id => messages[id])
+      expect(new Set(names).size, `${group}`).toBe(names.length)
+    }
+  })
+})
+
+describe('Arabic', () => {
+  it('uses Latin digits and keeps cards, sums and signed numbers in their own order', async () => {
+    await loadCatalog('ar')
+    setLanguage('ar')
+    expect([activeLanguage(), interfaceDirection('ar'), interfaceDirection('th')]).toEqual(['ar', 'rtl', 'ltr'])
+    expect(number(12345)).toMatch(/^12.345$/)
+    expect(isolated(signed(100))).toBe('|+100|')
+    expect(isolated(signed(-30))).toMatch(/\|.?-30\||.?\|-30\|/)
+    expect(isolated(t('howto.hd.5'))).toContain('|−500|')
+    expect(isolated(t('howto.pr.3'))).toContain('|2♠ 2♣|')
+    expect(isolated(t('howto.st.1'))).toContain('|A + 9|')
+    expect(isolated(t('mission.progress', { current: 3, target: 6 }))).toBe('|3/6|')
+    setLanguage('en')
+    expect(t('mission.progress', { current: 3, target: 6 })).toBe('3/6')
   })
 })

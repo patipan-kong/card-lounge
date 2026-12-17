@@ -3,12 +3,14 @@
 import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import type { Card } from '../core/cards'
 import { t, type Language } from '../i18n/i18n'
+import { LOCALES } from '../i18n/languages'
 import type { CharacterId } from '../profile/characters'
 import type { GameId, Speed } from '../profile/save'
 import { gameIcon, type Mood, type PortraitId } from './art'
 import { takeBreak } from './ad-flow'
 import { Avatar, CardBack, CardFace, characterName, Portrait } from './CardView'
 import { Icon } from './Icon'
+import { LanguageGlobe } from './LanguageDialog'
 import { placeMood } from './moods'
 import { GAME_NAME, HowToPlay, Modal, Segmented } from './Overlays'
 import { DoubleCoins, MatchReward, RoundReward, TableGame } from './Progress'
@@ -26,7 +28,8 @@ interface Settings {
   language: Language
   sfx: boolean
   onSpeed: (speed: Speed) => void
-  onLanguage: (language: Language) => void
+  /** Opens the language dialog over the menu. */
+  onLanguage: () => void
   onSfx: (on: boolean) => void
   onLeave: () => void
 }
@@ -194,8 +197,7 @@ export function TableOverlays({ game, overlay, onOverlay, settings }: {
         <button type="button" onClick={() => onOverlay('help')}>{t('howto.title')}</button>
         <Segmented label={t('settings.speed')} value={settings.speed} onChange={settings.onSpeed}
           options={[{ value: 'normal', label: t('speed.normal') }, { value: 'fast', label: t('speed.fast') }]} />
-        <Segmented label={t('settings.language')} value={settings.language} onChange={settings.onLanguage}
-          options={[{ value: 'en', label: 'English' }, { value: 'th', label: 'ไทย' }]} />
+        <button type="button" className="language-row" onClick={settings.onLanguage}><LanguageGlobe />{t('settings.language')}: <bdi>{LOCALES[settings.language].name}</bdi></button>
         <SoundSetting on={settings.sfx} onChange={settings.onSfx} />
         <button type="button" onClick={settings.onLeave}>{t('menu.leave')}</button>
         <p className="note">{t('menu.leaveNote')}</p>

@@ -67,6 +67,9 @@ export async function trustedTimeMs(): Promise<number | null> {
 /** True on a real host (Playgama, its Sandbox, the QA Tool). */
 export const hosted = () => !!bridge && bridge.platform.id !== MOCK_PLATFORM
 
+/** The host's language. The mock platform only repeats the browser's, which must not decide (Playgama 3.4.2). */
+export const platformLanguage = () => hosted() ? bridge!.platform.language : null
+
 /** Initialises the Bridge. Resolves to null, so the game runs standalone, when it is absent, fails or never answers. */
 export async function initBridge(candidate: BridgeLike | undefined = (globalThis as { bridge?: BridgeLike }).bridge,
   timeoutMs = initTimeoutMs): Promise<BridgeLike | null> {

@@ -108,7 +108,18 @@ and are not human refinement.
 | `cards/back-royal-lounge.svg` | Default card back in all six games (`back-lounge.svg` before V0.6.0) | Drawn for this project |
 | `cards/back-{cat-paw,cafe-latte,cherry-blossom,ocean-wave,starlight}.svg` | Card backs of the Collection (V0.6.0), 1–2 KB each | Drawn for this project |
 | `cards/back-{matcha-garden,palm-breeze,snowflake,aurora}.svg` | Card backs of the Collection (V0.8.1.1), 1–2 KB each | Drawn for this project |
-| `fonts/mitr-{latin,thai}-{400,600}.woff2` | All screens | Mitr, Cadson Demak, SIL Open Font License 1.1 (`fonts/OFL.txt`, shipped as `licenses/Mitr-OFL.txt`) |
+| `fonts/mitr-{latin,thai}-{400,600}.woff2` | All screens | Mitr, Cadson Demak, SIL Open Font License 1.1 (`fonts/Mitr-OFL.txt`) |
+| `fonts/mitr-ext-{400,600}.woff2` | Vietnamese and other accented Latin letters (V0.8.2) | Mitr, as above |
+| `fonts/rubik-{ru,ar}-{400,600}.woff2` | Russian, Arabic (V0.8.2) | Rubik, OFL 1.1 (`fonts/Rubik-OFL.txt`) |
+| `fonts/mplus-ja-{400,600}.woff2` | Japanese (V0.8.2) | M PLUS Rounded 1c, OFL 1.1 (`fonts/MPLUSRounded1c-OFL.txt`). Google Fonts has no licence file for it: the copyright line is from the font's own name table, which also names OFL 1.1 |
+| `fonts/notosanskr-ko-{400,600}.woff2` | Korean (V0.8.2) | Noto Sans KR, OFL 1.1 (`fonts/NotoSansKR-OFL.txt`) |
+| `fonts/notosanssc-zh-{400,600}.woff2` | Simplified Chinese (V0.8.2) | Noto Sans SC, OFL 1.1 (`fonts/NotoSansSC-OFL.txt`) |
+| `fonts/*-names-600.woff2` | The languages' own names in the language dialog (V0.8.2) | The same five families |
+
+The V0.8.2 fonts are subsets of the files in google/fonts at commit `214da10a99e5a6d390cb7465c4bd217f4d3f41ce`, with only the characters that
+`scripts/localization-glyphs.mjs` lists, renamed inside the file. The "600" files of Rubik, Noto Sans and M PLUS are cut at weight 700, which matches
+Mitr's 600 to the eye. Originals and the export script are kept outside the repository (`card-lounge-art-source/fonts-v082`). The build ships every
+licence in `licenses/`.
 
 Made in code, not pictures: the table's shape, the mat in each game's colour and the lobby's table edge (CSS, so they fit any window), card faces
 (DOM), icons (`ui/Icon.tsx`), the format pictures on the setup screen (inline SVG, `ui/GameSetup.tsx`). Sounds: [audio manifest](audio-manifest.md).

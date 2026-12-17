@@ -97,7 +97,7 @@ export const en = {
   'title.resumeDetail': '{format} · Round {round} of {total}',
 
   'settings.title': 'Settings',
-  'settings.language': 'Language',
+  'settings.language': 'Language', 'language.auto': 'Automatic',
   'settings.speed': 'AI speed',
   'settings.sfx': 'Sound effects', 'settings.on': 'On', 'settings.off': 'Off',
   'speed.normal': 'Normal',

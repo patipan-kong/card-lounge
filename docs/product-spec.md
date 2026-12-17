@@ -21,7 +21,7 @@ Items marked **(deferred)** are decided later, at the day shown; see `docs/decis
 - Cosmetic collection: card backs, characters and places (§5).
 - Records by game and format (§6).
 - Save and resume (§7).
-- English and Thai.
+- English and Thai; ten more languages since V0.8.2.
 - Desktop and mobile; responsive portrait, landscape and near-square windows.
 - Playgama integration with interstitial and rewarded advertisements (§9).
 
@@ -35,7 +35,6 @@ Items marked **(deferred)** are decided later, at the day shown; see `docs/decis
 - Gameplay boosts (may be considered after the Sandbox RC).
 - In-app purchases.
 - Undo, hints (except Hearts' Suggest Cards), replays.
-- Languages other than English and Thai.
 
 ## 2. Game selection
 
@@ -183,7 +182,7 @@ Overall: total completed matches, total wins, total abandoned, level, total XP.
 - `prefers-reduced-motion` shortens animations.
 
 **Text**
-- English and Thai; initial language from the platform, changeable in settings.
+- Twelve languages (A-68, V0.8.2): the platform's language or English at first, changeable with the globe in the Lobby or in the table menu.
 - No keyboard hints on touch devices; nothing depends on the Esc key.
 
 **Audio**

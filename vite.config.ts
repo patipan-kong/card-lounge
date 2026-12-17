@@ -1,17 +1,20 @@
 /// <reference types="vitest/config" />
 import playgamaBridge from '@playgama/bridge/vite'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 
 // The one source of the version the game displays: package.json.
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
-/** The font licence must travel with the font files (SIL OFL 1.1, condition 2). scripts/package.mjs checks it. */
+/** The font licences must travel with the font files (SIL OFL 1.1, condition 2). scripts/package.mjs checks them. */
 const fontLicence: Plugin = {
   name: 'font-licence',
   apply: 'build',
   generateBundle() {
-    this.emitFile({ type: 'asset', fileName: 'licenses/Mitr-OFL.txt', source: readFileSync(new URL('./src/assets/fonts/OFL.txt', import.meta.url)) })
+    const fonts = new URL('./src/assets/fonts/', import.meta.url)
+    for (const name of readdirSync(fonts).filter(file => file.endsWith('-OFL.txt'))) {
+      this.emitFile({ type: 'asset', fileName: `licenses/${name}`, source: readFileSync(new URL(name, fonts)) })
+    }
   },
 }
 

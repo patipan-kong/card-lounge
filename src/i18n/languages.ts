@@ -1,39 +1,34 @@
 export const LANGUAGES = ['en', 'th', 'zh', 'ja', 'ko', 'ar', 'ru', 'vi', 'de', 'fr', 'es', 'pt'] as const
-export type LocaleLanguage = typeof LANGUAGES[number]
+export type Language = typeof LANGUAGES[number]
 
-export const LOCALES = {
-  en: { name: 'English', tag: 'en-US' },
-  th: { name: 'ไทย', tag: 'th-TH' },
-  zh: { name: '简体中文', tag: 'zh-Hans' },
-  ja: { name: '日本語', tag: 'ja-JP' },
-  ko: { name: '한국어', tag: 'ko-KR' },
-  ar: { name: 'العربية', tag: 'ar-u-nu-latn' },
-  ru: { name: 'Русский', tag: 'ru-RU' },
-  vi: { name: 'Tiếng Việt', tag: 'vi-VN' },
-  de: { name: 'Deutsch', tag: 'de-DE' },
-  fr: { name: 'Français', tag: 'fr-FR' },
-  es: { name: 'Español', tag: 'es' },
-  pt: { name: 'Português', tag: 'pt-BR' },
-} satisfies Record<LocaleLanguage, { name: string; tag: string }>
-
-export function savedLanguage(value: unknown): LocaleLanguage | null {
-  return typeof value === 'string' ? LANGUAGES.find(language => language === value) ?? null : null
+/** `name`: as its readers write it. `lang`: for the page, which also chooses the fonts. `tag`: for numbers. */
+export const LOCALES: Record<Language, { name: string; lang: string; tag: string }> = {
+  en: { name: 'English', lang: 'en', tag: 'en-US' },
+  th: { name: 'ไทย', lang: 'th', tag: 'th-TH' },
+  zh: { name: '简体中文', lang: 'zh-Hans', tag: 'zh-Hans' },
+  ja: { name: '日本語', lang: 'ja', tag: 'ja-JP' },
+  ko: { name: '한국어', lang: 'ko', tag: 'ko-KR' },
+  ar: { name: 'العربية', lang: 'ar', tag: 'ar-u-nu-latn' }, // Latin digits, as on the cards
+  ru: { name: 'Русский', lang: 'ru', tag: 'ru-RU' },
+  vi: { name: 'Tiếng Việt', lang: 'vi', tag: 'vi-VN' },
+  de: { name: 'Deutsch', lang: 'de', tag: 'de-DE' },
+  fr: { name: 'Français', lang: 'fr', tag: 'fr-FR' },
+  es: { name: 'Español', lang: 'es', tag: 'es' },
+  pt: { name: 'Português', lang: 'pt-BR', tag: 'pt-BR' },
 }
 
-function platformLanguage(value: string | null | undefined): LocaleLanguage | null {
-  if (!value?.trim()) return null
+/** The player's own choice from the save; null, or a value this version does not know, means Automatic. */
+export const savedLanguage = (value: unknown): Language | null => LANGUAGES.find(language => language === value) ?? null
+
+/** Automatic: the platform's language, else English. Never the browser's (Playgama 3.4.2). */
+export function automaticLanguage(platform: string | null | undefined): Language {
+  if (!platform?.trim()) return 'en'
   try {
-    const locale = new Intl.Locale(value.trim().replaceAll('_', '-'))
-    if (locale.language === 'zh' && locale.maximize().script !== 'Hans') return null
-    return savedLanguage(locale.language)
-  } catch {
-    return null
-  }
+    const locale = new Intl.Locale(platform.trim().replaceAll('_', '-'))
+    // Traditional Chinese readers get English, not Simplified.
+    if (locale.language === 'zh' && locale.maximize().script !== 'Hans') return 'en'
+    return savedLanguage(locale.language) ?? 'en'
+  } catch { return 'en' }
 }
 
-export function preferredLanguage(saved: unknown, bridge: string | null | undefined): LocaleLanguage {
-  return savedLanguage(saved) ?? platformLanguage(bridge) ?? 'en'
-}
-
-export const interfaceDirection = (language: LocaleLanguage) => language === 'ar' ? 'rtl' : 'ltr'
-export const tableDirection = 'ltr'
+export const interfaceDirection = (language: Language) => language === 'ar' ? 'rtl' : 'ltr'

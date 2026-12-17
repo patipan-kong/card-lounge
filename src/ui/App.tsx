@@ -5,6 +5,8 @@ import { RULES } from '../games/hearts/scoring'
 import type { Format as HeartsFormat, Variant } from '../games/hearts/types'
 import { ROUNDS as PRESIDENT_ROUNDS, type Format } from '../games/president/types'
 import type { MessageId } from '../i18n/en'
+import { loadCatalog } from '../i18n/catalogs'
+import { automaticLanguage } from '../i18n/languages'
 import { LanguageContext, number, setLanguage, signed, t, type Language } from '../i18n/i18n'
 import { newHeartsMatch } from '../match/hearts'
 import { newPresidentMatch } from '../match/president'
@@ -19,7 +21,7 @@ import { levelOf } from '../profile/economy'
 import type { HumanAction } from '../profile/guidance'
 import { configOf, dismissResult, homeAction, inProgress, isNewPlayer, matchData, recordStep, startMatch as startInSave, touched } from '../profile/journey'
 import { useAdActive } from '../platform/ads'
-import { reportGameReady, usePageHidden, usePlatformState } from '../platform/bridge'
+import { platformLanguage, reportGameReady, usePageHidden, usePlatformState } from '../platform/bridge'
 import { storageFailed as hasStorageFailed, useStorageFailure } from '../platform/storage'
 import {
   DEFAULT_FORMAT, flushSave, GAME_FORMATS, getSave, saveWritable, isDynamicGame, updateSave,
@@ -43,6 +45,7 @@ import { OldMaidTable } from './OldMaidTable'
 import { GameSetup } from './GameSetup'
 import { SoundSetting } from './TableParts'
 import { Icon } from './Icon'
+import { LanguageDialog, LanguageGlobe } from './LanguageDialog'
 import { sfx, stopSound, unlockSound } from './sound'
 
 type Screen = 'title' | 'format' | 'table'
@@ -93,6 +96,8 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
   const [notice, setNotice] = useState<LoadNotice>(initialNotice)
   const [howTo, setHowTo] = useState<GameId | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [languageOpen, setLanguageOpen] = useState(false)
+  const languageRequest = useRef(0)
   /** The items to mark as new while the Collection is open; null when it is closed. */
   const [collection, setCollection] = useState<readonly ItemId[] | null>(null)
   const [recordsOpen, setRecordsOpen] = useState(false)
@@ -109,7 +114,7 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
   const save = getSave()
   const settings = save.profile.settings
   const visible = !platform.paused && !hidden && !adActive
-  const showRewards = visible && screen === 'title' && !missionsOpen && !recordsOpen && !settingsOpen && !collection && notice === 'none'
+  const showRewards = visible && screen === 'title' && !missionsOpen && !recordsOpen && !settingsOpen && !languageOpen && !collection && notice === 'none'
   const balance = useRef({ current: openingBalance ?? save.profile.coins, previous: openingBalance ?? save.profile.coins })
   const coins = save.profile.coins
   const previousBalance = coins > balance.current.current ? balance.current.current
@@ -138,7 +143,14 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
     updateSave(s => ({ ...s, profile: { ...s.profile, settings: { ...s.profile.settings, ...change } } }), true)
     refresh()
   }
-  const changeLanguage = (next: Language) => { setLanguageState(next); changeSettings({ language: next }) }
+  /** null: Automatic. Only the latest choice counts, and one whose catalog cannot be loaded changes nothing. */
+  const changeLanguage = async (choice: Language | null) => {
+    const request = ++languageRequest.current
+    const next = choice ?? automaticLanguage(platformLanguage())
+    if (!await loadCatalog(next) || request !== languageRequest.current) return
+    setLanguageState(next)
+    changeSettings({ language: choice })
+  }
   const changeSpeed = (speed: Speed) => changeSettings({ speed })
   const changeSfx = (on: boolean) => {
     changeSettings({ sfx: on })
@@ -244,7 +256,7 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
 
   const tableProps = {
     speed: settings.speed, language, sfx: settings.sfx, externalPause: platform.paused || hidden || adActive,
-    onSpeed: changeSpeed, onLanguage: changeLanguage, onSfx: changeSfx, onLeave: leaveTable, onPlayAgain: (format: AnyFormat) => playAgain({ game, format }), onFinish: finishMatch,
+    onSpeed: changeSpeed, onLanguage: () => setLanguageOpen(true), onSfx: changeSfx, onLeave: leaveTable, onPlayAgain: (format: AnyFormat) => playAgain({ game, format }), onFinish: finishMatch,
   }
 
   let content
@@ -330,6 +342,7 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
           </button>
           <button type="button" className="round-button records-button" aria-label={t('records.title')} onClick={() => setRecordsOpen(true)}><Icon name="trophy" /><span>{t('records.title')}</span></button>
           <button type="button" className="round-button settings-button" aria-label={t('settings.title')} onClick={() => setSettingsOpen(true)}><Icon name="gear" /><span>{t('settings.title')}</span></button>
+          <button type="button" className="round-button language-button" aria-label={t('settings.language')} onClick={() => setLanguageOpen(true)}><LanguageGlobe /></button>
         </div>
       </div>
     )
@@ -338,7 +351,7 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
   const place = equippedPlace(save.profile), table = equippedTable(save.profile)
   useEffect(() => preloadTable(table), [table])
   // The lobby moves only while it is what the player sees: not under a dialog, a pause, a hidden page or an ad.
-  const live = screen === 'title' && !settingsOpen && !collection && !recordsOpen && !missionsOpen && notice === 'none' && !platform.paused && !hidden && !adActive
+  const live = screen === 'title' && !settingsOpen && !languageOpen && !collection && !recordsOpen && !missionsOpen && notice === 'none' && !platform.paused && !hidden && !adActive
 
   return (
     <LanguageContext.Provider value={language}>
@@ -350,13 +363,12 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
         {content}
         {settingsOpen && (
           <Modal title={t('settings.title')} onClose={() => setSettingsOpen(false)} className="settings">
-            <Segmented label={t('settings.language')} value={language} onChange={changeLanguage}
-              options={[{ value: 'en', label: 'English' }, { value: 'th', label: 'ไทย' }]} />
             <Segmented label={t('settings.speed')} value={settings.speed} onChange={changeSpeed}
               options={[{ value: 'normal', label: t('speed.normal') }, { value: 'fast', label: t('speed.fast') }]} />
             <SoundSetting on={settings.sfx} onChange={changeSfx} />
           </Modal>
         )}
+        {languageOpen && <LanguageDialog active={language} choice={settings.language} onChoose={choice => void changeLanguage(choice)} onClose={() => setLanguageOpen(false)} />}
         {collection && <Collection save={save} fresh={collection} onBuy={buy} onEquip={equip} onClose={() => setCollection(null)} />}
         {missionsOpen && <Missions save={save} order={LOBBY_ORDER} initial={missionTab} onClose={() => setMissionsOpen(false)} />}
         {recordsOpen && <Records save={save} order={LOBBY_ORDER} onClose={() => setRecordsOpen(false)} />}

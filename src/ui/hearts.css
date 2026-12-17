@@ -25,7 +25,7 @@
 /* Q♠ (and the J♦ in Hearts Deluxe) stay marked on whoever took them. */
 .captured { font-weight: 700; padding: 0 5px; border-radius: 6px; background: #3d1a5e; color: #fff; white-space: nowrap; }
 .captured.JD { background: #15803d; }
-.num .captured { margin-left: 5px; font-size: 12px; }
+.num .captured { margin-inline-start: 5px; font-size: 12px; }
 
 .pass-info { display: flex; align-items: center; gap: 12px; line-height: 1.4; }
 .pass-info .avatar { width: 44px; height: 44px; }
@@ -42,8 +42,8 @@
 .hd-v-7H { --v: '-7'; } .hd-v-8H { --v: '-8'; } .hd-v-9H { --v: '-9'; } .hd-v-TH { --v: '-10'; } .hd-v-JH { --v: '-20'; }
 .hd-v-QH { --v: '-30'; } .hd-v-KH { --v: '-40'; } .hd-v-AH { --v: '-50'; } .hd-v-QS { --v: '-100'; } .hd-v-JD { --v: '+100'; }
 .deluxe-scoring .scores { width: 100%; }
-.deluxe-scoring td { padding: 4px 6px; text-align: left; }
-.deluxe-scoring td.num { text-align: right; white-space: nowrap; font-weight: 700; }
+.deluxe-scoring td { padding: 4px 6px; text-align: start; }
+.deluxe-scoring td.num { text-align: end; white-space: nowrap; font-weight: 700; }
 .deluxe-scoring .note, .deluxe-summary .note { font-size: 13px; margin-top: 6px; }
 .deluxe-summary .calc { font-weight: 600; color: #15713a; text-align: center; margin: -2px 0 6px; }
 .deluxe-summary .bonus-row { background: rgba(80, 200, 120, 0.25); }

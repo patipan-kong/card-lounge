@@ -82,7 +82,7 @@ export function labBridge(force = false): BridgeLike | undefined {
     EVENT_NAME: { AUDIO_STATE_CHANGED: 'audio', PAUSE_STATE_CHANGED: 'pause', INTERSTITIAL_STATE_CHANGED: 'interstitial', REWARDED_STATE_CHANGED: 'rewarded' },
     analytics: { send: (name, data) => write(`• ${name} ${JSON.stringify(data)}`) },
     platform: {
-      id: 'ad-lab', language: navigator.language, isAudioEnabled: true, get isPaused() { return paused },
+      id: 'ad-lab', language: new URLSearchParams(location.search).get('lang') ?? 'en', isAudioEnabled: true, get isPaused() { return paused },
       sendMessage: () => Promise.resolve(),
       on: (event, handler) => { handlers.set(event, [...handlers.get(event) ?? [], handler]) },
     },

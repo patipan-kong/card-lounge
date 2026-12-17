@@ -28,13 +28,18 @@ const forbidden = paths.filter(path => /\.(md|map)$|screenshot|review|mock/i.tes
 if (forbidden.length) throw Error(`Development files in dist: ${forbidden.join(', ')}`)
 if (files.some(file => /\.(js|html)$/.test(file) && readFileSync(file, 'utf8').includes('ad-lab'))) throw Error('dist/ contains the pretend ads of src/dev/ad-lab.ts.')
 
-// Every bundled font is Mitr, and its licence goes with it, unchanged.
+// Every bundled font belongs to a family with a licence here, and the licences go with them, unchanged.
+const FAMILIES = { mitr: 'Mitr', rubik: 'Rubik', mplus: 'MPLUSRounded1c', notosanssc: 'NotoSansSC', notosanskr: 'NotoSansKR' }
 const fonts = paths.filter(path => /\.(woff2?|ttf|otf)$/i.test(path))
-const unknown = fonts.filter(path => !/\/mitr-[^/]+$/.test(path))
+const familyOf = path => FAMILIES[path.split('/').pop().split('-')[0]]
+const unknown = fonts.filter(path => !familyOf(path))
 if (unknown.length) throw Error(`Fonts without a licence in the archive: ${unknown.join(', ')}`)
-const licence = 'licenses/Mitr-OFL.txt'
-if (fonts.length && !(paths.includes(licence) && readFileSync(join(dist, licence)).equals(readFileSync(join(root, 'src/assets/fonts/OFL.txt'))))) {
-  throw Error(`dist/${licence} is missing or differs from src/assets/fonts/OFL.txt. Run npm run build.`)
+// All of them, always: the smallest files are inside the style sheet and have no name of their own.
+for (const family of Object.values(FAMILIES)) {
+  const licence = `licenses/${family}-OFL.txt`
+  if (!(paths.includes(licence) && readFileSync(join(dist, licence)).equals(readFileSync(join(root, `src/assets/fonts/${family}-OFL.txt`))))) {
+    throw Error(`dist/${licence} is missing or differs from src/assets/fonts. Run npm run build.`)
+  }
 }
 
 const table = Array.from({ length: 256 }, (_, n) => {

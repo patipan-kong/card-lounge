@@ -2,7 +2,7 @@
 .icon.coin { width: 1.2em; height: 1.2em; }
 .coins { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-.app button.profile-plate { position: absolute; z-index: 4; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 4px 16px 4px 6px; border: 2px solid #fff3dc; background: var(--plate); color: #fff; text-align: left; box-shadow: 0 2px 6px rgba(60, 25, 30, 0.35); }
+.app button.profile-plate { position: absolute; z-index: 4; top: max(10px, env(safe-area-inset-top)); inset-inline-start: max(10px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 8px; min-height: 58px; padding-block: 4px; padding-inline: 6px 16px; border: 2px solid #fff3dc; background: var(--plate); color: #fff; text-align: start; box-shadow: 0 2px 6px rgba(60, 25, 30, 0.35); }
 .profile-plate .avatar { width: 46px; height: 46px; }
 .plate-text { display: grid; gap: 2px; min-width: 118px; font-size: 14px; line-height: 1.2; }
 .plate-top { display: flex; justify-content: space-between; gap: 12px; }
@@ -10,10 +10,10 @@
 .xp-bar { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.25); overflow: hidden; }
 .xp-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(#ffe277, #ffb31f); }
 .plate-link { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #ffe389; }
-.new-dot { position: absolute; top: -3px; left: 34px; width: 16px; height: 16px; border-radius: 50%; background: #ff4f6d; border: 2px solid #fff; }
+.new-dot { position: absolute; top: -3px; inset-inline-start: 34px; width: 16px; height: 16px; border-radius: 50%; background: #ff4f6d; border: 2px solid #fff; }
 /* Records and Settings share the corner; their widths follow the language. */
-.lobby-buttons { position: absolute !important; z-index: 4; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 8px; }
-.app .lobby-buttons button { position: static; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 14px 0 10px; font-size: 18px; }
+.lobby-buttons { position: absolute !important; z-index: 4; top: max(10px, env(safe-area-inset-top)); inset-inline-end: max(10px, env(safe-area-inset-right)); display: flex; gap: 8px; }
+.app .lobby-buttons button { position: static; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding-block: 0; padding-inline: 10px 14px; font-size: 18px; }
 .lobby-buttons span { font-size: 14px; font-weight: 600; }
 
 /* Under a result's headline, beside the portrait, where there is room without making the dialog taller. */
@@ -41,7 +41,7 @@
   .collection-bar { flex-wrap: wrap; gap: 4px 10px; }
   .collection-bar .segmented { flex: 1 1 100%; }
   .app .collection-bar .segmented button { flex: 1 1 auto; padding-inline: 0.2em; font-size: 15px; white-space: nowrap; }
-  .collection-bar .coins { margin-left: auto; }
+  .collection-bar .coins { margin-inline-start: auto; }
 }
 .items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
 .items li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 6px 8px; border-radius: 16px; border: 2px solid transparent; background: rgba(255, 255, 255, 0.75); text-align: center; }
@@ -90,7 +90,7 @@
 @media (orientation: landscape) and (max-height: 500px) {
   .stats.overall { padding-block: 3px; }
   .game-tabs { margin-block: 6px; }
-  .app .game-tabs button { grid-template-columns: auto minmax(0, 1fr); align-items: center; text-align: left; padding-block: 1px; font-size: 12px; }
+  .app .game-tabs button { grid-template-columns: auto minmax(0, 1fr); align-items: center; text-align: start; padding-block: 1px; font-size: 12px; }
   .game-tabs img { width: 26px; height: 30px; }
   .record-game { padding: 6px; }
   .record-format { padding: 5px 8px; }
@@ -128,7 +128,7 @@
 }
 
 @media (orientation: portrait) and (max-width: 760px), (orientation: landscape) and (max-height: 500px) {
-  .app button.profile-plate { min-height: 50px; padding: 2px 12px 3px 4px; gap: 6px; }
+  .app button.profile-plate { min-height: 50px; padding-block: 2px 3px; padding-inline: 4px 12px; gap: 6px; }
   .profile-plate .avatar { width: 40px; height: 40px; }
   .plate-text { min-width: 104px; font-size: 13px; gap: 1px; }
   .plate-link { font-size: 11px; }
@@ -141,8 +141,8 @@
   .items .card { --card-w: 44px; }
   .items[data-tab] .avatar { width: 56px; height: 56px; }
   /* Clear of the title on the left and, in Old Maid, of the revealed queen on the right. */
-  .summary .winner { padding-left: 138px; }
-  .om-summary .winner { padding-right: 62px; }
+  .summary .winner { padding-inline-start: 138px; }
+  .om-summary .winner { padding-inline-end: 62px; }
   .headline-block { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 12px; }
   .reward { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; }
   .reward-line { font-size: 15px; }

@@ -27,17 +27,17 @@
 .mission-state { padding: 1px 9px; border-radius: 12px; background: #fffc; color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.35; }
 .mission-list :is([data-state='completed'], [data-state='received']) .mission-state { background: #2d7a35; color: #fff; }
 /* Never by colour alone. */
-.mission-list :is([data-state='completed'], [data-state='received'])::after { content: '✓'; position: absolute; top: -5px; right: -4px; width: 24px; height: 24px; border: 2px solid #fff; border-radius: 50%; background: #2d7a35; color: #fff; font: 700 14px/20px system-ui, sans-serif; text-align: center; }
+.mission-list :is([data-state='completed'], [data-state='received'])::after { content: '✓'; position: absolute; top: -5px; inset-inline-end: -4px; width: 24px; height: 24px; border: 2px solid #fff; border-radius: 50%; background: #2d7a35; color: #fff; font: 700 14px/20px system-ui, sans-serif; text-align: center; }
 .missions .modal-body { padding: 6px 5px 2px; margin-inline: -5px; }
 .missions .note { margin-top: 8px; }
 /* Milestones: one below the other, each with its own progress. */
 .mission-list[data-tab='matches'] { grid-template-columns: minmax(0, 1fr); }
-.mission-list[data-tab='matches'] li { grid-template: 'icon name coins' auto 'icon bar state' auto / auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 10px 14px 10px 10px; text-align: left; }
+.mission-list[data-tab='matches'] li { grid-template: 'icon name coins' auto 'icon bar state' auto / auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding-block: 10px; padding-inline: 10px 14px; text-align: start; }
 .mission-list[data-tab='matches'] .mission-icon { grid-area: icon; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(#ffe389, #ffc73d); color: #8a4a0a; font-size: 24px; }
 .mission-list[data-tab='matches'] .mission-name { grid-area: name; justify-self: start; }
 .mission-list[data-tab='matches'] .coins { grid-area: coins; justify-self: end; }
 .mission-list[data-tab='matches'] .mission-state { grid-area: state; justify-self: end; max-width: 8.5em; text-align: center; }
-.mission-list[data-tab='matches'] li::after { top: 4px; right: auto; left: 2px; }
+.mission-list[data-tab='matches'] li::after { top: 4px; inset-inline: 2px auto; }
 .mission-progress { grid-area: bar; justify-self: stretch; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 @media (max-width: 480px) {
   .mission-list { gap: 8px 6px; }
@@ -50,12 +50,12 @@
 @media (orientation: portrait) and (max-width: 560px) { .app .modal.missions { --tab-height: 560px; } }
 /* Short landscape phones: the picture beside its text, as on the lobby's tiles. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .mission-overall { position: absolute; top: 20px; left: 34%; right: 76px; margin: 0; }
+  .mission-overall { position: absolute; top: 20px; inset-inline: 34% 76px; margin: 0; }
   .app .missions .segmented { margin-bottom: 4px; }
   .mission-list:not([data-tab='matches']) li { grid-template: 'icon name' 1fr 'icon coins' auto 'state state' auto / auto minmax(0, 1fr); align-content: stretch; gap: 1px 6px; padding: 5px 6px; }
   .mission-list:not([data-tab='matches']) .mission-icon { grid-area: icon; width: 50px; height: 42px; }
   .mission-list:not([data-tab='matches']) .mission-state { grid-area: state; }
-  .mission-list:not([data-tab='matches']) li::after { right: auto; left: -4px; }
+  .mission-list:not([data-tab='matches']) li::after { inset-inline: -4px auto; }
   .mission-list[data-tab='matches'] { gap: 6px; }
   .mission-list[data-tab='matches'] li { padding-block: 3px; gap: 0 12px; }
   .mission-list[data-tab='matches'] .mission-icon { width: 38px; height: 38px; font-size: 20px; }

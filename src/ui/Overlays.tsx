@@ -140,7 +140,7 @@ export function DeluxeScoring() {
   )
 }
 
-/** Two-option segmented control used for language and AI speed. */
+/** Two-option segmented control, for AI speed and sound. */
 export function Segmented<T extends string>({ label, value, options, onChange }: {
   label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void
 }) {

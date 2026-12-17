@@ -2,7 +2,7 @@
    table.css, and each game's own parts beside its table.
    The page itself never scrolls (Playgama 1.6.3); dialogs scroll inside themselves if needed. */
 
-/* Mitr, SIL Open Font License 1.1 (assets/fonts/OFL.txt): one rounded family for English and Thai. */
+/* Mitr, SIL Open Font License 1.1 (assets/fonts/Mitr-OFL.txt): one rounded family for every language in Latin or Thai script. The other scripts: languages.css. */
 @font-face { font-family: Mitr; font-weight: 400; font-display: swap; src: url('../assets/fonts/mitr-latin-400.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-200B, U+200E-206F, U+2212; }
 @font-face { font-family: Mitr; font-weight: 400; font-display: swap; src: url('../assets/fonts/mitr-thai-400.woff2') format('woff2'); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
 @font-face { font-family: Mitr; font-weight: 600; font-display: swap; src: url('../assets/fonts/mitr-latin-600.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-200B, U+200E-206F, U+2212; }
@@ -152,7 +152,7 @@ h1, h2, p { margin: 0; }
 .app .icon-button { min-width: 44px; padding: 0; }
 .modal p { line-height: 1.45; }
 .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 14px; }
-.howto { padding-left: 1.3em; margin: 0; display: grid; gap: 8px; line-height: 1.45; }
+.howto { padding-inline-start: 1.3em; margin: 0; display: grid; gap: 8px; line-height: 1.45; }
 .menu-list { display: grid; gap: 10px; }
 .menu-list .setting { justify-content: space-between; }
 .note { color: var(--muted); font-size: 13px; }
@@ -188,14 +188,14 @@ h1, h2, p { margin: 0; }
   @keyframes confetti { 0%, 80% { opacity: 1; } 100% { opacity: 0; transform: translate(calc((var(--i) - 9) * 4px), 420px) rotate(540deg); } }
 }
 .scores { width: 100%; border-collapse: collapse; font-size: 14px; }
-.scores th { color: var(--muted); font-weight: 500; text-align: right; padding: 4px; font-size: 12px; }
-.scores th:nth-child(2) { text-align: left; }
+.scores th { color: var(--muted); font-weight: 500; text-align: end; padding: 4px; font-size: 12px; }
+.scores th:nth-child(2) { text-align: start; }
 .scores td { padding: 5px 4px; border-top: 1px solid rgba(120, 70, 40, 0.18); vertical-align: middle; }
 .scores .who-cell { white-space: nowrap; }
-.scores .who-cell .avatar { width: 26px; height: 26px; margin-right: 4px; vertical-align: middle; }
+.scores .who-cell .avatar { width: 26px; height: 26px; margin-inline-end: 4px; vertical-align: middle; }
 .scores .left-cards { display: table-cell; }
 .scores .left-cards .card { display: inline-block; margin: 1px; vertical-align: middle; }
-.scores .num { text-align: right; font-variant-numeric: tabular-nums; }
+.scores .num { text-align: end; font-variant-numeric: tabular-nums; }
 .scores .total { font-weight: 750; }
 .me-row { background: rgba(255, 195, 46, 0.28); }
 .placements { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
@@ -229,7 +229,7 @@ h1, h2, p { margin: 0; }
   .winner { gap: 8px; margin-bottom: 3px; }
   .winner .portrait { width: 46px; height: 46px; }
   /* The picture and headline share the title's row. */
-  .summary .winner { margin-top: -34px; padding-left: 110px; min-height: 40px; }
+  .summary .winner { margin-top: -34px; padding-inline-start: 110px; min-height: 40px; }
   .summary .headline { font-size: 15px; }
   .headline.win { font-size: 21px; }
   .placements { gap: 3px; }

@@ -1,7 +1,0 @@
-/* Keep physical gameplay coordinates and DOM order even when the page is RTL. */
-:root[dir='rtl'] .app[data-screen='table'] { direction: ltr; }
-:root[dir='rtl'] .app[data-screen='table'] :is(.modal, .prompt-text, .bubble, .seat-status) { direction: rtl; }
-
-/* Scores and passing arrows are laid out in the same order as the table. */
-:root[dir='rtl'] .app[data-screen='table'] :is(.scores, .move, .num) { direction: ltr; }
-:root[dir='rtl'] .howto { padding-left: 0; padding-inline-start: 1.3em; }

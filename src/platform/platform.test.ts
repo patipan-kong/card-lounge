@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { initialLanguage } from '../i18n/i18n'
+import { automaticLanguage } from '../i18n/languages'
 import { en } from '../i18n/en'
 import { th } from '../i18n/th'
-import { currentPlatformState, hosted, initBridge, reportGameReady, resetBridge, type BridgeLike } from './bridge'
+import { currentPlatformState, hosted, initBridge, platformLanguage, reportGameReady, resetBridge, type BridgeLike } from './bridge'
 import { initStorage, persistNow, readKey, resetStorage, storageFailed, writeKey } from './storage'
 
 function fakeBridge(overrides: Partial<{ initialize: () => Promise<void>; get: () => Promise<unknown>; id: string; paused: boolean }> = {}) {
@@ -89,12 +89,12 @@ describe('language', () => {
     expect(th['howto.pr.4']).toContain('หากลงหมดมือแล้ว ผู้เล่นคนถัดไปตามเข็มนาฬิกาที่ยังมีไพ่จะเป็นผู้เริ่ม')
   })
 
-  it('prefers the saved setting, then the platform language', () => {
-    expect(initialLanguage('en', 'th')).toBe('en')
-    expect(initialLanguage(null, 'th-TH')).toBe('th')
-    expect(initialLanguage(null, 'en', 'th')).toBe('en')
-    expect(initialLanguage(null, undefined, 'th')).toBe('th')
-    expect(initialLanguage(null)).toBe('en')
+  it('Automatic follows a real host and ignores the mock platform, which repeats the browser', async () => {
+    expect(automaticLanguage(platformLanguage())).toBe('en')
+    await initBridge(fakeBridge({ id: 'mock' }).bridge)
+    expect(automaticLanguage(platformLanguage())).toBe('en')
+    await initBridge(fakeBridge().bridge)
+    expect(automaticLanguage(platformLanguage())).toBe('th')
   })
 
   it('the Thai catalog has every English key and keeps the placeholders', () => {

@@ -15,6 +15,7 @@ import type { MatchState as OldMaidState } from '../games/old-maid/types'
 import { isValidOldMaidState } from '../games/old-maid/validate'
 import { DEFAULT_CONFIG, FORMATS as DYNAMIC_FORMATS, PLAYER_COUNTS, type Format as DynamicFormat, type PlayerCount } from '../match/dynamic-config'
 import { isValidSumTenState } from '../games/sum-ten/validate'
+import { savedLanguage, type Language } from '../i18n/languages'
 import { readKey, writeKey } from '../platform/storage'
 import { isCharacterId, type CharacterId } from './characters'
 import { isAvatarId, isItemId, type AvatarId, type ItemId } from './collection'
@@ -46,7 +47,6 @@ export const DEFAULT_FORMAT: Record<GameId, AnyFormat> = {
 }
 /** The games played by three to six players; the others always have four. */
 export const isDynamicGame = (game: GameId): game is 'sum-ten' | 'old-maid' => game === 'sum-ten' || game === 'old-maid'
-export type Language = 'en' | 'th'
 export type Speed = 'normal' | 'fast'
 
 /** Everything needed to start the same match again. `playerCount` only for the 3–6 player games. */
@@ -55,6 +55,7 @@ export interface MatchConfig { game: GameId; format: AnyFormat; playerCount?: Pl
 export const START_SOURCES = ['play_now', 'home_again', 'setup', 'results'] as const
 export type StartSource = typeof START_SOURCES[number]
 
+/** `language`: the player's own choice; null follows the platform. */
 export interface Settings { language: Language | null; music: boolean; sfx: boolean; speed: Speed }
 
 /**
@@ -220,7 +221,7 @@ function readProfile(value: Record<string, unknown>): SaveData['profile'] {
     owned: Array.isArray(value.owned) ? value.owned.filter(item => typeof item === 'string') : [],
     equipped: { ...equipped, cardBack: slot('cardBack'), table: slot('table'), avatar: slot('avatar'), place: slot('place') },
     settings: {
-      ...settings, language: settings.language === 'en' || settings.language === 'th' ? settings.language : null,
+      ...settings, language: savedLanguage(settings.language),
       music: flag('music'), sfx: flag('sfx'), speed: settings.speed === 'fast' ? 'fast' : 'normal',
     },
     lastFormat,

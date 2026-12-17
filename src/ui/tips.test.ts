@@ -1,11 +1,12 @@
 // V0.5.0 review fixes: each guidance tip must be true in the state where it is shown (docs/rules).
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { legalActions as crazyLegal, playerView as crazyView } from '../games/crazy-eights/rules'
 import type { MatchState as CrazyState } from '../games/crazy-eights/types'
 import { legalActions as presidentLegal, playerView as presidentView } from '../games/president/rules'
 import type { MatchState as PresidentState } from '../games/president/types'
 import { applyAction, playerView as sumTenView } from '../games/sum-ten/rules'
 import type { MatchState as SumTenState } from '../games/sum-ten/types'
+import { loadCatalog } from '../i18n/catalogs'
 import { setLanguage, t } from '../i18n/i18n'
 import { newPresidentMatch } from '../match/president'
 import { newSavedMatch } from '../match/session'
@@ -14,6 +15,7 @@ import { presidentTip } from './PresidentTable'
 import { sumTenTip } from './SumTenTable'
 import { crazyEightsTip } from './Table'
 
+beforeAll(async () => { await loadCatalog('th') })
 afterEach(() => setLanguage('en'))
 const texts = (id: Parameters<typeof t>[0]) => (['en', 'th'] as const).map(language => { setLanguage(language); return t(id) })
 

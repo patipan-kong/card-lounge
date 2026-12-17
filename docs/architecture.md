@@ -52,6 +52,9 @@ src/
     ads.ts                One advertisement request at a time (A-66)
   i18n/
     en.ts, th.ts, i18n.ts
+    locales/              Ten more languages (V0.8.2)
+    languages.ts          The 12 languages; which one to use
+    catalogs.ts           Loads a language when it is needed
   ui/
     main.tsx, App.tsx     Screens: title, picker, format select, table, results, collection, records, settings
     table/                Table layout, Hand, Card, Pile, Seat, SuitPicker …
@@ -280,12 +283,15 @@ Other rules:
 ## Localisation
 
 - `i18n/en.ts` exports a flat object of message ids → English strings with `{placeholder}` slots.
-- `i18n/th.ts` is typed `Record<keyof typeof en, string>`, so a missing Thai string is a compile error.
+- `i18n/th.ts` and `i18n/locales/*.ts` are typed `Record<MessageId, string>`, so a missing string is a compile error. English is in the main
+  bundle; `i18n/catalogs.ts` loads the others one at a time, and the game stays in English if that fails.
 - `t(id, values?)` reads the active language; a React context re-renders on language change.
 - Engines and saves contain ids only (`'QS'`, `'president'`, `'roundOver'`), never text.
 - Numbers through `Intl.NumberFormat`. Thai text needs a font with Thai glyphs and line-breaking care (no-break
   space between number and unit); the font choice is made on Day 9.
-- Initial language: saved setting, else Bridge `platform.language` (`th` → Thai), else browser language, else English.
+- Language: the saved choice, else Bridge `platform.language` on a real host, else English; never the browser (V0.8.2, Playgama 3.4.2).
+- Arabic sets `dir="rtl"` on the document. Use logical CSS properties (`margin-inline-start`) outside the table; the table stays physical.
+- Fonts are subsets of the characters in use. `i18n/fonts.test.ts` fails when a text needs a character that no shipped file has.
 
 ## Testing and simulation
 

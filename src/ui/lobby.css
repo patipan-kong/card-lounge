@@ -23,7 +23,7 @@
 .choose { font-size: clamp(13px, 2vh, 17px); font-weight: 600; margin: 4px 0 0; background: rgba(255, 248, 234, 0.88); border-radius: 999px; padding: 0 14px; }
 .game-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); width: min(max(1080px, 142vh), 100%); flex: none; }
 .game-tile { position: relative; min-width: 0; display: flex; flex-direction: column; border-radius: 22px; border: 3px solid #fffaf0; background: radial-gradient(circle at 24% 30%, rgba(255, 255, 255, 0.75), transparent 46%), linear-gradient(160deg, var(--g1), var(--g2)); box-shadow: 0 4px 0 var(--gd), 0 8px 16px rgba(90, 40, 30, 0.28); transition: transform 0.15s ease; }
-.app button.tile-open { flex: 1; display: grid; grid-template: 'icon name' auto 'icon tag' auto 'icon time' auto / 42% minmax(0, 1fr); align-content: center; align-items: center; justify-items: start; text-align: left; column-gap: 8px; width: 100%; padding: clamp(6px, 1.2vh, 14px) 14px clamp(6px, 1.2vh, 14px) 8px; border: none; border-radius: 19px; background: none; color: #3f1d1a; }
+.app button.tile-open { flex: 1; display: grid; grid-template: 'icon name' auto 'icon tag' auto 'icon time' auto / 42% minmax(0, 1fr); align-content: center; align-items: center; justify-items: start; text-align: start; column-gap: 8px; width: 100%; padding-block: clamp(6px, 1.2vh, 14px); padding-inline: 8px 14px; border: none; border-radius: 19px; background: none; color: #3f1d1a; }
 .tile-icon { grid-area: icon; justify-self: center; width: 100%; height: clamp(72px, 13vh, 170px); object-fit: contain; filter: drop-shadow(0 4px 4px rgba(70, 25, 20, 0.28)); transition: transform 0.2s ease; }
 @media (hover: hover) {
   .game-tile:hover { transform: translateY(-4px); }
@@ -57,7 +57,7 @@
 @media (orientation: landscape) {
   .has-saved .tile-tagline { display: none; }
   .app .has-saved button.tile-open { grid-template: 'icon name' auto 'icon time' auto 'icon .' 46px / 42% minmax(0, 1fr); row-gap: 2px; }
-  .app .has-saved button.resume { position: absolute; left: calc(42% + 3px); right: 10px; bottom: 9px; margin: 0; }
+  .app .has-saved button.resume { position: absolute; inset-inline: calc(42% + 3px) 10px; bottom: 9px; margin: 0; }
 }
 /* Portrait and square: all six friends together above the logo. */
 @media (orientation: portrait) {
@@ -97,7 +97,7 @@
   /* No height for both: the match in progress matters more than the general duration. */
   .has-saved .tile-time { display: none; }
   .app .has-saved button.tile-open { grid-template: 'icon name' auto 'icon .' 42px / 24% minmax(0, 1fr); }
-  .app .has-saved button.resume { left: calc(24% + 3px); right: 5px; bottom: 5px; padding-inline: 2px; border-radius: 14px; }
+  .app .has-saved button.resume { inset-inline: calc(24% + 3px) 5px; bottom: 5px; padding-inline: 2px; border-radius: 14px; }
   .resume small { font-size: 11px; white-space: nowrap; }
   .tile-name { font-size: 16px; }
   .game-tile { border-radius: 16px; border-width: 2px; }
@@ -120,7 +120,7 @@
 .setup-panel { position: relative; flex: none; width: min(740px, 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 20px 18px; border: 4px solid #fffaf0; border-radius: 32px;
   background: linear-gradient(rgba(255, 255, 255, 0.7), transparent 45%), repeating-conic-gradient(from 45deg, rgba(255, 255, 255, 0.28) 0 25%, transparent 0 50%) 0 0 / 56px 56px, var(--soft);
   box-shadow: 0 0 0 3px var(--g2), 0 6px 0 3px var(--gd), 0 18px 36px rgba(70, 30, 10, 0.45); }
-.setup-head { display: grid; grid-template: 'icon name' auto 'icon goal' auto / auto minmax(0, 1fr); align-content: center; align-items: center; column-gap: 16px; width: 100%; text-align: left; }
+.setup-head { display: grid; grid-template: 'icon name' auto 'icon goal' auto / auto minmax(0, 1fr); align-content: center; align-items: center; column-gap: 16px; width: 100%; text-align: start; }
 .setup-icon { grid-area: icon; width: 112px; height: 104px; object-fit: contain; filter: drop-shadow(0 4px 4px rgba(70, 25, 20, 0.3)); }
 .setup-head h1 { grid-area: name; align-self: end; font-size: 40px; font-weight: 600; line-height: 1.2; color: var(--gd); paint-order: stroke; -webkit-text-stroke: 6px #fff; filter: drop-shadow(0 2px 0 var(--g2)); }
 .setup-goal { grid-area: goal; align-self: start; font-size: 16px; line-height: 1.4; text-wrap: balance; }
