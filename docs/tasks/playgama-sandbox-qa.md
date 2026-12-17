@@ -1,7 +1,7 @@
 # Playgama integration and Sandbox QA checklist (V0.9.1)
 
-Written against Playgama's live requirements, read on 17 December 2026. Numbers such as 2.1.6 are Playgama's. Nothing here has been done yet unless
-marked. Section 1 was done with V0.9.0 ([Phase 1](playgama-phase-1-qa.md)); V0.9.1 changed the Lobby layout and analytics only.
+Written against Playgama's live requirements, read on 17 December 2026. Numbers such as 2.1.6 are Playgama's. Sections 1 and 2 are done; V0.9.1 was
+published for qualification on 17 December 2026. Results so far and the next tasks: [qualification](playgama-qualification.md). Section 1 was done with V0.9.0 ([Phase 1](playgama-phase-1-qa.md)); V0.9.1 changed the Lobby layout and analytics only.
 
 **Archive:** `card-lounge-playgama-0.9.1.zip`, 8,236,203 bytes, SHA-256 `be5a280438d92ea5d03fddbc79ea45a563877e8834c28bade6616d976deea891`
 

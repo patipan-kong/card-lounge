@@ -38,11 +38,12 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | 0.8.1.1 | Five painted Card Tables, four more card backs (A-76, A-81); then the catalog is frozen for the Sandbox | **Completed**, approved by the owner and merged; Collection Freeze (A-83) ([report](tasks/v0-8-1-1-tables-card-backs.md)) |
 | 0.8.2 | Global Localization: 12 languages, standalone language selector | **Completed**, Localization Freeze (A-86); native-language review stays open as a publication gate ([report](tasks/v0-8-2-global-localization.md)) |
 | 0.9.0 | Audio, compliance (O-15), final polish and Sandbox RC; upload only with owner approval | **Completed** (A-90), Sandbox RC Freeze, tag `v0.9.0`; not uploaded ([report](tasks/v0-9-0-sandbox-rc.md)) |
-| 0.9.1 | Lobby logo in landscape windows, active play time and drop-off stage (A-91) | **Completed** (A-92), Sandbox RC Freeze, tag `v0.9.1`; not uploaded ([report](tasks/v0-9-1-lobby-telemetry.md)) |
+| 0.9.1 | Lobby logo in landscape windows, active play time and drop-off stage (A-91) | **Completed** (A-92), Sandbox RC Freeze, tag `v0.9.1`; published for Playgama Qualification on 17 December 2026 (A-94) ([report](tasks/v0-9-1-lobby-telemetry.md)) |
 | 0.9.x | Data-driven Sandbox Optimization against the actual qualification metrics | Not started |
 | 1.0.0 | Production Release | Not started |
 
 **Sandbox target (A-68): 18 December 2026.** A target, not a mandatory deadline: product quality and the acceptance gates come first.
+**Reached on 17 December 2026** (A-94).
 
 **Gameplay Freeze (A-53, 10 December 2026):** the core gameplay of all six games changes only through a separate
 approved task. Since V0.5.1 the same holds for the visual design and the basic sound effects (A-63), since V0.6.0 for progression and the economy (A-65), since V0.7.0 for monetization (A-67), since V0.8.1 for engagement (A-80), since V0.8.1.1 for the Collection catalog (A-83), and since V0.8.2 for localization (A-86). This is not Playgama production-release approval. A planned development break follows V0.4.0.
@@ -120,8 +121,8 @@ Leabtui was removed on 9 December 2026 (A-48).
 | Interstitial after the first round of Old Maid Extended | Felt slightly premature in the V0.7.0 playtest; judge with the real Playgama frequency (D-04). |
 | Visual and UI polish | Redesign in V0.5.1; final polish in V0.9.0. |
 | Physical-device verification | Phones and tablets, portrait and landscape. |
-| Live Playgama SDK and QA Tool verification | Not done yet; first step after the Sandbox RC ([checklist](tasks/playgama-sandbox-qa.md)). |
-| Playgama Sandbox submission | The V0.9.1 archive is ready; upload only with explicit owner approval. |
+| Live Playgama SDK and QA Tool verification | QA Tool passed on the hosted files; live checks are next ([tasks](tasks/playgama-qualification.md)). |
+| Playgama Sandbox submission | Published for qualification on 17 December 2026 (A-94). Catalog review is not approved. |
 
 ## Risks
 

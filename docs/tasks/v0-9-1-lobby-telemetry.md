@@ -5,8 +5,8 @@
 
 ## Status
 
-**Approved and completed** (A-92, 17 December 2026): the Playgama Sandbox Release Candidate, merged into `main`, tag `v0.9.1`. Not uploaded to
-Playgama. Next: [hosted checks](playgama-sandbox-qa.md).
+**Approved and completed** (A-92, 17 December 2026): the Playgama Sandbox Release Candidate, merged into `main`, tag `v0.9.1`. Published for
+Playgama Qualification the same day (A-94). Next: [live checks](playgama-qualification.md).
 
 - Tests 711 of 711, type check and production build pass.
 - Archive `release/card-lounge-playgama-0.9.1.zip`: 133 files, 8,236,203 bytes, SHA-256

@@ -3,7 +3,7 @@
 Draft game: The Card Lounge, `cmxrkeq2n04xkh50h9wtepxln`. Build: V0.9.1 (frozen, unchanged).
 
 **Status: saved in the Playgama draft on 17 December 2026, after owner approval (A-93).** The form values and all three
-covers are in the draft. The game archive is not uploaded and nothing is published for qualification.
+covers are in the draft. V0.9.1 was then uploaded and published for qualification (A-94, [status](playgama-qualification.md)).
 
 ## Form values
 
