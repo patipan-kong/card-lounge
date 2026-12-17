@@ -30,6 +30,7 @@ export interface BridgeLike {
     on(event: string, callback: Callback<string>): void
   }
   platform: {
+    getServerTime?(): Promise<unknown>
     readonly id: string
     readonly language: string
     readonly isAudioEnabled: boolean
@@ -54,6 +55,15 @@ declare const __APP_VERSION__: string
 
 let bridge: BridgeLike | null = null
 export const activeBridge = () => bridge
+/** Reads the pinned SDK's server clock. Missing or failing hosts provide no daily time. */
+export async function trustedTimeMs(): Promise<number | null> {
+  try {
+    const value = await bridge?.platform.getServerTime?.()
+    return typeof value === 'number' && Number.isSafeInteger(value) &&
+      value >= 1_577_836_800_000 && value < 253_402_214_400_000 ? value : null
+  } catch { return null }
+}
+
 /** True on a real host (Playgama, its Sandbox, the QA Tool). */
 export const hosted = () => !!bridge && bridge.platform.id !== MOCK_PLATFORM
 

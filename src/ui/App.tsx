@@ -1,11 +1,11 @@
-import { useEffect, useReducer, useState, type CSSProperties } from 'react'
+import { useEffect, useReducer, useRef, useState, type CSSProperties } from 'react'
 import { randomSeed } from '../core/rng'
 import { ROUNDS } from '../games/crazy-eights/types'
 import { RULES } from '../games/hearts/scoring'
 import type { Format as HeartsFormat, Variant } from '../games/hearts/types'
 import { ROUNDS as PRESIDENT_ROUNDS, type Format } from '../games/president/types'
 import type { MessageId } from '../i18n/en'
-import { LanguageContext, setLanguage, signed, t, type Language } from '../i18n/i18n'
+import { LanguageContext, number, setLanguage, signed, t, type Language } from '../i18n/i18n'
 import { newHeartsMatch } from '../match/hearts'
 import { newPresidentMatch } from '../match/president'
 import { DEFAULT_CONFIG, ROUNDS as DYNAMIC_ROUNDS } from '../match/dynamic-config'
@@ -20,9 +20,9 @@ import type { HumanAction } from '../profile/guidance'
 import { configOf, dismissResult, homeAction, inProgress, isNewPlayer, matchData, recordStep, startMatch as startInSave, touched } from '../profile/journey'
 import { useAdActive } from '../platform/ads'
 import { reportGameReady, usePageHidden, usePlatformState } from '../platform/bridge'
-import { useStorageFailure } from '../platform/storage'
+import { storageFailed as hasStorageFailed, useStorageFailure } from '../platform/storage'
 import {
-  DEFAULT_FORMAT, flushSave, GAME_FORMATS, getSave, isDynamicGame, updateSave,
+  DEFAULT_FORMAT, flushSave, GAME_FORMATS, getSave, saveWritable, isDynamicGame, updateSave,
   type AnyFormat, type AnyMatch, type GameId, type HeartsMatch, type LoadNotice, type MatchConfig, type OldMaidMatch, type PresidentMatch,
   type SavedMatch, type SaveData, type Speed, type StartSource, type SumTenMatch,
 } from '../profile/save'
@@ -30,7 +30,11 @@ import { commit, forgetStart, markReady, track } from './analytics'
 import { cardBack, FRIENDS, gameIcon, LOGO, placeStyle, portrait, toPortrait } from './art'
 import { CardBack, CardFace, HumanPortrait } from './CardView'
 import { Confirm, GAME_NAME, HowToPlay, Modal, Segmented } from './Overlays'
-import { Collection, ProfilePlate, Records, TableGame } from './Progress'
+import { Collection, itemName, ProfilePlate, Records, TableGame } from './Progress'
+import { GoalBalance, Missions, NextGoal } from './Engagement'
+import { useDailyReward } from './useDailyReward'
+import { missionProgress } from '../profile/engagement'
+import type { Goal } from '../profile/next-goal'
 import { HeartsTable } from './HeartsTable'
 import { PresidentTable } from './PresidentTable'
 import { Table } from './Table'
@@ -77,7 +81,9 @@ function configDetail({ game, format, playerCount }: MatchConfig, speed: Speed):
     t('time.about', { minutes: aboutMinutes(game, format, speed, playerCount) })].join(' · ')
 }
 
-export function App({ initialLanguage, notice: initialNotice }: { initialLanguage: Language; notice: LoadNotice }) {
+export function App({ initialLanguage, notice: initialNotice, historicalCoins = 0, openingBalance }: {
+  initialLanguage: Language; notice: LoadNotice; historicalCoins?: number; openingBalance?: number
+}) {
   const [language, setLanguageState] = useState(initialLanguage)
   setLanguage(language)
   const [screen, setScreen] = useState<Screen>('title')
@@ -90,6 +96,9 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   /** The items to mark as new while the Collection is open; null when it is closed. */
   const [collection, setCollection] = useState<readonly ItemId[] | null>(null)
   const [recordsOpen, setRecordsOpen] = useState(false)
+  const [missionsOpen, setMissionsOpen] = useState(false)
+  const [dailyCoins, setDailyCoins] = useState(0)
+  const [welcomeCoins, setWelcomeCoins] = useState(historicalCoins)
   const [confirmStart, setConfirmStart] = useState<MatchConfig | null>(null)
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const platform = usePlatformState()
@@ -98,6 +107,20 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   const storageFailed = useStorageFailure()
   const save = getSave()
   const settings = save.profile.settings
+  const visible = !platform.paused && !hidden && !adActive
+  const showRewards = visible && screen === 'title' && !missionsOpen && !recordsOpen && !settingsOpen && !collection && notice === 'none'
+  const balance = useRef({ current: openingBalance ?? save.profile.coins, previous: openingBalance ?? save.profile.coins })
+  const coins = save.profile.coins
+  const previousBalance = coins > balance.current.current ? balance.current.current
+    : coins < balance.current.current ? coins : balance.current.previous
+  useEffect(() => { balance.current = { current: coins, previous: previousBalance } }, [coins, previousBalance])
+
+  useDailyReward(visible, amount => { setDailyCoins(value => value + amount); refresh() })
+  useEffect(() => {
+    if (!showRewards || (!dailyCoins && !welcomeCoins)) return
+    const timer = setTimeout(() => { setDailyCoins(0); setWelcomeCoins(0) }, 2700)
+    return () => clearTimeout(timer)
+  }, [showRewards, dailyCoins, welcomeCoins])
 
   useEffect(() => { reportGameReady(); markReady() }, [])
 
@@ -138,8 +161,21 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
   }
   const equip = (id: ItemId) => { updateSave(s => equipItem(s, id), true); refresh() }
 
-  const recordMatch = (id: GameId, match: AnyMatch, meaningful: boolean, action: HumanAction | null) =>
-    commit(s => recordStep(s, id, match, action), meaningful)
+  const recordMatch = (id: GameId, match: AnyMatch, meaningful: boolean, action: HumanAction | null) => {
+    const before = getSave().profile.coins
+    commit(s => recordStep(s, id, match, action, saveWritable() && !hasStorageFailed()), meaningful)
+    if (getSave().profile.coins !== before) refresh()
+  }
+
+  const openMissions = (source: 'lobby' | 'next_goal') => {
+    track(['missions_opened', { source, completed_count: missionProgress(getSave()).filter(mission => mission.paid).length }])
+    setMissionsOpen(true)
+  }
+  const openGoal = (goal: Goal) => {
+    track(['next_goal_clicked', { source: 'lobby', goal_type: goal.kind, goal_id: goal.kind === 'mission' ? goal.mission.id : goal.id }])
+    if (goal.kind === 'mission') openMissions('next_goal')
+    else openCollection()
+  }
 
   const openTable = (match: AnyMatch) => {
     setGame(match.state.game)
@@ -253,6 +289,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
           </button>
         </div>
         <h2 className="choose">{t('home.choose')}</h2>
+        <NextGoal save={save} itemName={itemName} onOpen={openGoal} />
         <div className="game-tiles">
           {LOBBY_ORDER.map(id => {
             const saved = save.matches[id]
@@ -276,7 +313,16 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
           })}
         </div>
         <ProfilePlate save={save} onOpen={openCollection} />
+        {showRewards && (dailyCoins > 0 || welcomeCoins > 0) && (
+          <div className="engagement-receipt" role="status">
+            {dailyCoins > 0 && <span>{t('daily.reward', { coins: number(dailyCoins) })}</span>}
+            {welcomeCoins > 0 && <span>{t('mission.reward', { coins: number(welcomeCoins) })}</span>}
+          </div>
+        )}
         <div className="lobby-buttons">
+          <button type="button" className="round-button" aria-label={t('mission.title')} onClick={() => openMissions('lobby')}>
+            <Icon name="cards" /><span>{t('mission.title')}</span>
+          </button>
           <button type="button" className="round-button records-button" aria-label={t('records.title')} onClick={() => setRecordsOpen(true)}><Icon name="trophy" /><span>{t('records.title')}</span></button>
           <button type="button" className="round-button settings-button" aria-label={t('settings.title')} onClick={() => setSettingsOpen(true)}><Icon name="gear" /><span>{t('settings.title')}</span></button>
         </div>
@@ -287,10 +333,11 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
 
   const place = equippedPlace(save.profile)
   // The lobby moves only while it is what the player sees: not under a dialog, a pause, a hidden page or an ad.
-  const live = screen === 'title' && !settingsOpen && !collection && !recordsOpen && notice === 'none' && !platform.paused && !hidden && !adActive
+  const live = screen === 'title' && !settingsOpen && !collection && !recordsOpen && !missionsOpen && notice === 'none' && !platform.paused && !hidden && !adActive
 
   return (
     <LanguageContext.Provider value={language}>
+      <GoalBalance.Provider value={previousBalance}>
       {/* `inert`: while an ad is on its way or on screen, nothing here takes a press, a key or the focus. */}
       <div className="app" inert={adActive} data-screen={screen} data-game={screen === 'title' ? undefined : game} data-live={live || undefined} data-place={place}
         style={{ ...placeStyle(place), '--card-back': `url("${cardBack(equippedBack(save.profile))}")` } as CSSProperties}>
@@ -306,6 +353,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
           </Modal>
         )}
         {collection && <Collection save={save} fresh={collection} onBuy={buy} onEquip={equip} onClose={() => setCollection(null)} />}
+        {missionsOpen && <Missions save={save} onClose={() => setMissionsOpen(false)} />}
         {recordsOpen && <Records save={save} order={LOBBY_ORDER} onClose={() => setRecordsOpen(false)} />}
         {storageFailed && <div className="banner" role="status">{t('notice.storage')}</div>}
         {howTo && <HowToPlay game={howTo} onClose={() => setHowTo(null)} />}
@@ -321,6 +369,7 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
         )}
       </div>
       {adActive && <p className="ad-wait" role="status">{t('ad.wait')}</p>}
+      </GoalBalance.Provider>
     </LanguageContext.Provider>
   )
 }

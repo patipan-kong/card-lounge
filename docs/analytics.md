@@ -38,7 +38,18 @@ Common data on match events: `game`, `format`, `players` (3–6), `speed` (`norm
 | `reward_granted` | The bonus is added to the Coins | as above |
 | `ad_unavailable` | An ad could not be requested, or a rewarded ad ended before it opened | `placement`, `game`, `reason`: `unsupported`, `unsaved`, `paused` (paused or hidden before the call), `ignored`, `error`, `failed` (rewarded only) |
 
-- The last eight carry only the data listed. `first_match` on the reward events means the first **completed** match.
+The V0.8.1 engagement events carry only the fields listed below.
+
+| Event | Sent when | Data |
+| --- | --- | --- |
+| `daily_login_rewarded` | The daily gift is added to the save | `coins`, `source` (`startup`, `resume`, `midnight`, `retry`) |
+| `mission_completed` | A lifetime mission pays for the first time | `mission_id`, `coins`, `source` (`historical` or `match`) |
+| `missions_opened` | The player opens Missions | `source` (`lobby` or `next_goal`), `completed_count` |
+| `next_goal_clicked` | The player activates the Lobby goal | `goal_type` (`mission`, `coins`, `level`), `goal_id`, `source` (`lobby`) |
+
+Use `source=match` for organic mission completion. A replayed Results screen generates no new settlement event.
+
+- The last eight match and progression events carry only the data listed. `first_match` on the reward events means the first **completed** match.
 - **Requests are counted at the call.** `requested` is sent when the Bridge's show function is called, not at the press. If
   that call is ignored or throws, `ad_unavailable` follows it. A save that is not confirmed, a pause and a hidden page come before the call and
   count as `unavailable`.

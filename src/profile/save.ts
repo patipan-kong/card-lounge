@@ -18,6 +18,7 @@ import { isValidSumTenState } from '../games/sum-ten/validate'
 import { readKey, writeKey } from '../platform/storage'
 import { isCharacterId, type CharacterId } from './characters'
 import { isAvatarId, isItemId, type AvatarId, type ItemId } from './collection'
+import { readEngagement, type Engagement } from './engagement'
 import { levelOf, levelStart } from './economy'
 import { SKIPPED, TIPS, type Guides } from './guidance'
 
@@ -74,6 +75,8 @@ export interface SavedMatch<S extends { format: AnyFormat } = MatchState, O exte
   opponents: O
   /** The human's avatar for the whole match, never one of the opponents. Absent before 0.6.0: the cat. */
   avatar?: AvatarId
+  /** Mission Coins attributed to this result, separate from the base reward. */
+  missionCoins?: number
   state: S
   /** Completed rounds whose round XP is already granted. */
   roundsRewarded: number
@@ -110,6 +113,7 @@ export interface SaveData {
     guides?: Guides
     /** The level when the Collection was last opened; later unlocks are marked new. Since 0.6.0. */
     collectionSeen?: number
+    engagement?: Engagement
   }
   /** Per game and format; read through records.ts, which tolerates anything. */
   records: Record<string, unknown>
@@ -208,7 +212,7 @@ function readProfile(value: Record<string, unknown>): SaveData['profile'] {
   // A remembered format must belong to its game; unknown game keys are ignored, as before.
   const lastFormat = Object.fromEntries(Object.entries(object(value.lastFormat) ? value.lastFormat : {}).filter(([game, format]) =>
     isGameId(game) ? GAME_FORMATS[game].includes(format as AnyFormat) : typeof format === 'string'))
-  const { sumTenPlayers, oldMaidPlayers, recent, lastCompleted, guides, collectionSeen, ...rest } = value
+  const { sumTenPlayers, oldMaidPlayers, recent, lastCompleted, guides, collectionSeen, engagement: _engagement, ...rest } = value
   const completed = readLastCompleted(lastCompleted), readableGuides = readGuides(guides)
   return {
     ...rest,
@@ -259,10 +263,10 @@ export function parseSave(text: string | null): { save: SaveData; notice: LoadNo
     try {
       if (isValidSavedMatch(match, game)) {
         // Broken bookkeeping never costs the player a match.
-        const { track, earned, avatar, doubleUsed, ...rest } = match
+        const { track, earned, avatar, doubleUsed, missionCoins, ...rest } = match
         const summary = readEarned(earned);
         (matches as Record<GameId, unknown>)[game] = {
-          ...rest, ...(doubleUsed === true ? { doubleUsed } : {}), ...(isTrack(track) ? { track } : {}), ...(summary ? { earned: summary } : {}),
+          ...rest, ...(natural(missionCoins) && missionCoins > 0 && missionCoins <= 2000 ? { missionCoins } : {}), ...(doubleUsed === true ? { doubleUsed } : {}), ...(isTrack(track) ? { track } : {}), ...(summary ? { earned: summary } : {}),
           ...(isAvatarId(avatar) && !(match.opponents as string[]).includes(avatar) ? { avatar } : {}),
         }
         continue
@@ -272,7 +276,10 @@ export function parseSave(text: string | null): { save: SaveData; notice: LoadNo
     }
     if (notice === 'none') notice = 'matchDiscarded'
   }
-  return { save: { version: SAVE_VERSION, profile, records: object(raw.records) ? raw.records : {}, matches }, notice, writable: true }
+  const save: SaveData = { version: SAVE_VERSION, profile, records: object(raw.records) ? raw.records : {}, matches }
+  const engagement = readEngagement(save, object(raw.profile) ? raw.profile.engagement : undefined)
+  if (engagement) save.profile.engagement = engagement
+  return { save, notice, writable: true }
 }
 
 // The in-memory save and its persistence.

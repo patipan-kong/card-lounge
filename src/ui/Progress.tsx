@@ -1,6 +1,7 @@
 // Progression on screen (V0.6.0): the player's plate in the lobby, what a round or match paid, the Collection and the
 // Records. Everything is read from the save; payments themselves are made in profile/settlement.ts.
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { NextGoal } from './Engagement'
 import { number, signed, t } from '../i18n/i18n'
 import { useAdActive } from '../platform/ads'
 import { useStorageFailure } from '../platform/storage'
@@ -32,7 +33,7 @@ const PLACE_NAME: Record<PlaceId, MessageId> = {
 const TAB_NAME: Record<Slot, MessageId> = { cardBack: 'collection.backs', avatar: 'collection.avatars', place: 'collection.places' }
 const TAB_NOTE: Record<Slot, MessageId> = { cardBack: 'collection.backNote', avatar: 'collection.avatarNote', place: 'collection.placeNote' }
 const UNLOCKED: Record<Slot, MessageId> = { cardBack: 'reward.unlocked', avatar: 'reward.unlockedAvatar', place: 'reward.unlockedPlace' }
-const itemName = (id: ItemId) => isCardBackId(id) ? t(BACK_NAME[id]) : isPlaceId(id) ? t(PLACE_NAME[id]) : id === 'cat' ? t('item.cat') : CHARACTER_NAMES[id]
+export const itemName = (id: ItemId) => isCardBackId(id) ? t(BACK_NAME[id]) : isPlaceId(id) ? t(PLACE_NAME[id]) : id === 'cat' ? t('item.cat') : CHARACTER_NAMES[id]
 
 const Coin = () => (
   <svg className="icon coin" viewBox="0 0 24 24" aria-hidden="true">
@@ -92,7 +93,7 @@ export function RoundReward() {
 /** Under the result: everything this match paid. It comes from the saved summary, so a reload shows the same. */
 export function MatchReward() {
   const match = useTableMatch(), earned = match?.earned
-  if (!match || !earned) return null
+  if (!match || !earned) return <NextGoal save={getSave()} itemName={itemName} />
   const { streak } = recordOf(getSave(), match.state.game, match.format)
   return (
     <div className="reward">
@@ -100,7 +101,9 @@ export function MatchReward() {
         <Coins amount={earned.coins} plus /><span className="xp-gain">{t('reward.xp', { xp: number(earned.roundXp + earned.matchXp) })}</span>
         {streak > 1 && <span className="streak">{t('reward.streak', { count: number(streak) })}</span>}
       </span>
+      {!!match.missionCoins && <p className="mission-coins">{t('mission.reward', { coins: number(match.missionCoins) })}</p>}
       {earned.levels > 0 && <LevelUp level={earned.level} unlocked={earned.unlocked} />}
+      <NextGoal save={getSave()} itemName={itemName} />
     </div>
   )
 }

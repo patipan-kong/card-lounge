@@ -2,6 +2,7 @@
 // in a match stands for. Pure functions over the save, so reloads cannot repeat an event: an event belongs to a
 // transition, and a loaded match has already made its past transitions.
 import { guideDone, learnedTip, withGuide, type HumanAction } from './guidance'
+import { settleMissions } from './engagement'
 import { levelOf } from './economy'
 import { recordAbandoned } from './records'
 import { GAME_IDS, type AnyMatch, type GameId, type MatchConfig, type SaveData, type StartSource } from './save'
@@ -97,9 +98,20 @@ export function payMatches(save: SaveData, games: readonly GameId[] = GAME_IDS):
   return { save, events }
 }
 
+function missionEvents(rewards: ReturnType<typeof settleMissions>['rewards'], source: 'historical' | 'match'): JourneyEvent[] {
+  return rewards.map(({ id, coins }) => ['mission_completed', { mission_id: id, coins, source }])
+}
+
+export function settleOnLoad(save: SaveData, allowMissions: boolean) {
+  const paid = payMatches(save)
+  if (!allowMissions) return { ...paid, missionCoins: 0 }
+  const missions = settleMissions(paid.save)
+  return { save: missions.save, events: [...paid.events, ...missionEvents(missions.rewards, 'historical')], missionCoins: missions.coins }
+}
+
 /** Applies one step of a match to the save. `action` is what the human did, or null for an AI or automatic step. A step of a
  * match no longer in its slot (replaced, abandoned or closed) changes nothing: only `startMatch` fills a slot (review P2-02). */
-export function recordStep(save: SaveData, game: GameId, match: AnyMatch, action: HumanAction | null): { save: SaveData; events: JourneyEvent[] } {
+export function recordStep(save: SaveData, game: GameId, match: AnyMatch, action: HumanAction | null, allowMissions = false): { save: SaveData; events: JourneyEvent[] } {
   const before = save.matches[game]
   if (before?.id !== match.id) return { save, events: [] }
   // The table's copy of the match may predate `track` changes, so the saved copy decides.
@@ -131,7 +143,15 @@ export function recordStep(save: SaveData, game: GameId, match: AnyMatch, action
   }
   // The table's copy knows nothing of payments and advertisements either: the saved match alone says what is used up.
   const paid = { roundsRewarded: before.roundsRewarded, matchRewarded: before.matchRewarded, coinsDoubled: before.coinsDoubled,
-    adBreaksUsed: before.adBreaksUsed, ...(before.doubleUsed ? { doubleUsed: before.doubleUsed } : {}), ...(before.earned ? { earned: before.earned } : {}) }
+    adBreaksUsed: before.adBreaksUsed, ...(before.missionCoins ? { missionCoins: before.missionCoins } : {}), ...(before.doubleUsed ? { doubleUsed: before.doubleUsed } : {}), ...(before.earned ? { earned: before.earned } : {}) }
   const settled = payMatches(withMatch(next, game, { ...match, ...paid, ...(track ? { track } : {}) } as AnyMatch), [game])
-  return { save: settled.save, events: [...events, ...settled.events] }
+  if (!allowMissions || before.matchRewarded || !settled.save.matches[game]?.matchRewarded) {
+    return { save: settled.save, events: [...events, ...settled.events] }
+  }
+  const missions = settleMissions(settled.save)
+  const awarded = missions.save.matches[game]!
+  return {
+    save: missions.coins ? withMatch(missions.save, game, { ...awarded, missionCoins: missions.coins }) : missions.save,
+    events: [...events, ...settled.events, ...missionEvents(missions.rewards, 'match')],
+  }
 }

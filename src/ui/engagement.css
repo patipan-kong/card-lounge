@@ -1,0 +1,66 @@
+.app .next-goal {
+  margin-inline: auto;
+  max-width: min(100%, 33rem);
+  color: #502f2b;
+  background: #fff4df;
+  border-radius: 16px;
+  padding: 4px 12px;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: center;
+}
+.app button.next-goal { min-height: 44px; flex: none; }
+.next-goal strong { color: #7c4438; margin-inline-end: 0.35em; }
+.reward .next-goal { margin-block-start: 4px; }
+.mission-coins { color: #7c4438; font-weight: 650; }
+.app .modal.missions { width: min(620px, 100%); }
+.mission-overall { font-weight: 650; }
+.missions h3 { margin-block: 0.85em 0.3em; font-size: 1rem; }
+.mission-list { display: grid; gap: 4px; padding: 0; margin: 0; list-style: none; }
+.mission-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: #fff8eb;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.mission-list li span:last-child { font-weight: 650; }
+.mission-list .mission-done { background: #e6f0de; color: #315a39; }
+.title-screen > .engagement-receipt {
+  position: absolute;
+  z-index: 5;
+  top: calc(max(10px, env(safe-area-inset-top)) + 62px);
+  left: max(10px, env(safe-area-inset-left));
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  max-width: min(80%, 22rem);
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #fff1cf;
+  box-shadow: 0 3px 9px #4a25003b;
+  color: #502f2b;
+  font-size: 14px;
+  font-weight: 650;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .engagement-receipt { animation: engagement-appear 180ms ease-out; }
+  @keyframes engagement-appear { from { opacity: 0; transform: translateY(-4px); } }
+}
+@media (orientation: landscape) {
+  .title-screen > .next-goal { margin-top: 4px; }
+}
+@media (orientation: portrait) and (max-width: 390px) {
+  .app .title-screen button.profile-plate { max-width: calc(100% - 168px); padding-inline: 4px 8px; gap: 4px; }
+  .title-screen .profile-plate .avatar { width: 30px; height: 30px; flex-shrink: 0; }
+  .title-screen .plate-text { min-width: 0; }
+  .title-screen .plate-top { display: grid; gap: 0; }
+  .title-screen .lobby-buttons { gap: 4px; }
+}
+@media (max-width: 480px) {
+  .title-screen > .engagement-receipt { top: calc(max(10px, env(safe-area-inset-top)) + 54px); }
+}

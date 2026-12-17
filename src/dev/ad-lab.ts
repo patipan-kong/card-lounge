@@ -6,8 +6,8 @@ import type { BridgeLike } from '../platform/bridge'
 type Kind = 'interstitial' | 'rewarded'
 type Mode = 'play' | 'fail' | 'silent'
 
-export function labBridge(): BridgeLike | undefined {
-  if (!new URLSearchParams(location.search).has('ads')) return undefined
+export function labBridge(force = false): BridgeLike | undefined {
+  if (!force && !new URLSearchParams(location.search).has('ads')) return undefined
   const handlers = new Map<string, ((value: never) => void)[]>()
   const emit = (event: string, value: unknown) => { for (const handler of handlers.get(event) ?? []) handler(value as never) }
   const states: Record<Kind, string | null> = { interstitial: null, rewarded: null }
