@@ -349,7 +349,7 @@ export const th: Record<MessageId, string> = {
   'double.noBonus': 'ครั้งนี้ไม่ได้โบนัส แต่ {count} เหรียญของคุณยังอยู่ครบ',
   'double.claimed': 'ได้โบนัสแล้ว +{count} เหรียญ',
   'ad.wait': 'รอสักครู่…',
-  'daily.reward': 'ยินดีต้อนรับกลับมา! +{coins} เหรียญ',
+  'daily.reward': 'ของขวัญประจำวัน! +{coins} เหรียญ',
   'mission.title': 'ภารกิจ',
   'mission.overall': 'สำเร็จ {done} จาก {total} ภารกิจ',
   'mission.group.play': 'แมตช์แรก',

@@ -29,15 +29,16 @@ function fixture(scenario: string) {
 
 export function engagementLab() {
   const scenario = new URLSearchParams(location.search).get('engagement')
-  if (scenario !== 'clean' && scenario !== 'historical' && scenario !== 'final') return undefined
+  if (scenario !== 'clean' && scenario !== 'historical' && scenario !== 'final' && scenario !== 'sleep') return undefined
   const bridge = labBridge(true)!
   const prefix = `card-lounge-engagement/${scenario}/`
   const read = (key: string) => sessionStorage.getItem(prefix + key)
   const write = (key: string, value: string) => sessionStorage.setItem(prefix + key, value)
-  const epoch = Number(read('clock') ?? Date.UTC(2026, 11, 17, 12))
+  const epoch = Number(read('clock') ?? Date.UTC(2026, 11, 17, scenario === 'sleep' ? 20 : 12))
   const started = performance.now()
   let offline = read('offline') === 'true'
   const panel = document.createElement('details')
+  panel.id = 'engagement-lab'
   panel.style.cssText = 'position:fixed;bottom:4px;right:4px;z-index:990;background:#101820;color:white;padding:6px;font:13px sans-serif'
   panel.innerHTML = '<summary>Engagement playtest</summary><button type="button">Next UTC day and reload</button> <label><input type="checkbox"> Time unavailable</label>'
   const unavailable = panel.querySelector('input')!
@@ -48,6 +49,21 @@ export function engagementLab() {
     if (!offline) window.dispatchEvent(new Event('online'))
   }
   panel.querySelector('button')!.onclick = () => { write('clock', String(epoch + DAY_MS)); location.reload() }
+  let sleepOffset = 0
+  if (scenario === 'sleep') {
+    let sleeping = false
+    // Exercise the real visibility lifecycle while the mock Bridge jumps ahead eight hours.
+    Object.defineProperty(document, 'hidden', { get: () => sleeping || document.visibilityState === 'hidden' })
+    const sleep = document.createElement('button')
+    sleep.textContent = 'Simulate sleep'
+    sleep.onclick = () => {
+      sleeping = !sleeping
+      if (!sleeping) sleepOffset = 8 * 60 * 60 * 1000
+      sleep.textContent = sleeping ? 'Resume' : 'Simulate sleep'
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+    panel.append(document.createElement('br'), sleep)
+  }
   document.body.append(panel)
   return {
     ...bridge,
@@ -56,7 +72,7 @@ export function engagementLab() {
       get isPaused() { return bridge.platform.isPaused },
       getServerTime: async () => {
         if (offline) throw Error('Fixture time unavailable')
-        return Math.floor(epoch + performance.now() - started)
+        return Math.floor(epoch + sleepOffset + performance.now() - started)
       },
     },
     storage: {

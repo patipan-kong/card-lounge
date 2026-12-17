@@ -18,13 +18,31 @@ export async function readDailyTime(read: () => Promise<number | null>, timeoutM
 export function dailyClock(read: () => Promise<number | null>, monotonic = () => performance.now()) {
   let anchor: { time: number; elapsed: number } | undefined
   let pending: Promise<{ day: number; nextCheck: number } | null> | undefined
-  const sample = async () => {
+  let suspension = 0
+  let allowForward = false
+
+  const sample = async (started: number) => {
     const time = await readDailyTime(read)
-    if (time === null) return null
+    if (time === null || started !== suspension) return null
     const elapsed = monotonic()
-    if (anchor && Math.abs(time - anchor.time - (elapsed - anchor.elapsed)) > 120_000) return null
-    anchor ??= { time, elapsed }
+    const drift = anchor ? time - anchor.time - (elapsed - anchor.elapsed) : 0
+    if (drift < -120_000 || (drift > 120_000 && !allowForward)) return null
+    if (!anchor || drift > 120_000) anchor = { time, elapsed }
+    allowForward = false
     return { day: Math.floor(time / DAY_MS), nextCheck: DAY_MS - time % DAY_MS + 250 }
   }
-  return () => pending ??= sample().finally(() => { pending = undefined })
+
+  return {
+    check() {
+      if (pending) return pending
+      const request = sample(suspension).finally(() => { if (pending === request) pending = undefined })
+      return pending = request
+    },
+    suspend() {
+      // Some browsers stop their monotonic clock during sleep. Use a fresh Bridge sample on return.
+      suspension++
+      pending = undefined
+      allowForward = true
+    },
+  }
 }

@@ -15,14 +15,15 @@ export function useDailyReward(active: boolean, announce: (coins: number) => voi
   callback.current = announce
 
   useEffect(() => {
-    if (!active || !saveWritable() || storageFailed()) return
+    if (!active) { clock.current!.suspend(); return }
+    if (!saveWritable() || storageFailed()) return
     let disposed = false, checking = false, failures = 0
     let timer: ReturnType<typeof setTimeout> | undefined
     const check = async (source: 'startup' | 'resume' | 'midnight' | 'retry') => {
       if (disposed || checking || !saveWritable() || storageFailed()) return
       clearTimeout(timer)
       checking = true
-      const sample = await clock.current!()
+      const sample = await clock.current!.check()
       checking = false
       if (disposed || !canPlay() || adActive() || !saveWritable() || storageFailed()) return
       if (!sample) {
@@ -39,15 +40,19 @@ export function useDailyReward(active: boolean, announce: (coins: number) => voi
       timer = setTimeout(() => void check('midnight'), sample.nextCheck)
     }
     const retry = () => { failures = 0; void check('resume') }
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) clock.current!.suspend()
+      retry()
+    }
     void check(started.current ? 'resume' : 'startup')
     started.current = true
     window.addEventListener('online', retry)
-    window.addEventListener('pageshow', retry)
+    window.addEventListener('pageshow', onPageShow)
     return () => {
       disposed = true
       clearTimeout(timer)
       window.removeEventListener('online', retry)
-      window.removeEventListener('pageshow', retry)
+      window.removeEventListener('pageshow', onPageShow)
     }
   }, [active])
 }

@@ -347,7 +347,7 @@ export const en = {
   'double.noBonus': 'No bonus this time. Your {count} Coins are safe.',
   'double.claimed': 'Bonus received: +{count} Coins',
   'ad.wait': 'One moment…',
-  'daily.reward': 'Welcome back! +{coins} Coins',
+  'daily.reward': 'Your Daily Gift! +{coins} Coins',
   'mission.title': 'Missions',
   'mission.overall': '{done} of {total} completed',
   'mission.group.play': 'First matches',

@@ -290,6 +290,12 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
         </div>
         <h2 className="choose">{t('home.choose')}</h2>
         <NextGoal save={save} itemName={itemName} onOpen={openGoal} />
+        {showRewards && (dailyCoins > 0 || welcomeCoins > 0) && (
+          <div className="engagement-receipt" role="status">
+            {dailyCoins > 0 && <span>{t('daily.reward', { coins: number(dailyCoins) })}</span>}
+            {welcomeCoins > 0 && <span>{t('mission.reward', { coins: number(welcomeCoins) })}</span>}
+          </div>
+        )}
         <div className="game-tiles">
           {LOBBY_ORDER.map(id => {
             const saved = save.matches[id]
@@ -313,15 +319,9 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
           })}
         </div>
         <ProfilePlate save={save} onOpen={openCollection} />
-        {showRewards && (dailyCoins > 0 || welcomeCoins > 0) && (
-          <div className="engagement-receipt" role="status">
-            {dailyCoins > 0 && <span>{t('daily.reward', { coins: number(dailyCoins) })}</span>}
-            {welcomeCoins > 0 && <span>{t('mission.reward', { coins: number(welcomeCoins) })}</span>}
-          </div>
-        )}
         <div className="lobby-buttons">
           <button type="button" className="round-button" aria-label={t('mission.title')} onClick={() => openMissions('lobby')}>
-            <Icon name="cards" /><span>{t('mission.title')}</span>
+            <Icon name="checklist" /><span>{t('mission.title')}</span>
           </button>
           <button type="button" className="round-button records-button" aria-label={t('records.title')} onClick={() => setRecordsOpen(true)}><Icon name="trophy" /><span>{t('records.title')}</span></button>
           <button type="button" className="round-button settings-button" aria-label={t('settings.title')} onClick={() => setSettingsOpen(true)}><Icon name="gear" /><span>{t('settings.title')}</span></button>

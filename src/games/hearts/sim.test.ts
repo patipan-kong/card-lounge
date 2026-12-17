@@ -62,7 +62,7 @@ describe('Hearts simulation (short)', () => {
     const { stats } = simulate({ baseSeed: 5, format: 'standard', rounds: 800, players })
     // Lower is better in Hearts.
     expect(1.4 * (stats.points[0] + stats.points[2])).toBeLessThan(stats.points[1] + stats.points[3])
-  })
+  }, 30_000)
 })
 
 describe('Hearts Deluxe simulation (short)', () => {

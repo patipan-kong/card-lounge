@@ -30,10 +30,8 @@
 .mission-list li span:last-child { font-weight: 650; }
 .mission-list .mission-done { background: #e6f0de; color: #315a39; }
 .title-screen > .engagement-receipt {
-  position: absolute;
-  z-index: 5;
-  top: calc(max(10px, env(safe-area-inset-top)) + 62px);
-  left: max(10px, env(safe-area-inset-left));
+  flex: none;
+  text-align: center;
   display: grid;
   gap: 3px;
   width: max-content;
@@ -60,7 +58,4 @@
   .title-screen .plate-text { min-width: 0; }
   .title-screen .plate-top { display: grid; gap: 0; }
   .title-screen .lobby-buttons { gap: 4px; }
-}
-@media (max-width: 480px) {
-  .title-screen > .engagement-receipt { top: calc(max(10px, env(safe-area-inset-top)) + 54px); }
 }
