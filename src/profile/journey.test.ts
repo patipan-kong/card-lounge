@@ -9,7 +9,7 @@ import { stepAI as stepCrazyEights } from '../match/controller'
 import { stepAI as stepHearts } from '../match/hearts'
 import { aboutMinutes, LOBBY_MINUTES } from './duration'
 import { guideDone, SKIPPED, tipActive, TIPS, withGuide } from './guidance'
-import { configOf, dismissResult, FIRST_MATCH, homeAction, inProgress, isNewPlayer, recordStep, startMatch, touched, withMatch, type JourneyEvent } from './journey'
+import { addActiveTime, configOf, dismissResult, FIRST_MATCH, homeAction, inProgress, isNewPlayer, leaveEvents, recordStep, stageOf, startMatch, touched, withMatch, type JourneyEvent } from './journey'
 import { defaultSave, GAME_FORMATS, GAME_IDS, parseSave, type AnyFormat, type AnyMatch, type GameId, type MatchConfig, type SaveData } from './save'
 
 const PLAYERS = [3, 4, 5, 6] as const
@@ -113,7 +113,8 @@ describe('closing results with several finished matches (P2-01)', () => {
 describe('a whole match in every configuration', () => {
   it.each(CONFIGS.map((config, index) => [`${config.game} ${config.format} ${config.playerCount ?? 4}p`, config, index] as const))('%s', (_, config, index) => {
     const started = startMatch(defaultSave(), create(config, 900 + index), 'play_now')
-    expect(started.events).toEqual([['match_started', { game: config.game, format: config.format, players: config.playerCount ?? 4, speed: 'normal', source: 'play_now', first_match: true }]])
+    expect(started.events).toEqual([['match_started', { game: config.game, format: config.format, players: config.playerCount ?? 4, speed: 'normal', source: 'play_now', first_match: true,
+      stage: [config.game, config.format, ...(config.playerCount ? [`${config.playerCount}p`] : []), 1].join('/') }]])
     const { save, events } = playOut(started.save, config.game)
     const rounds = save.matches[config.game]!.state.round.number
     expect(named(events, 'first_human_action')).toHaveLength(1)
@@ -282,5 +283,53 @@ describe('duration labels', () => {
       expect(Math.max(...all), game).toBeLessThanOrEqual(to)
       expect(Math.min(...all), game).toBeGreaterThanOrEqual(from)
     }
+  })
+})
+
+describe('active play time and stage (V0.9.1)', () => {
+  const config = { game: 'old-maid', format: 'standard', playerCount: 6 } as const
+  const begin = () => startMatch(defaultSave(), create(config, 5), 'setup').save
+  const reload = (save: SaveData) => parseSave(JSON.stringify(save)).save
+
+  it('counts a match from its start through leaving, reloading and resuming, up to its end', () => {
+    let save = addActiveTime(begin(), 'old-maid', 61_400)
+    expect(leaveEvents(save, 'old-maid')).toEqual([['match_left', { game: 'old-maid', format: 'standard', players: 6, speed: 'normal', round: 1,
+      stage: 'old-maid/standard/6p/1', active_seconds: 61 }]])
+    save = addActiveTime(reload(save), 'old-maid', 30_000)
+    expect(leaveEvents(save, 'old-maid')[0][1].active_seconds).toBe(91)
+    const done = playOut(save, 'old-maid', { reload: true })
+    expect(named(done.events, 'match_completed')).toMatchObject([{ active_seconds: 91, stage: 'old-maid/standard/6p/5' }])
+    // Finished: nothing is added or sent again.
+    expect(addActiveTime(done.save, 'old-maid', 5000)).toBe(done.save)
+    expect(leaveEvents(done.save, 'old-maid')).toEqual([])
+  })
+
+  it('a match ends once, completed or abandoned, so the sum over those two events counts no time twice', () => {
+    const left = addActiveTime(begin(), 'old-maid', 20_000)
+    const second = startMatch(reload(left), create(config, 6), 'setup')
+    expect(second.events.map(([name, data]) => [name, data.active_seconds, data.stage])).toEqual([
+      ['match_abandoned', 20, 'old-maid/standard/6p/1'], ['match_started', undefined, 'old-maid/standard/6p/1']])
+    const { events } = playOut(addActiveTime(second.save, 'old-maid', 300_000), 'old-maid')
+    const ends = [...second.events, ...events].filter(([name]) => name === 'match_completed' || name === 'match_abandoned')
+    expect(ends.reduce((sum, [, data]) => sum + (data.active_seconds as number), 0)).toBe(320)
+  })
+
+  it('a match saved before 0.9.1 reports its stage but no time, and a broken total costs only itself', () => {
+    const { activeMs: _, ...old } = begin().matches['old-maid']!
+    const save = addActiveTime(reload(withMatch(begin(), 'old-maid', old as AnyMatch)), 'old-maid', 5000)
+    expect(save.matches['old-maid']).toBeDefined()
+    expect(leaveEvents(save, 'old-maid')[0][1]).toMatchObject({ stage: 'old-maid/standard/6p/1' })
+    expect(leaveEvents(save, 'old-maid')[0][1]).not.toHaveProperty('active_seconds')
+    for (const activeMs of [-1, 1.5, 'x', null]) {
+      const read = parseSave(JSON.stringify(withMatch(begin(), 'old-maid', { ...old, activeMs } as AnyMatch)))
+      expect(read.notice).toBe('none')
+      expect(read.save.matches['old-maid']).not.toHaveProperty('activeMs')
+    }
+  })
+
+  it('stages are a bounded list: games played to a score stop at 20', () => {
+    const match = create({ game: 'hearts', format: 'classic' }, 1)
+    const at = (number: number) => stageOf({ ...match, state: { ...match.state, round: { ...match.state.round, number } } } as AnyMatch)
+    expect([at(1), at(20), at(31)]).toEqual(['hearts/classic/1', 'hearts/classic/20', 'hearts/classic/20'])
   })
 })

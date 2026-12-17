@@ -1,11 +1,13 @@
 // React side of the match controller, shared by both games: applies human actions, runs AI turns with a delay, and
 // reports every change so App can keep the save current. Each game supplies a Driver (match/session.ts).
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { GameEvent as CrazyEightsEvent } from '../games/crazy-eights/types'
 import type { Driver, Step } from '../match/session'
 import { adActive } from '../platform/ads'
 import { currentPlatformState } from '../platform/bridge'
 import type { Speed } from '../profile/save'
+import { roundOver } from '../profile/settlement'
+import { runPlayClock } from './play-clock'
 
 export const AI_DELAY_MS: Record<Speed, number> = { normal: 850, fast: 320 }
 export const ANIMATION_MS: Record<Speed, number> = { normal: 320, fast: 170 }
@@ -13,7 +15,7 @@ const HURRY_MS = 90
 
 export interface EventBatch<E = CrazyEightsEvent> { id: number; events: E[] }
 
-export function useMatch<M, A, E>(initial: M, driver: Driver<M, A, E>, options: {
+export function useMatch<M extends { state: { phase: string } }, A, E>(initial: M, driver: Driver<M, A, E>, options: {
   speed: Speed
   paused: boolean
   /** `action` is the human's own action, or null for AI and automatic steps. */
@@ -39,6 +41,13 @@ export function useMatch<M, A, E>(initial: M, driver: Driver<M, A, E>, options: 
     apply(driver.humanAction(match, action), automatic ? null : action)
     return true
   }, [apply, isPaused, match, driver])
+
+  // At once with the render that pauses or ends a round: the page may be frozen before a passive effect runs.
+  const playing = !options.paused && !roundOver(match)
+  useLayoutEffect(() => {
+    runPlayClock(playing)
+    return () => runPlayClock(false)
+  }, [playing])
 
   const aiTurn = driver.aiToAct(match)
   // Speeding up lasts until the human must act again.

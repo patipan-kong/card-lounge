@@ -198,6 +198,8 @@
 @media (orientation: landscape) and (max-height: 500px) {
   .table { --bust: 56px; --card-w: clamp(42px, 15.5vh, 70px); grid-template-columns: 104px minmax(0, 1fr) 104px; }
   .table:has(.crowd) { --bust: 50px; }
+  /* Above the plate, which holds name and points in one row here (V0.9.1). */
+  .crowd .backs { top: 0; }
   .far-side.crowd { gap: 2vw; }
   .seat-status { font-size: 10px; gap: 2px; padding: 0 4px; }
   .seat-status .captured { padding: 0 3px; }

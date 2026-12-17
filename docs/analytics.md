@@ -8,7 +8,7 @@ definitions**, which are unknown until Sandbox publication.
 
 The Bridge records these itself: SDK initialisation, platform messages such as `game_ready`, session start and end,
 advertisements, purchases, periodic pings and uncaught errors. Earlier projects' telemetry also shows `gameplay_30s`
-and `gameplay_60s`. Use them where available; do not duplicate them.
+and `gameplay_60s`. Use them where available; do not duplicate them. They include time in the Lobby.
 
 ## Events
 
@@ -18,14 +18,14 @@ Common data on match events: `game`, `format`, `players` (3–6), `speed` (`norm
 | --- | --- | --- |
 | `play_now_clicked` | The primary title button is used | `mode` (`new`, `continue`, `again`), `new_player` |
 | `game_selected` | New match is pressed on a tile (opens setup) | only `game`, `has_saved` |
-| `match_started` | A new match exists and its table opens | `source` (`play_now`, `home_again`, `setup`, `results`), `first_match`, `session_match` (1–20), `session_games` (1–6), `ready_seconds` |
+| `match_started` | A new match exists and its table opens | `source` (`play_now`, `home_again`, `setup`, `results`), `first_match`, `stage`, `session_match` (1–20), `session_games` (1–6), `ready_seconds` |
 | `first_human_action` | The player's first accepted play of a match, once per match | `source`, `first_match`, `action`, `start_seconds`, `ready_seconds` |
 | `match_resumed` | A match in progress is reopened | `source` (`play_now`, `tile`), `round` |
-| `round_completed` | A round or hand ends, including the last | `round` |
-| `match_completed` | A match ends | `rounds`, `place`, `shared`, `source`, `first_match` |
+| `round_completed` | A round or hand ends, including the last | `round`, `stage` |
+| `match_completed` | A match ends | `rounds`, `place`, `shared`, `source`, `first_match`, `stage`, `active_seconds` |
 | `play_again_clicked` | Play again on the results screen | — |
-| `match_left` | Save and leave with a match in progress | `round` |
-| `match_abandoned` | A new match over one in progress is confirmed | `round` (of the old match) |
+| `match_left` | Save and leave with a match in progress. The match **can be resumed** | `round`, `stage`, `active_seconds` |
+| `match_abandoned` | A new match over one in progress is confirmed. The old match **is gone** | `round`, `stage`, `active_seconds` (all of the old match) |
 | `onboarding_started` | The first tip of a game is shown, once per game | only `game` |
 | `onboarding_completed` | Every tip of a game has been learned | only `game` |
 | `onboarding_skipped` | Skip tips | `game`, `learned` (tips learned before) |
@@ -69,6 +69,59 @@ Use `source=match` for organic mission completion. A replayed Results screen gen
   older copy restored on another device, can repeat it. Later events may arrive before a delayed first action.
 - Closing the page sends no event of its own; the Bridge records the session end.
 
+## Active play time
+
+`active_seconds`, since V0.9.1: whole seconds in which a round of this match could be played.
+
+- **Counts:** the player's turns, the friends' turns, dealing and card movement, and the card exchanges of Hearts and President.
+- **Does not count:** the in-game menu with its dialogs, How to play, the scoring sheet, round summaries and results, a platform pause, a
+  hidden page, ads, the Lobby, and the time between closing and resuming.
+- A visible table that nobody touches counts. There is no guess about absent players, and no upper limit; prefer the median to the average.
+- **Cumulative:** the value is the total since the match started, kept in the save through leaving, reloading and resuming. It is
+  not the time since the previous event.
+- The clock is monotonic (`performance.now`). Some systems let it run while the computer sleeps.
+- **Absent** for a match started before V0.9.1, whose earlier time is unknown. A crash can lose the time since the last save (at
+  most about 15 seconds after the latest move). A save restored from an older copy goes back to that copy's total.
+
+**Adding up without counting twice.** A match ends at most once, in `match_completed` or `match_abandoned`:
+
+- Total play time of ended matches = sum over `match_completed` + sum over `match_abandoned`.
+- **Never add `match_left`.** One match can be left many times, and each value contains the one before it and is contained in the final one.
+  Use it alone, for how far into a match players leave.
+- Matches that are never ended are in neither sum, so the total is a lower limit.
+
+## Stage
+
+`stage`, since V0.9.1: `game/format/round`, with the number of players in Sum Ten and Old Maid: `hearts/quick/2`, `old-maid/standard/6p/3`.
+Ids, never translated. The round stops at 20, meaning 20 or later, because Hearts Classic and Deluxe have no last round; `round` stays exact.
+On `match_started` it is round 1 of the new match; on `match_completed` the last round played.
+
+| The player | What is sent |
+| --- | --- |
+| Uses Save and leave | `match_left`. Not a loss yet: `match_resumed` may follow, in this session or a later one |
+| Replaces an unfinished match with a new one | `match_abandoned`. Final. It follows an earlier `match_left` of the same match, or a closed page |
+| Closes the tab or browser, or the device stops | **No event of the game.** The latest `round_completed` is the last trace. Events from the last 30 seconds go out as the page closes, which no browser guarantees |
+
+## Asking Playgama
+
+Checked on 17 December 2026 on another game of this account. The tool reads **one field of one event** at a time, for a period:
+
+- **A number** (`active_seconds`): count, sum, average, smallest, largest, p10, p50, p90 and p99.
+- **A text** (`stage`): each value with its events, sessions and users, then one remainder. How many values it lists is not documented. All games
+  together have about 200 stages, so a rare one can fall into the remainder; `game`, `format` and `round` still answer separately.
+- **No filter by a second field and no joins between events.** Play time *per stage or per game* can only be collected by paging through
+  session facts.
+
+| Question | Ask for | Then |
+| --- | --- | --- |
+| Where do players stop? | `stage` on `match_started` and on `round_completed` | Compare the counts of one game and format by hand: starts, round 1, round 2. The fall between two rounds contains everyone who stopped, closed tabs too |
+| Where do they leave or give up? | `stage` on `match_left` and on `match_abandoned` | Two separate lists |
+| How long is a completed match? | `active_seconds` on `match_completed` | Median; all games together |
+| How much is played? | `active_seconds` on both ending events | Add the two sums, divide by sessions or users |
+
+A match resumed in another period appears there without its start, so compare periods of at least a few days. Counts are events; a match restored
+from an older save can repeat a round.
+
 ## Internal metrics
 
 Count unique **sessions** unless stated.
@@ -84,7 +137,8 @@ Count unique **sessions** unless stated.
 | Second-match start rate | `match_started` with `session_match` = 2 ÷ `match_started` with `session_match` = 1 |
 | Cross-game engagement | `match_started` with `session_games` ≥ 2 ÷ `match_started` |
 | Onboarding completion, skip | `onboarding_completed`, `onboarding_skipped` ÷ `onboarding_started`, per game, by users |
-| Session duration | Bridge session measurements |
+| Session duration | Average only: Bridge `core_ping` × 30 seconds ÷ sessions. Playgama's own duration spans uploads and is often 0 ([audit](tasks/playgama-phase-1-qa.md#how-playgama-stores-them)) |
+| Active play time, match length | `active_seconds` ([above](#active-play-time)) |
 | Interstitial show rate | Bridge `advertisement_interstitial_opened` ÷ `ad_opportunity` with `requested` (events). In total only: the Bridge event carries no placement |
 | Double Coins interest | `reward_offer_clicked` ÷ `reward_offer_shown` |
 | Double Coins completion | Bridge `advertisement_rewarded_rewarded` ÷ `advertisement_rewarded_opened` (events) |

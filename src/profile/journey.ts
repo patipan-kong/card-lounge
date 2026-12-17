@@ -58,6 +58,28 @@ export function matchData(save: SaveData, config: MatchConfig): EventData {
   return { game: config.game, format: config.format, players: config.playerCount ?? 4, speed: save.profile.settings.speed }
 }
 
+/** Where in which match, as one value, because Playgama counts one field at a time: `hearts/quick/2`, `old-maid/standard/6p/3`.
+ * The round stops at 20 (20 or later): matches played to a score have no last round, and the list must stay bounded. */
+export function stageOf(match: AnyMatch): string {
+  const { game, format, playerCount } = configOf(match)
+  return [game, format, ...(playerCount ? [`${playerCount}p`] : []), Math.min(match.state.round.number, 20)].join('/')
+}
+
+/** Adds play time to the match in a slot. A match whose earlier time is unknown stays without one. */
+export function addActiveTime(save: SaveData, game: GameId, ms: number): SaveData {
+  const match = save.matches[game]
+  return match?.activeMs === undefined || !inProgress(match) ? save : withMatch(save, game, { ...match, activeMs: match.activeMs + ms })
+}
+
+/** The match's active time from its start until now: cumulative, so a later event of the same match contains it again. */
+const activeSeconds = ({ activeMs }: AnyMatch): EventData => activeMs === undefined ? {} : { active_seconds: Math.round(activeMs / 1000) }
+
+/** The player goes to the lobby; the match stays in its slot and can be resumed. */
+export const leaveEvents = (save: SaveData, game: GameId): JourneyEvent[] => {
+  const match = save.matches[game]
+  return inProgress(match) ? [['match_left', { ...matchData(save, configOf(match)), round: match.state.round.number, stage: stageOf(match), ...activeSeconds(match) }]] : []
+}
+
 /** A new match replaces whatever is in its slot; a match still in progress there is abandoned (A-29), which keeps its
  * round XP and ends the streak of its format. */
 export function startMatch(save: SaveData, match: AnyMatch, source: StartSource): { save: SaveData; events: JourneyEvent[] } {
@@ -66,12 +88,12 @@ export function startMatch(save: SaveData, match: AnyMatch, source: StartSource)
   const events: JourneyEvent[] = []
   const old = save.matches[game]
   if (inProgress(old)) {
-    events.push(['match_abandoned', { ...matchData(save, configOf(old)), round: old.state.round.number }])
+    events.push(['match_abandoned', { ...matchData(save, configOf(old)), round: old.state.round.number, stage: stageOf(old), ...activeSeconds(old) }])
     save = recordAbandoned(save, game, old.format)
   }
   const first = isNewPlayer(save)
-  events.push(['match_started', { ...matchData(save, config), source, first_match: first }])
-  const next = touched(withMatch(save, game, { ...match, track: { source, first, acted: false } }), game)
+  events.push(['match_started', { ...matchData(save, config), source, first_match: first, stage: stageOf(match) }])
+  const next = touched(withMatch(save, game, { ...match, activeMs: 0, track: { source, first, acted: false } }), game)
   return {
     save: { ...next, profile: { ...next.profile, lastFormat: { ...next.profile.lastFormat, [game]: match.format },
       ...(game === 'sum-ten' ? { sumTenPlayers: playerCount } : game === 'old-maid' ? { oldMaidPlayers: playerCount } : {}) } },
@@ -133,17 +155,19 @@ export function recordStep(save: SaveData, game: GameId, match: AnyMatch, action
     }
   }
   if (!roundOver(before) && roundOver(match)) {
-    events.push(['round_completed', { ...data, round: match.state.round.number }])
+    events.push(['round_completed', { ...data, round: match.state.round.number, stage: stageOf(match) }])
     if (match.state.phase === 'matchOver') {
       const places = placements(game, match)
       events.push(['match_completed', { ...data, rounds: match.state.round.number, place: places[0],
-        shared: places.filter(place => place === places[0]).length > 1, ...(track ? { source: track.source, first_match: track.first } : {}) }])
+        shared: places.filter(place => place === places[0]).length > 1, ...(track ? { source: track.source, first_match: track.first } : {}),
+        stage: stageOf(match), ...activeSeconds(before) }])
       next = { ...next, profile: { ...next.profile, lastCompleted: configOf(match) } }
     }
   }
   // The table's copy knows nothing of payments and advertisements either: the saved match alone says what is used up.
   const paid = { roundsRewarded: before.roundsRewarded, matchRewarded: before.matchRewarded, coinsDoubled: before.coinsDoubled,
-    adBreaksUsed: before.adBreaksUsed, ...(before.missionCoins ? { missionCoins: before.missionCoins } : {}), ...(before.doubleUsed ? { doubleUsed: before.doubleUsed } : {}), ...(before.earned ? { earned: before.earned } : {}) }
+    adBreaksUsed: before.adBreaksUsed, ...(before.missionCoins ? { missionCoins: before.missionCoins } : {}), ...(before.doubleUsed ? { doubleUsed: before.doubleUsed } : {}), ...(before.earned ? { earned: before.earned } : {}),
+    ...(before.activeMs === undefined ? {} : { activeMs: before.activeMs }) }
   const settled = payMatches(withMatch(next, game, { ...match, ...paid, ...(track ? { track } : {}) } as AnyMatch), [game])
   if (!allowMissions || before.matchRewarded || !settled.save.matches[game]?.matchRewarded) {
     return { save: settled.save, events: [...events, ...settled.events] }

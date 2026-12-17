@@ -93,6 +93,8 @@ export interface SavedMatch<S extends { format: AnyFormat } = MatchState, O exte
   adBreaksUsed: number
   /** Analytics bookkeeping since 0.5.0; absent in older matches. `acted`: the human has made a first play. */
   track?: { source: StartSource; first: boolean; acted: boolean }
+  /** Active play time so far in milliseconds, since 0.9.1 (analytics). Absent when unknown: matches started before that. */
+  activeMs?: number
 }
 
 export interface SaveData {
@@ -264,10 +266,10 @@ export function parseSave(text: string | null): { save: SaveData; notice: LoadNo
     try {
       if (isValidSavedMatch(match, game)) {
         // Broken bookkeeping never costs the player a match.
-        const { track, earned, avatar, doubleUsed, missionCoins, ...rest } = match
+        const { track, earned, avatar, doubleUsed, missionCoins, activeMs, ...rest } = match
         const summary = readEarned(earned);
         (matches as Record<GameId, unknown>)[game] = {
-          ...rest, ...(natural(missionCoins) && missionCoins > 0 && missionCoins <= 2000 ? { missionCoins } : {}), ...(doubleUsed === true ? { doubleUsed } : {}), ...(isTrack(track) ? { track } : {}), ...(summary ? { earned: summary } : {}),
+          ...rest, ...(natural(missionCoins) && missionCoins > 0 && missionCoins <= 2000 ? { missionCoins } : {}), ...(doubleUsed === true ? { doubleUsed } : {}), ...(isTrack(track) ? { track } : {}), ...(natural(activeMs) ? { activeMs } : {}), ...(summary ? { earned: summary } : {}),
           ...(isAvatarId(avatar) && !(match.opponents as string[]).includes(avatar) ? { avatar } : {}),
         }
         continue

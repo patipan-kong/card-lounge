@@ -19,12 +19,12 @@ import { buyItem, equipItem, equippedAvatar, equippedBack, equippedPlace, equipp
 import { spendBreak } from '../profile/ad-breaks'
 import { levelOf } from '../profile/economy'
 import type { HumanAction } from '../profile/guidance'
-import { configOf, dismissResult, homeAction, inProgress, isNewPlayer, matchData, recordStep, startMatch as startInSave, touched } from '../profile/journey'
+import { configOf, dismissResult, homeAction, inProgress, isNewPlayer, leaveEvents, matchData, recordStep, startMatch as startInSave, touched } from '../profile/journey'
 import { useAdActive } from '../platform/ads'
 import { platformLanguage, reportGameReady, usePageHidden, usePlatformState } from '../platform/bridge'
 import { storageFailed as hasStorageFailed, useStorageFailure } from '../platform/storage'
 import {
-  DEFAULT_FORMAT, flushSave, GAME_FORMATS, getSave, saveWritable, isDynamicGame, updateSave,
+  DEFAULT_FORMAT, GAME_FORMATS, getSave, saveWritable, isDynamicGame, updateSave,
   type AnyFormat, type AnyMatch, type GameId, type HeartsMatch, type LoadNotice, type MatchConfig, type OldMaidMatch, type PresidentMatch,
   type SavedMatch, type SaveData, type Speed, type StartSource, type SumTenMatch,
 } from '../profile/save'
@@ -46,6 +46,7 @@ import { GameSetup } from './GameSetup'
 import { SoundSettings } from './TableParts'
 import { Icon } from './Icon'
 import { LanguageDialog, LanguageGlobe } from './LanguageDialog'
+import { openPlayClock, saveNow, withPlayTime } from './play-clock'
 import { preloadSound, setMusic, sfx, unlockSound, updateSound } from './sound'
 
 type Screen = 'title' | 'format' | 'table'
@@ -133,12 +134,12 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
 
   // Meaningful moments to write storage: the page being hidden or closed, and a platform pause.
   useEffect(() => {
-    const onHide = () => { if (document.hidden) flushSave() }
-    window.addEventListener('pagehide', flushSave)
+    const onHide = () => { if (document.hidden) saveNow() }
+    window.addEventListener('pagehide', saveNow)
     document.addEventListener('visibilitychange', onHide)
-    return () => { window.removeEventListener('pagehide', flushSave); document.removeEventListener('visibilitychange', onHide) }
+    return () => { window.removeEventListener('pagehide', saveNow); document.removeEventListener('visibilitychange', onHide) }
   }, [])
-  useEffect(() => { if (platform.paused) flushSave() }, [platform.paused])
+  useEffect(() => { if (platform.paused) saveNow() }, [platform.paused])
 
   const changeSettings = (change: Partial<SaveData['profile']['settings']>) => {
     updateSave(s => ({ ...s, profile: { ...s.profile, settings: { ...s.profile.settings, ...change } } }), true)
@@ -183,7 +184,7 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
 
   const recordMatch = (id: GameId, match: AnyMatch, meaningful: boolean, action: HumanAction | null) => {
     const before = getSave().profile.coins
-    commit(s => recordStep(s, id, match, action, saveWritable() && !hasStorageFailed()), meaningful)
+    commit(s => recordStep(withPlayTime(s), id, match, action, saveWritable() && !hasStorageFailed()), meaningful)
     if (getSave().profile.coins !== before) refresh()
   }
 
@@ -199,6 +200,7 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
   }
 
   const openTable = (match: AnyMatch) => {
+    openPlayClock(match.state.game)
     setGame(match.state.game)
     setTableMatch(match)
     setTableKey(key => key + 1)
@@ -250,10 +252,9 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
   }
 
   const leaveTable = () => {
-    const match = getSave().matches[game]
-    if (inProgress(match)) track(['match_left', { ...matchData(getSave(), configOf(match)), round: match.state.round.number }])
+    saveNow()
+    track(...leaveEvents(getSave(), game))
     forgetStart()
-    flushSave()
     setScreen('title')
   }
   const finishMatch = () => {

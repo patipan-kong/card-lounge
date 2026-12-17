@@ -15,7 +15,7 @@ import {
   type SavedMatch, type SaveData, type SumTenMatch,
 } from './save'
 
-export const roundOver = (match: AnyMatch) => ['roundOver', 'handOver', 'matchOver'].includes(match.state.phase)
+export const roundOver = (match: { state: { phase: string } }) => ['roundOver', 'handOver', 'matchOver'].includes(match.state.phase)
 
 export function configOf(match: AnyMatch): MatchConfig {
   const game = match.state.game as GameId

@@ -135,6 +135,12 @@
   .lobby-buttons span { display: none; }
   .app .lobby-buttons button { padding: 0; }
 }
+/* The logo stands between the plate and these buttons. In a landscape window too narrow for all three, with the longest
+   labels of the twelve languages, the buttons keep only their pictures, as on a phone (V0.9.1). */
+@media (orientation: landscape) and (max-width: 1160px), (orientation: landscape) and (max-width: 1240px) and (min-height: 770px) {
+  .lobby-buttons span { display: none; }
+  .app .lobby-buttons button { padding: 0; }
+}
 @media (orientation: landscape) and (max-height: 500px) {
   .items[data-tab='cardBack'] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .items li { padding: 6px 4px; gap: 3px; }

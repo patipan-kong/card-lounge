@@ -53,6 +53,14 @@
   .app .title-screen .hero { grid-area: cta; width: min(max(400px, 52vh), 38vw); align-self: end; margin-bottom: -3vh; }
   .choose { margin-top: 3.4vh; }
 }
+/* The logo rises above the page's content, so a page without spare height would cut it: room for it above, and as much below
+   that gives way first. With height to spare the two are equal and nothing moves (V0.9.1). */
+@media (orientation: landscape) and (min-height: 501px) {
+  .title-screen::before, .title-screen::after { content: ''; flex: 0 0 calc(2.2vh + 3px); margin-bottom: calc(var(--gap) * -1); }
+  .title-screen::after { order: 2; flex-shrink: 1; margin-block: calc(var(--gap) * -1) 0; }
+}
+/* Gives back the height that the room above the logo takes in a low window, such as the frame on Playgama's page. */
+@media (orientation: landscape) and (min-height: 501px) and (max-height: 600px) { .title-screen { --gap: 6px; } }
 /* Landscape: a saved match uses the place of the tagline, so saved matches never make the lobby taller. */
 @media (orientation: landscape) {
   .has-saved .tile-tagline { display: none; }
