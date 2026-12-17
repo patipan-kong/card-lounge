@@ -1,5 +1,7 @@
 # V0.9.0: handoff for the independent final RC review
 
+**Closed (A-90):** the owner accepted the scoped source review, Go, for this Sandbox RC. The text below is the handoff as it was.
+
 | | |
 | --- | --- |
 | Review | Branch `feat/v0.9.0-sandbox-rc`, its latest commit |

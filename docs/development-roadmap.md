@@ -37,7 +37,7 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | 0.8.1 | Engagement & Missions: Daily Login, missions, Next Goal | **Completed**, approved by the owner and merged; Engagement Freeze (A-80) ([report](tasks/v0-8-1-engagement.md)) |
 | 0.8.1.1 | Five painted Card Tables, four more card backs (A-76, A-81); then the catalog is frozen for the Sandbox | **Completed**, approved by the owner and merged; Collection Freeze (A-83) ([report](tasks/v0-8-1-1-tables-card-backs.md)) |
 | 0.8.2 | Global Localization: 12 languages, standalone language selector | **Completed**, Localization Freeze (A-86); native-language review stays open as a publication gate ([report](tasks/v0-8-2-global-localization.md)) |
-| 0.9.0 | Audio, compliance (O-15), final polish and Sandbox RC; upload only with owner approval | **Owner accepted** (A-88), waiting for the independent final RC review ([report](tasks/v0-9-0-sandbox-rc.md)) |
+| 0.9.0 | Audio, compliance (O-15), final polish and Sandbox RC; upload only with owner approval | **Completed** (A-90), Sandbox RC Freeze, tag `v0.9.0`; not uploaded ([report](tasks/v0-9-0-sandbox-rc.md)) |
 | 0.9.x | Data-driven Sandbox Optimization against the actual qualification metrics | Not started |
 | 1.0.0 | Production Release | Not started |
 
@@ -119,8 +119,8 @@ Leabtui was removed on 9 December 2026 (A-48).
 | Interstitial after the first round of Old Maid Extended | Felt slightly premature in the V0.7.0 playtest; judge with the real Playgama frequency (D-04). |
 | Visual and UI polish | Redesign in V0.5.1; final polish in V0.9.0. |
 | Physical-device verification | Phones and tablets, portrait and landscape. |
-| Live Playgama SDK and QA Tool verification | Before the Sandbox RC (V0.9.0). |
-| Playgama Sandbox submission | V0.9.0; upload only with explicit owner approval. |
+| Live Playgama SDK and QA Tool verification | Not done yet; first step after the Sandbox RC ([checklist](tasks/playgama-sandbox-qa.md)). |
+| Playgama Sandbox submission | The V0.9.0 archive is ready; upload only with explicit owner approval. |
 
 ## Risks
 

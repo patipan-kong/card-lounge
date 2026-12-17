@@ -350,8 +350,8 @@ passed the same requirements. Copy and trim; do not share code between repositor
 - **Local ads**: `npm run dev`, then `/?ads`: pretend ads from `src/dev/ad-lab.ts`, absent from builds and refused by
   `npm run package`.
 - **Layout requirements**: no page scrolling (1.6.3); fits near-square windows (1.6.8, a window shape, not a square
-  game area); touch wording on touch devices (1.4.7); nothing relies on Esc (1.5.2); mobile full screen on first
-  tap where supported (1.4.1).
+  game area); touch wording on touch devices (1.4.7); nothing relies on Esc (1.5.2). Mobile full
+  screen on the first tap (1.4.1) is **not implemented** (O-20).
 - **Reused from Game #2**: Bridge initialisation with timeout and standalone fallback, Bridge-only storage and the
   no-overwrite-on-failed-read rule, pause/audio/ad lifecycle and recovery, flush before ads, touch detection,
   the packaging script. **Not reused**: its screen layouts and layout constraints.

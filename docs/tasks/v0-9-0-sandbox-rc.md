@@ -2,9 +2,8 @@
 
 ## Status
 
-**Accepted by the owner, 8 of 8 (A-88). Two sound faults were corrected after a scoped source review (A-89); the owner's short retest is open**
-([handoff for a full review](v0-9-0-review-handoff.md)). Branch `feat/v0.9.0-sandbox-rc`, started from the finalized V0.8.2 `main`
-(`6fcbd0b6b5e0996290a0dc25ab00270d5385680f`). Not merged, tagged, deployed or uploaded. A candidate archive was built locally.
+**Approved and completed; Sandbox RC Freeze (A-90).** Merged into `main` and tagged `v0.9.0`. Next: [Playgama integration and QA](playgama-sandbox-qa.md). Branch `feat/v0.9.0-sandbox-rc`, started from the finalized V0.8.2 `main`
+(`6fcbd0b6b5e0996290a0dc25ab00270d5385680f`). Not deployed or uploaded to Playgama.
 
 No change to gameplay, AI, economy, monetization, the Collection, artwork or the save format. No new dependency.
 
@@ -26,6 +25,19 @@ No change to gameplay, AI, economy, monetization, the Collection, artwork or the
 **Audio & Final Polish Freeze:** the ten audio files, their behaviour and settings, and the final polish change only for a correctness fault or by the
 owner's decision. The only code changed since the accepted commit is the correction below.
 
+## Final verdict and RC Freeze
+
+| Check at `2c83377b6dabe1ba12fb74e202294fba99e44acc` | Verdict |
+| --- | --- |
+| Owner's audio retest | PASS, 4 of 4 |
+| ChatGPT, scoped source review of the correction | **Go** for the Sandbox RC Freeze; both sound findings closed |
+
+**Limits of the review.** ChatGPT read the source, the commit comparison and the list of tests on GitHub. It did not run the tests and did not inspect
+the archive; those results come from the implementer alone. The owner accepts this in place of Astra's full independent review for this Sandbox RC.
+
+**Sandbox RC Freeze:** code and archive stay as they are. A change needs a fault found in hosted or device checks, or the owner's decision. Only
+documentation changed after the reviewed commit, so the tests were not repeated and the archive was not rebuilt.
+
 ## Scoped source review
 
 **ChatGPT, Conditional Go** (17 December 2026), from the source of `eab587e25ef200ffb62a525a8b05d83aacbd4e39` on GitHub. It ran no tests and did not open
@@ -40,7 +52,9 @@ Both were reproduced in Chrome on the accepted build and are gone in the correct
 after. The second was reproduced with decoding slowed down, for mute, pause and a hidden page; ads are covered by the automated test. Three tests were
 added: two fail on the old code, the third guards decoding while the switch or the screen changes. Only `src/ui/sound.ts` and its test file changed.
 
-**Owner retest (two minutes):**
+Both findings are **closed** (A-90).
+
+**Owner retest: PASS, 4 of 4** (17 December 2026):
 
 1. Music and Sound effects on. Start a match and, as the music changes, open the menu at once and switch Music off: silence at once, buttons still tap.
 2. Switch Music on again: only the gameplay track plays.
@@ -124,14 +138,16 @@ The archive of the accepted commit (SHA-256 `4bd8697f761358ac3c8933f2c0b33d6c794
 | Sound rules 3.3.1 to 3.3.5, 2.1.6 | Ready locally; confirm on the host |
 | Save, language, pause and ads through the Bridge | Ready locally; confirm on the host |
 | Owner acceptance of V0.9.0 and of the gameplay track | Done, 8 of 8 (A-88) |
-| Owner's retest of the two sound corrections | **Open** |
-| Independent final review | Scoped source review only (A-89); a full one has not taken place |
+| Owner's retest of the two sound corrections | Done, 4 of 4 (A-90) |
+| Independent final review | Scoped source review, Go, accepted by the owner for this RC (A-90); no full review took place |
 | Playgama QA Tool with this archive | **Open**: a local run, or an upload with the owner's approval |
 | Hosted checks: saves, analytics, server time, real ads, O-11 (public token), O-16 (an ad that never ends) | **Open**, needs the host |
 | Physical phones, iPhone and Safari | **Open**, apart from the owner's phone check of the sound |
+| O-20: full screen on phones against 1.4.1 | **Open**: not implemented; first see what the host does |
 | O-18: AI-made artwork against 4.3.1 | **Open publication gate** |
 | O-19: native-language review of ten languages | **Open publication gate** |
-| Upload, qualification, tag | Not done; each needs the owner's explicit approval |
+| Tag `v0.9.0` | Done |
+| Upload, qualification, catalog | Not done; each needs the owner's explicit approval |
 
 ## Owner playtest
 
