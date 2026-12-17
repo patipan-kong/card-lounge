@@ -25,9 +25,13 @@ const PLACE_MULTIPLIER: Record<number, number> = { 1: 1.5, 2: 1.25 }
 
 const XP_STEP = 30
 
-export const PRICES = { 'cafe-latte': 60, 'cherry-blossom': 120, 'ocean-wave': 240 } as const
-export const AVATAR_PRICE = 200
-export const UNLOCK_LEVELS = { 'cat-paw': 2, starlight: 5 } as const
+/** Coin prices of the Collection, 8,420 together; from c7 and for the Places as approved in A-69. */
+export const PRICES = {
+  'cafe-latte': 60, 'cherry-blossom': 120, 'ocean-wave': 240,
+  c1: 200, c2: 200, c3: 200, c4: 200, c5: 200, c6: 200, c7: 400, c8: 400, c9: 800, c10: 800,
+  'sakura-cafe': 400, 'beach-club': 800, 'mountain-lodge': 1200, 'starlight-rooftop': 2000,
+} as const
+export const UNLOCK_LEVELS = { 'cat-paw': 2, starlight: 5, c11: 10, c12: 20, 'magic-library': 15, 'aurora-lounge': 30 } as const
 
 export function roundXp({ game, playerCount = 4 }: MatchConfig): number {
   const xp = ROUND_XP[game]

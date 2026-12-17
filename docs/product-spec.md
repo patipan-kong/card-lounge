@@ -18,7 +18,7 @@ Items marked **(deferred)** are decided later, at the day shown; see `docs/decis
   profile per game.
 - Two or three match formats per game (§3).
 - Shared progression: XP, levels, Coins (§4).
-- Cosmetic collection: card backs and avatars (§5).
+- Cosmetic collection: card backs, characters and places (§5).
 - Records by game and format (§6).
 - Save and resume (§7).
 - English and Thai.
@@ -102,7 +102,8 @@ what it unlocked.
 
 ## 5. Cosmetics and AI characters
 
-**Six card backs and seven avatars** (A-64). No table themes.
+**Six card backs, thirteen characters and seven places** (A-64, A-69), 8,420 Coins in all. Items without final art cannot be bought or used in a
+normal build (V0.8.0-B). No table themes.
 - Royal Lounge and the lounge cat are free and equipped at the start. Cat Paw comes with level 2 and Starlight with level 5. Café Latte,
   Cherry Blossom, Ocean Wave and the six friends are bought with Coins. Buying equips at once; level items need no claim.
 - The player's avatar is shown at seat 0. It is fixed when a match starts; another choice applies from the next match.
@@ -111,7 +112,7 @@ what it unlocked.
   the repository). Phase 1 uses simple CSS placeholder cards.
 
 **AI characters**
-- A shared pool of **six named characters**, each using one of the six collectible avatar assets.
+- A shared pool of **twelve named characters**, each with a collectible avatar; only those with final art take a seat (six until V0.8.0-C).
 - Each match seats distinct characters, chosen with the seeded RNG; no duplicate avatars in a match, the player's own included.
 - The same opponents stay for the whole match and after save/resume.
 - AI characters may use avatars the human has not unlocked.

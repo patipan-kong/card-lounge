@@ -13,7 +13,7 @@ import { newOldMaidMatch } from '../match/old-maid'
 import { newSumTenMatch } from '../match/sum-ten'
 import { newSavedMatch } from '../match/session'
 import { aboutMinutes, LOBBY_MINUTES } from '../profile/duration'
-import { buyItem, equipItem, equippedAvatar, equippedBack, markCollectionSeen, newItems, sourceOf, type ItemId } from '../profile/collection'
+import { buyItem, equipItem, equippedAvatar, equippedBack, equippedPlace, markCollectionSeen, newItems, sourceOf, type ItemId } from '../profile/collection'
 import { spendBreak } from '../profile/ad-breaks'
 import { levelOf } from '../profile/economy'
 import type { HumanAction } from '../profile/guidance'
@@ -27,7 +27,7 @@ import {
   type SavedMatch, type SaveData, type Speed, type StartSource, type SumTenMatch,
 } from '../profile/save'
 import { commit, forgetStart, markReady, track } from './analytics'
-import { cardBack, FRIENDS, gameIcon, LOGO, portrait, toPortrait } from './art'
+import { cardBack, FRIENDS, gameIcon, LOGO, placeStyle, portrait, toPortrait } from './art'
 import { CardBack, CardFace, HumanPortrait } from './CardView'
 import { Confirm, GAME_NAME, HowToPlay, Modal, Segmented } from './Overlays'
 import { Collection, ProfilePlate, Records, TableGame } from './Progress'
@@ -285,14 +285,15 @@ export function App({ initialLanguage, notice: initialNotice }: { initialLanguag
     )
   }
 
+  const place = equippedPlace(save.profile)
   // The lobby moves only while it is what the player sees: not under a dialog, a pause, a hidden page or an ad.
   const live = screen === 'title' && !settingsOpen && !collection && !recordsOpen && notice === 'none' && !platform.paused && !hidden && !adActive
 
   return (
     <LanguageContext.Provider value={language}>
       {/* `inert`: while an ad is on its way or on screen, nothing here takes a press, a key or the focus. */}
-      <div className="app" inert={adActive} data-screen={screen} data-game={screen === 'title' ? undefined : game} data-live={live || undefined}
-        style={{ '--card-back': `url("${cardBack(equippedBack(save.profile))}")` } as CSSProperties}>
+      <div className="app" inert={adActive} data-screen={screen} data-game={screen === 'title' ? undefined : game} data-live={live || undefined} data-place={place}
+        style={{ ...placeStyle(place), '--card-back': `url("${cardBack(equippedBack(save.profile))}")` } as CSSProperties}>
         <div className="lounge" aria-hidden="true">{screen === 'title' && <LobbyAmbience />}</div>
         {content}
         {settingsOpen && (

@@ -9,7 +9,7 @@ import { crazyEightsDriver, newSavedMatch, type Driver } from '../match/session'
 import { newSumTenMatch, stepAI as stepSumTen, sumTenDriver } from '../match/sum-ten'
 import { stepAI as stepCrazyEights } from '../match/controller'
 import { CHARACTER_IDS } from './characters'
-import { buyItem, CARD_BACKS, equipItem, equippedAvatar, equippedBack, markCollectionSeen, newItems, owns, unlockedBetween, type AvatarId } from './collection'
+import { buyItem, equipItem, equippedAvatar, equippedBack, markCollectionSeen, newItems, owns, unlockedBetween, type AvatarId } from './collection'
 import { levelOf, levelStart, matchCoins, roundXp } from './economy'
 import { dismissResult, payMatches, recordStep, startMatch, type JourneyEvent } from './journey'
 import { averagePlace, overall, playedIn, recordAbandoned, recordCompleted, recordOf } from './records'
@@ -70,13 +70,13 @@ const start = (config: MatchConfig, seed = 11, save = defaultSave()) => startMat
 const QUICK: MatchConfig = { game: 'crazy-eights', format: 'quick' }
 const rich = (coins: number, xp = 0): SaveData => ({ ...defaultSave(), profile: { ...defaultSave().profile, coins, xp } })
 /** A save as V0.5.1 wrote it: nothing paid, no fields from 0.6.0, Oliver named as the avatar although the cat was shown. */
-function legacy(save: SaveData): SaveData {
+function legacy(save: SaveData): unknown {
   const matches = Object.fromEntries(Object.entries(save.matches).map(([game, match]) => {
     const { earned: _, avatar: __, ...rest } = match as AnyMatch
     return [game, { ...rest, roundsRewarded: 0, matchRewarded: false }]
   })) as SaveData['matches']
   const { collectionSeen: _, ...profile } = save.profile
-  return { ...save, records: {}, matches, profile: { ...profile, xp: 0, level: 1, coins: 0, equipped: { cardBack: 'classic', table: 'green', avatar: 'c1' } } }
+  return { ...save, version: 1, records: {}, matches, profile: { ...profile, xp: 0, level: 1, coins: 0, equipped: { cardBack: 'classic', table: 'green', avatar: 'c1' } } }
 }
 
 describe('approved reward tables', () => {
@@ -100,11 +100,11 @@ describe('levels', () => {
       expect(levelOf(levelStart(level) - 1)).toBe(level - 1)
     }
   })
-  it('levels 2 and 5 unlock a card back; nothing else does', () => {
+  it('levels 2 and 5 unlock a card back; nothing else does before level 10', () => {
     expect(unlockedBetween(1, 2)).toEqual(['cat-paw'])
     expect(unlockedBetween(2, 4)).toEqual([])
     expect(unlockedBetween(4, 5)).toEqual(['starlight'])
-    expect(unlockedBetween(5, 100)).toEqual([])
+    expect(unlockedBetween(5, 9)).toEqual([])
     expect(owns(rich(0, 29).profile, 'cat-paw')).toBe(false)
     expect(owns(rich(0, 30).profile, 'cat-paw')).toBe(true)
     expect(owns(rich(0, 300).profile, 'starlight')).toBe(true)
@@ -291,7 +291,7 @@ describe('Collection', () => {
     const save = rich(0)
     for (const id of ['cat-paw', 'cafe-latte', 'c4'] as const) expect(equipItem(save, id)).toBe(save)
     expect(equippedBack(equipItem(rich(0, 30), 'cat-paw').profile)).toBe('cat-paw')
-    expect(equippedBack({ ...save.profile, equipped: { cardBack: 'unknown', table: 'green', avatar: 'c3' } })).toBe('royal-lounge')
+    expect(equippedBack({ ...save.profile, equipped: { cardBack: 'unknown', table: 'green', avatar: 'c3', place: 'cozy-cafe' } })).toBe('royal-lounge')
   })
   it('marks level items as new until the Collection is opened', () => {
     expect(newItems(rich(0, 29).profile)).toEqual([])
@@ -301,7 +301,6 @@ describe('Collection', () => {
     expect(newItems(seen.profile)).toEqual([])
     expect(newItems({ ...seen.profile, xp: 300 })).toEqual(['starlight'])
   })
-  it('has six card backs and seven avatars', () => expect([CARD_BACKS.length, CHARACTER_IDS.length + 1]).toEqual([6, 7]))
 })
 
 describe('the avatar of a match', () => {
@@ -332,7 +331,7 @@ describe('the avatar of a match', () => {
 
 describe('a malformed progression field costs only itself (review P2-01)', () => {
   let full: SaveData = { ...defaultSave(), profile: { ...defaultSave().profile, xp: 320, level: 5, coins: 75, owned: ['cafe-latte', 'c2'],
-    equipped: { cardBack: 'cafe-latte', table: 'green', avatar: 'c2' }, settings: { language: 'th', music: false, sfx: false, speed: 'fast' }, collectionSeen: 2 } }
+    equipped: { cardBack: 'cafe-latte', table: 'green', avatar: 'c2', place: 'cozy-cafe' }, settings: { language: 'th', music: false, sfx: false, speed: 'fast' }, collectionSeen: 2 } }
   full = recordCompleted(full, 'hearts', 'quick', 1, 10)
   for (const game of GAME_IDS) full = start({ game, format: GAME_FORMATS[game][0], ...(game === 'sum-ten' || game === 'old-maid' ? { playerCount: 4 } : {}) } as MatchConfig, 31, full)
   const load = (change: Record<string, unknown>) => parseSave(JSON.stringify({ ...full, profile: { ...full.profile, ...change } }))

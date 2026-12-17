@@ -17,11 +17,15 @@ import { DEFAULT_CONFIG, FORMATS as DYNAMIC_FORMATS, PLAYER_COUNTS, type Format 
 import { isValidSumTenState } from '../games/sum-ten/validate'
 import { readKey, writeKey } from '../platform/storage'
 import { isCharacterId, type CharacterId } from './characters'
-import { isAvatarId, isCardBackId, type AvatarId, type CardBackId } from './collection'
+import { isAvatarId, isItemId, type AvatarId, type ItemId } from './collection'
 import { levelOf, levelStart } from './economy'
 import { SKIPPED, TIPS, type Guides } from './guidance'
 
-export const SAVE_VERSION = 1
+/**
+ * 2 since 0.8.0 (O-17): new characters at a saved table. Versions up to 0.7.0 would discard such a match and write the loss
+ * back; they leave a save with a higher number alone.
+ */
+export const SAVE_VERSION = 2
 export type GameId = 'crazy-eights' | 'president' | 'hearts' | 'hearts-deluxe' | 'sum-ten' | 'old-maid'
 export const GAME_IDS: readonly GameId[] = ['crazy-eights', 'president', 'hearts', 'hearts-deluxe', 'sum-ten', 'old-maid']
 /**
@@ -59,8 +63,8 @@ export interface Settings { language: Language | null; music: boolean; sfx: bool
  * Absent in summaries from before the list was stored; those name no item.
  */
 export interface Earned {
-  roundXp: number; matchXp: number; coins: number; levels: number; level: number; unlocked?: CardBackId[]
-  last: { xp: number; levels: number; unlocked?: CardBackId[] }
+  roundXp: number; matchXp: number; coins: number; levels: number; level: number; unlocked?: ItemId[]
+  last: { xp: number; levels: number; unlocked?: ItemId[] }
 }
 
 /** A match in progress with its game's state and opponent roster. Each game's state carries its own format. */
@@ -92,7 +96,7 @@ export interface SaveData {
   profile: {
     xp: number; level: number; coins: number
     owned: string[]
-    equipped: { cardBack: string; table: string; avatar: string }
+    equipped: { cardBack: string; table: string; avatar: string; place: string }
     settings: Settings
     lastFormat: Partial<Record<GameId, AnyFormat>>
     sumTenPlayers?: PlayerCount
@@ -125,7 +129,7 @@ export const defaultSave = (): SaveData => ({
   version: SAVE_VERSION,
   profile: {
     xp: 0, level: 1, coins: 0, owned: [],
-    equipped: { cardBack: 'royal-lounge', table: 'green', avatar: 'cat' },
+    equipped: { cardBack: 'royal-lounge', table: 'green', avatar: 'cat', place: 'cozy-cafe' },
     settings: { language: null, music: true, sfx: true, speed: 'normal' },
     lastFormat: {},
   },
@@ -180,7 +184,7 @@ function readEarned(value: unknown): Earned | undefined {
   if (!object(value) || !object(value.last)) return undefined
   if (![value.roundXp, value.matchXp, value.coins, value.levels, value.level, value.last.xp, value.last.levels].every(natural)) return undefined
   const withUnlocked = ({ unlocked, ...rest }: Record<string, unknown>) =>
-    ({ ...rest, ...(Array.isArray(unlocked) ? { unlocked: unlocked.filter(isCardBackId) } : {}) })
+    ({ ...rest, ...(Array.isArray(unlocked) ? { unlocked: unlocked.filter(isItemId) } : {}) })
   return { ...withUnlocked(value), last: withUnlocked(value.last) } as unknown as Earned
 }
 
@@ -210,7 +214,7 @@ function readProfile(value: Record<string, unknown>): SaveData['profile'] {
     ...rest,
     xp, level: levelOf(xp), coins: natural(value.coins) ? value.coins : 0,
     owned: Array.isArray(value.owned) ? value.owned.filter(item => typeof item === 'string') : [],
-    equipped: { ...equipped, cardBack: slot('cardBack'), table: slot('table'), avatar: slot('avatar') },
+    equipped: { ...equipped, cardBack: slot('cardBack'), table: slot('table'), avatar: slot('avatar'), place: slot('place') },
     settings: {
       ...settings, language: settings.language === 'en' || settings.language === 'th' ? settings.language : null,
       music: flag('music'), sfx: flag('sfx'), speed: settings.speed === 'fast' ? 'fast' : 'normal',
@@ -227,6 +231,13 @@ function readProfile(value: Record<string, unknown>): SaveData['profile'] {
 
 export type LoadNotice = 'none' | 'matchDiscarded' | 'saveReset' | 'newerVersion'
 
+/** Version 1 (0.4.0 to 0.7.0) knew no places; nothing else changed its meaning. A broken profile is left for `readProfile`. */
+function migrateV1(raw: Record<string, unknown>): Record<string, unknown> {
+  const { profile } = raw
+  return { ...raw, version: 2, profile: object(profile) && object(profile.equipped)
+    ? { ...profile, equipped: { place: 'cozy-cafe', ...profile.equipped } } : profile }
+}
+
 /** Parses stored text. A broken match or profile field costs only itself; unreadable text resets the save. */
 export function parseSave(text: string | null): { save: SaveData; notice: LoadNotice; writable: boolean } {
   if (text === null) return { save: defaultSave(), notice: 'none', writable: true }
@@ -236,6 +247,7 @@ export function parseSave(text: string | null): { save: SaveData; notice: LoadNo
     // A save from a newer game version is never overwritten.
     return { save: defaultSave(), notice: 'newerVersion', writable: false }
   }
+  if (object(raw) && raw.version === 1) raw = migrateV1(raw)
   if (!object(raw) || raw.version !== SAVE_VERSION) return { save: defaultSave(), notice: 'saveReset', writable: true }
   const matches: SaveData['matches'] = {}
   // Without any profile the player starts again, but keeps the matches and Records.

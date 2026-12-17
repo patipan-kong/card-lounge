@@ -6,13 +6,14 @@ import { useAdActive } from '../platform/ads'
 import { useStorageFailure } from '../platform/storage'
 import type { MessageId } from '../i18n/en'
 import { CHARACTER_NAMES } from '../profile/characters'
-import { AVATARS, CARD_BACKS, equippedAvatar, isEquipped, newItems, owns, sourceOf, type CardBackId, type ItemId } from '../profile/collection'
+import { equippedAvatar, isCardBackId, isEquipped, isPlaceId, ITEMS, newItems, owns, slotOf, sourceOf, type CardBackId, type ItemId, type PlaceId, type Slot } from '../profile/collection'
 import { doubleOffer } from '../profile/ad-breaks'
 import { levelOf, levelStart } from '../profile/economy'
 import { averagePlace, BEST_SCORE, overall, playedIn, recordOf } from '../profile/records'
+import { ART_PENDING, isAvailable } from '../profile/pending-art'
 import { GAME_FORMATS, getSave, type GameId, type SaveData } from '../profile/save'
 import { canDouble, offerShown, watchToDouble } from './ad-flow'
-import { cardBack, gameIcon, toPortrait } from './art'
+import { cardBack, gameIcon, placeThumb, toPortrait } from './art'
 import { Avatar } from './CardView'
 import { Icon } from './Icon'
 import { GAME_NAME, Modal } from './Overlays'
@@ -24,8 +25,14 @@ const BACK_NAME: Record<CardBackId, MessageId> = {
   'royal-lounge': 'item.royalLounge', 'cat-paw': 'item.catPaw', 'cafe-latte': 'item.cafeLatte', 'cherry-blossom': 'item.cherryBlossom',
   'ocean-wave': 'item.oceanWave', starlight: 'item.starlight',
 }
-const isBack = (id: ItemId): id is CardBackId => id in BACK_NAME
-const itemName = (id: ItemId) => isBack(id) ? t(BACK_NAME[id]) : id === 'cat' ? t('item.cat') : CHARACTER_NAMES[id]
+const PLACE_NAME: Record<PlaceId, MessageId> = {
+  'cozy-cafe': 'place.cozyCafe', 'sakura-cafe': 'place.sakuraCafe', 'beach-club': 'place.beachClub', 'mountain-lodge': 'place.mountainLodge',
+  'starlight-rooftop': 'place.starlightRooftop', 'magic-library': 'place.magicLibrary', 'aurora-lounge': 'place.auroraLounge',
+}
+const TAB_NAME: Record<Slot, MessageId> = { cardBack: 'collection.backs', avatar: 'collection.avatars', place: 'collection.places' }
+const TAB_NOTE: Record<Slot, MessageId> = { cardBack: 'collection.backNote', avatar: 'collection.avatarNote', place: 'collection.placeNote' }
+const UNLOCKED: Record<Slot, MessageId> = { cardBack: 'reward.unlocked', avatar: 'reward.unlockedAvatar', place: 'reward.unlockedPlace' }
+const itemName = (id: ItemId) => isCardBackId(id) ? t(BACK_NAME[id]) : isPlaceId(id) ? t(PLACE_NAME[id]) : id === 'cat' ? t('item.cat') : CHARACTER_NAMES[id]
 
 const Coin = () => (
   <svg className="icon coin" viewBox="0 0 24 24" aria-hidden="true">
@@ -58,10 +65,10 @@ export function ProfilePlate({ save, onOpen }: { save: SaveData; onOpen: () => v
   )
 }
 
-const LevelUp = ({ level, unlocked = [] }: { level: number; unlocked?: CardBackId[] }) => (
+const LevelUp = ({ level, unlocked = [] }: { level: number; unlocked?: ItemId[] }) => (
   <p className="level-up">
     <b>{t('reward.levelUp', { level: number(level) })}</b>
-    {unlocked.map(id => <span key={id}>{t('reward.unlocked', { item: itemName(id) })}</span>)}
+    {unlocked.map(id => <span key={id}>{t(UNLOCKED[slotOf(id)], { item: itemName(id) })}</span>)}
   </p>
 )
 
@@ -141,9 +148,10 @@ export function Collection({ save, fresh, onBuy, onEquip, onClose }: {
   fresh: readonly ItemId[]
   onBuy: (id: ItemId) => void; onEquip: (id: ItemId) => void; onClose: () => void
 }) {
-  const [tab, setTab] = useState<'backs' | 'avatars'>('backs')
+  const [tab, setTab] = useState<Slot>('cardBack')
   const { profile } = save
   const action = (id: ItemId) => {
+    if (!isAvailable(id)) return <button type="button" disabled>{t('collection.soon')}</button>
     const name = itemName(id), source = sourceOf(id), used = isEquipped(profile, id)
     // "In use" is not `disabled`: buying turns the pressed button into this one, and it keeps the focus.
     if (owns(profile, id)) {
@@ -162,27 +170,29 @@ export function Collection({ save, fresh, onBuy, onEquip, onClose }: {
     <Modal title={t('collection.title')} onClose={onClose} className="collection">
       <div className="collection-bar">
         <div className="segmented" role="radiogroup" aria-label={t('collection.title')}>
-          {(['backs', 'avatars'] as const).map(id => (
-            <button key={id} type="button" role="radio" aria-checked={tab === id} className={tab === id ? 'selected' : ''} onClick={() => setTab(id)}>{t(`collection.${id}`)}</button>
+          {(Object.keys(ITEMS) as Slot[]).map(id => (
+            <button key={id} type="button" role="radio" aria-checked={tab === id} className={tab === id ? 'selected' : ''} onClick={() => setTab(id)}>{t(TAB_NAME[id])}</button>
           ))}
         </div>
         <Coins amount={profile.coins} />
       </div>
       <ul className="items" data-tab={tab}>
-        {(tab === 'backs' ? CARD_BACKS : AVATARS).map((id: ItemId) => {
+        {ITEMS[tab].map((id: ItemId) => {
           const used = isEquipped(profile, id)
           return (
-            <li key={id} data-item={id} className={used ? 'used' : !owns(profile, id) && sourceOf(id).type === 'level' ? 'locked' : ''}>
-              {isBack(id) ? <div className="card back" style={{ '--card-back': `url("${cardBack(id)}")` } as CSSProperties} aria-hidden="true" />
+            <li key={id} data-item={id} data-pending={ART_PENDING.has(id) || undefined} className={used ? 'used' : !owns(profile, id) && sourceOf(id).type === 'level' ? 'locked' : ''}>
+              {isPlaceId(id) ? <img className="place-thumb" src={placeThumb(id)} alt="" draggable={false} />
+                : isCardBackId(id) ? <div className="card back" style={{ '--card-back': `url("${cardBack(id)}")` } as CSSProperties} aria-hidden="true" />
                 : <Avatar id={toPortrait(id)} mood={used ? 'happy' : 'normal'} />}
               <span className="item-name">{itemName(id)}</span>
               {action(id)}
+              {ART_PENDING.has(id) && isAvailable(id) && <span className="stand-in">{t('collection.standIn')}</span>}
               {fresh.includes(id) && <span className="new-tag">{t('collection.new')}</span>}
             </li>
           )
         })}
       </ul>
-      <p className="note">{t(tab === 'avatars' ? 'collection.avatarNote' : 'collection.backNote')}</p>
+      <p className="note">{t(TAB_NOTE[tab])}</p>
     </Modal>
   )
 }

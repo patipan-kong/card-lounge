@@ -5,8 +5,8 @@ Background: [expansion specification](pre-sandbox-expansion-spec.md) and [econom
 
 | Part | Phase | State |
 | --- | --- | --- |
-| Living Lobby, Old Maid Discard All Pairs | 0.8.0-A | **Implemented**, awaiting playtest and review ([report](v0-8-0-a-living-lobby.md)) |
-| Collection architecture, save compatibility | 0.8.0-B | Approved, not implemented |
+| Living Lobby, Old Maid Discard All Pairs | 0.8.0-A | **Completed** (A-70, [report](v0-8-0-a-living-lobby.md)) |
+| Collection architecture, save compatibility | 0.8.0-B | **Implemented**, awaiting playtest and review ([report](v0-8-0-b-collection-architecture.md)) |
 | Places and Character assets | 0.8.0-C | Approved, not implemented |
 | Daily Login, missions, Next Goal | 0.8.1 | Approved, not implemented |
 | 12 languages, language selector | 0.8.2 | Approved, not implemented |
@@ -14,7 +14,7 @@ Background: [expansion specification](pre-sandbox-expansion-spec.md) and [econom
 
 18 December 2026 stays a flexible Sandbox target. Quality comes first.
 
-## Collection (not implemented)
+## Collection (implemented in 0.8.0-B, without the final art)
 
 | Place | Unlock | | Character | Unlock |
 | --- | --- | --- | --- | --- |
@@ -57,4 +57,4 @@ before release.
 
 ## Open
 
-Save Schema V2 with a tested migration is preferred. The final decision waits for V0.8.0-B (O-17).
+Nothing. O-17 is settled: save version 2 with a migration (A-71).

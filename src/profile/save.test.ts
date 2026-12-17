@@ -4,7 +4,7 @@ import { chooseAction } from '../games/crazy-eights/ai'
 import { applyAction, playerView, toAct } from '../games/crazy-eights/rules'
 import { aiStep, humanAction, newSavedMatch } from '../match/session'
 import { resetStorage } from '../platform/storage'
-import { defaultSave, flushSave, getSave, isValidSavedMatch, loadSave, parseSave, resetSave, updateSave, type SavedMatch } from './save'
+import { defaultSave, SAVE_VERSION, flushSave, getSave, isValidSavedMatch, loadSave, parseSave, resetSave, updateSave, type SavedMatch } from './save'
 
 function memoryBackend() {
   const values = new Map<string, string>()
@@ -112,7 +112,7 @@ describe('save format', () => {
 
   it('never overwrites a save from a newer version', () => {
     const memory = memoryBackend()
-    memory.values.set('card-lounge/save', JSON.stringify({ version: 2, future: true }))
+    memory.values.set('card-lounge/save', JSON.stringify({ version: SAVE_VERSION + 1, future: true }))
     resetStorage(memory.backend)
     expect(loadSave()).toBe('newerVersion')
     updateSave(save => ({ ...save, profile: { ...save.profile, coins: 5 } }), true)

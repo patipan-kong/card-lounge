@@ -31,6 +31,12 @@
 .app .modal:is(.collection, .records) { width: min(640px, 100%); }
 .collection-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .collection-bar .coins { font-size: 18px; }
+@media (max-width: 480px) {
+  .collection-bar { flex-wrap: wrap; gap: 4px 10px; }
+  .collection-bar .segmented { flex: 1 1 100%; }
+  .app .collection-bar .segmented button { flex: 1 1 auto; padding-inline: 0.4em; white-space: nowrap; }
+  .collection-bar .coins { margin-left: auto; }
+}
 .items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
 .items li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 6px 8px; border-radius: 16px; border: 2px solid transparent; background: rgba(255, 255, 255, 0.75); text-align: center; }
 .items li.used { border-color: #f0a31a; background: #ffe6a3; }
@@ -55,11 +61,21 @@
 .record-format + .record-format { margin-top: 6px; }
 .record-format h4 { margin: 0 0 3px; font-size: 14px; font-weight: 600; }
 
-/* Seven avatars: one row, or four and three. */
-.items[data-tab='avatars'] { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.items[data-tab='avatars'] li { padding-inline: 4px; }
-.items[data-tab='avatars'] .avatar { width: 66px; height: 66px; max-width: 100%; }
-@media (max-width: 599px) { .items[data-tab='avatars'] { grid-template-columns: repeat(4, minmax(0, 1fr)); } .items[data-tab='avatars'] .avatar { width: 60px; height: 60px; } .app .items[data-tab='avatars'] button { padding: 0 2px; gap: 2px; font-size: 14px; } }
+/* Thirteen characters: seven or four in a row. */
+.items[data-tab='avatar'] { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.items[data-tab='avatar'] li { padding-inline: 4px; }
+.items[data-tab='avatar'] .avatar { width: 66px; height: 66px; max-width: 100%; }
+@media (max-width: 599px) { .items[data-tab='avatar'] { grid-template-columns: repeat(4, minmax(0, 1fr)); } .items[data-tab='avatar'] .avatar { width: 60px; height: 60px; } .app .items[data-tab='avatar'] button { padding: 0 2px; gap: 2px; font-size: 14px; } }
+/* Seven places, as wide pictures. */
+.items[data-tab='place'] { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+.place-thumb { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 10px; }
+@media (max-width: 350px) {
+  .app .collection-bar .segmented button { font-size: 14px; padding-inline: 0.2em; }
+  .items[data-tab='avatar'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .items[data-tab='place'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.items [data-pending] :is(.portrait, .place-thumb) { filter: grayscale(0.85) opacity(0.6); }
+.stand-in { position: absolute; top: 3px; left: 3px; padding: 0 6px; border-radius: 99px; background: #4d3550; color: #fff; font-size: 10px; }
 @media (max-width: 400px) {
   /* A win shared by three or more: the faces in one row, the headline and the rewards below them. */
   .results .winner:has(.portrait ~ .portrait ~ .portrait) { flex-wrap: wrap; gap: 4px; }
@@ -76,7 +92,7 @@
   .app .lobby-buttons button { padding: 0; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  .items[data-tab='backs'] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .items[data-tab='cardBack'] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .items li { padding: 6px 4px; gap: 3px; }
   .items .card { --card-w: 44px; }
   .items[data-tab] .avatar { width: 56px; height: 56px; }

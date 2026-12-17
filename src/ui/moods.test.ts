@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CHARACTER_IDS } from '../profile/characters'
+import { ART_PENDING } from '../profile/pending-art'
 import { GAME_IDS } from '../profile/save'
 import { FRIENDS, gameIcon, LOGO, MOODS, portrait } from './art'
 import { heartsMoods, oldMaidMoods, placeMood, presidentMoods, seatMoods, sumTenMoods } from './moods'
@@ -41,7 +42,7 @@ describe('seat moods', () => {
 })
 
 it('every picture the UI names exists', () => {
-  const urls = [LOGO, FRIENDS, ...GAME_IDS.map(gameIcon), ...[...CHARACTER_IDS, 'you' as const].flatMap(id => MOODS.map(mood => portrait(id, mood)))]
+  const urls = [LOGO, FRIENDS, ...GAME_IDS.map(gameIcon), ...[...CHARACTER_IDS.filter(id => !ART_PENDING.has(id)), 'you' as const].flatMap(id => MOODS.map(mood => portrait(id, mood)))]
   expect(urls.filter(url => !url)).toEqual([])
   expect(new Set(urls).size).toBe(urls.length)
 })

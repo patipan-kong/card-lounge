@@ -41,9 +41,10 @@ src/
   profile/
     economy.ts            Every number of the economy, and the level curve (A-64)
     settlement.ts         settle(): the only place that grants XP and match Coins
-    collection.ts         Card backs and avatars: source, ownership, buying, equipping
+    collection.ts         Card backs, characters and places: source, ownership, buying, equipping
     records.ts            Records per game and format
-    characters.ts         Six AI characters (id, avatar, name message id); seeded pick of three
+    characters.ts         Twelve characters (id, name, colour); seeded pick of distinct opponents
+    pending-art.ts        Collection items without final art: locked in a normal build (V0.8.0-B)
     save.ts               SaveData, versioning, validation, migration
   platform/
     bridge.ts             Thin Bridge adapter (adapted from The Merchant's Journey)
@@ -176,11 +177,11 @@ Key: `card-lounge/save`
 
 ```ts
 interface SaveData {
-  version: 1
+  version: 2
   profile: {
     xp: number; level: number; coins: number
     owned: string[]                                    // cosmetic ids
-    equipped: { cardBack: string; table: string; avatar: string }
+    equipped: { cardBack: string; table: string; avatar: string; place: string }
     settings: { language: 'en' | 'th' | null; music: boolean; sfx: boolean; speed: 'normal' | 'fast' }
     lastFormat: { [game in GameId]?: FormatId }        // Quick when absent; must be one of that game's formats
   }
@@ -220,9 +221,13 @@ show it, and Double Coins adds `earned.coins` once). `profile.level` follows fro
 unknown or not owned counts as the default. A broken record reads as empty. Legacy credit, the table's stale copy and the Double Coins
 contract: [V0.6.0 task](tasks/v0-6-0-progression-economy.md).
 
+**V0.8.0-B: version 2** (A-71). `equipped.place` is new, and saved tables may seat characters `c7` to `c12`. Version 1 is migrated in memory when it is
+read and written back with the next ordinary write; only `equipped.place` is added. The number was raised because versions up to 0.7.0 discard
+a match with an unknown character, but leave a save with a higher number alone.
+
 **Broken data** costs only itself. Each profile field is recovered alone: `level` always follows from `xp`; broken `xp` becomes the start of
 the saved level, or 0 without a usable level; broken Coins become 0; unreadable entries of `owned`, `equipped`, `settings` and `lastFormat`
-are dropped or take their default. Matches and Records stay. Only text that is not a version 1 save resets everything, and a save from a
+are dropped or take their default. Matches and Records stay. Only text that is not a version 1 or 2 save resets everything, and a save from a
 newer version is never overwritten. `recordStep` ignores a match whose id is not in the slot; only `startMatch` fills a slot.
 `SavedMatch.earned.unlocked` (optional) lists the items that match's own payments unlocked; the announcements read only this list.
 

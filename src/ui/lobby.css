@@ -1,7 +1,7 @@
 /* The lobby and the game setup screen (V0.5.1-B). Layers: .lounge (the cafe) behind, then characters, then controls. */
 
-.lounge { position: absolute; inset: 0; background: #c98f5c url('../assets/lounges/cozy-cafe/landscape.webp') center / cover no-repeat; }
-@media (orientation: portrait) { .lounge { background-image: url('../assets/lounges/cozy-cafe/portrait.webp'); background-position: center top; } }
+.lounge { position: absolute; inset: 0; background: #c98f5c var(--place-landscape, url('../assets/lounges/cozy-cafe/landscape.webp')) center / cover no-repeat; }
+@media (orientation: portrait) { .lounge { background-image: var(--place-portrait, url('../assets/lounges/cozy-cafe/portrait.webp')); background-position: center top; } }
 .app:not([data-screen='table']) { font-family: var(--friendly); color: var(--brown); }
 .app [data-game] { --g1: #ffd257; --g2: #ff9d2e; --gd: #9a3c00; --soft: #fff1cf; }
 .app [data-game='sum-ten'] { --g1: #9aedc0; --g2: #3fc98b; --gd: #0a5f3f; --soft: #dcf8e8; }

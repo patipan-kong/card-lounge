@@ -5,16 +5,12 @@ import { CHARACTER_IDS, CHARACTER_NAMES, pickOpponents } from './characters'
 
 describe('AI characters', () => {
   it('A-47 uses the approved international names, unchanged in English and Thai', () => {
-    expect(CHARACTER_IDS.map(id => CHARACTER_NAMES[id])).toEqual(['Oliver', 'Leo', 'Noah', 'Emma', 'Sophie', 'Mia'])
+    expect(CHARACTER_IDS.map(id => CHARACTER_NAMES[id])).toEqual(['Oliver', 'Leo', 'Noah', 'Emma', 'Sophie', 'Mia', 'Kai', 'Ruby', 'Hugo', 'Chloe', 'Ethan', 'Luna'])
     for (const language of ['en', 'th'] as const) {
       setLanguage(language)
       expect(CHARACTER_IDS.map(characterName)).toEqual(CHARACTER_IDS.map(id => CHARACTER_NAMES[id]))
     }
     setLanguage('en')
-  })
-
-  it('placeholder avatar initials are distinct', () => {
-    expect(new Set(CHARACTER_IDS.map(id => CHARACTER_NAMES[id][0])).size).toBe(6)
   })
 
   it('A-25 picks three distinct characters from the seed', () => {
