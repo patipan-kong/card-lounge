@@ -12,7 +12,7 @@ export const CHARACTER_NAMES: Record<CharacterId, string> = {
   c7: 'Kai', c8: 'Ruby', c9: 'Hugo', c10: 'Chloe', c11: 'Ethan', c12: 'Luna',
 }
 
-/** Avatar frame colour per character (A-58); from c7 provisional until their art exists. */
+/** Avatar frame colour per character (A-58). */
 export const AVATAR_COLORS: Record<CharacterId, string> = {
   c1: '#a9cdf5', c2: '#f7b1ae', c3: '#a9dcc2', c4: '#ffd98a', c5: '#d3bdf5', c6: '#fbbdd3',
   c7: '#9fe0e6', c8: '#f5a3a3', c9: '#d9c2a3', c10: '#cfe39a', c11: '#b4bfe0', c12: '#c3b0ee',
@@ -25,7 +25,7 @@ const OPPONENTS = CHARACTER_IDS.filter(id => !ART_PENDING.has(id))
 
 /**
  * Distinct characters for the seats from 1, from the match seed's character stream, without the one the human plays as.
- * Six characters fill the five other seats of the largest table even then.
+ * There are always more than the five other seats of the largest table need.
  */
 export function seatCharacters(seed: number, count: number, avatar: string = 'cat', pool: readonly CharacterId[] = OPPONENTS): CharacterId[] {
   const [order] = shuffle(pool, deriveSeed(seed, STREAM.characters))

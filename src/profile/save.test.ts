@@ -162,7 +162,7 @@ describe('resume', () => {
     expect(reloaded.opponents).toEqual(a.opponents)
     const seen = new Set<string>()
     for (let seed = 0; seed < 60; seed++) newSavedMatch('quick', seed).match.opponents.forEach(id => seen.add(id))
-    expect(seen.size).toBe(6)
+    expect(seen.size).toBe(12)
   })
 
   it('a finished match stays resumable at its results', () => {

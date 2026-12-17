@@ -1,6 +1,6 @@
-# Asset manifest (V0.5.1)
+# Asset manifest (V0.8.0-C)
 
-Files under `src/assets`. All illustrations were generated for this project on 16 December 2026 with Codex's built-in image
+Files under `src/assets`. All illustrations were generated for this project on 16 and 17 December 2026 with Codex's built-in image
 generation, from the owner's approved concepts (`docs/art/v0.5.1/concept-*.webp`). No stock, third-party or hotlinked artwork.
 
 The full-size PNG masters (1536×1024, 1024×1536 or 1024×1024), the prompts and the export script are **outside this repository**, in
@@ -42,8 +42,47 @@ To export again: `node export.mjs <path to src/assets>` there. It needs Chrome a
 | `games/hearts-deluxe.webp` | 400×352 | 41.2 KB | Lobby tile, setup, table badge | `icon-hearts-deluxe.png` |
 | `lounges/cozy-cafe/landscape.webp` | 1536×1024 | 172.0 KB | Lounge background | `cafe-landscape.png` |
 | `lounges/cozy-cafe/portrait.webp` | 1024×1536 | 164.5 KB | Lounge background | `cafe-portrait.png` |
+| `characters/kai/normal.webp` | 320×320 | 27.9 KB | Table, results, avatars | `char-kai.png` |
+| `characters/kai/happy.webp` | 320×320 | 27.1 KB | Table, results, avatars | `char-kai.png` |
+| `characters/kai/surprised.webp` | 320×320 | 26.9 KB | Table, results, avatars | `char-kai.png` |
+| `characters/ruby/normal.webp` | 320×320 | 26.2 KB | Table, results, avatars | `char-ruby.png` |
+| `characters/ruby/happy.webp` | 320×320 | 24.8 KB | Table, results, avatars | `char-ruby.png` |
+| `characters/ruby/surprised.webp` | 320×320 | 25.6 KB | Table, results, avatars | `char-ruby.png` |
+| `characters/hugo/normal.webp` | 320×320 | 21.1 KB | Table, results, avatars | `char-hugo.png` |
+| `characters/hugo/happy.webp` | 320×320 | 20.4 KB | Table, results, avatars | `char-hugo.png` |
+| `characters/hugo/surprised.webp` | 320×320 | 21.7 KB | Table, results, avatars | `char-hugo.png` |
+| `characters/chloe/normal.webp` | 320×320 | 30.3 KB | Table, results, avatars | `char-chloe.png` |
+| `characters/chloe/happy.webp` | 320×320 | 29.0 KB | Table, results, avatars | `char-chloe.png` |
+| `characters/chloe/surprised.webp` | 320×320 | 31.0 KB | Table, results, avatars | `char-chloe.png` |
+| `characters/ethan/normal.webp` | 320×320 | 19.7 KB | Table, results, avatars | `char-ethan.png` |
+| `characters/ethan/happy.webp` | 320×320 | 19.4 KB | Table, results, avatars | `char-ethan.png` |
+| `characters/ethan/surprised.webp` | 320×320 | 19.7 KB | Table, results, avatars | `char-ethan.png` |
+| `characters/luna/normal.webp` | 320×320 | 22.8 KB | Table, results, avatars | `char-luna.png` |
+| `characters/luna/happy.webp` | 320×320 | 22.0 KB | Table, results, avatars | `char-luna.png` |
+| `characters/luna/surprised.webp` | 320×320 | 22.9 KB | Table, results, avatars | `char-luna.png` |
+| `lounges/sakura-cafe/landscape.webp` | 1536×1024 | 179.3 KB | Place | `sakura-cafe-landscape.png` |
+| `lounges/sakura-cafe/portrait.webp` | 1024×1536 | 160.3 KB | Place | `sakura-cafe-portrait.png` |
+| `lounges/sakura-cafe/thumb.webp` | 300×200 | 10.6 KB | Collection | `sakura-cafe-landscape.png` |
+| `lounges/beach-club/landscape.webp` | 1536×1024 | 200.3 KB | Place | `beach-club-landscape.png` |
+| `lounges/beach-club/portrait.webp` | 1024×1536 | 153.7 KB | Place | `beach-club-portrait.png` |
+| `lounges/beach-club/thumb.webp` | 300×200 | 11.1 KB | Collection | `beach-club-landscape.png` |
+| `lounges/mountain-lodge/landscape.webp` | 1536×1024 | 223.7 KB | Place | `mountain-lodge-landscape.png` |
+| `lounges/mountain-lodge/portrait.webp` | 1024×1536 | 191.8 KB | Place | `mountain-lodge-portrait.png` |
+| `lounges/mountain-lodge/thumb.webp` | 300×200 | 11.6 KB | Collection | `mountain-lodge-landscape.png` |
+| `lounges/starlight-rooftop/landscape.webp` | 1536×1024 | 186.2 KB | Place | `starlight-rooftop-landscape.png` |
+| `lounges/starlight-rooftop/portrait.webp` | 1024×1536 | 130.8 KB | Place | `starlight-rooftop-portrait.png` |
+| `lounges/starlight-rooftop/thumb.webp` | 300×200 | 11.2 KB | Collection | `starlight-rooftop-landscape.png` |
+| `lounges/magic-library/landscape.webp` | 1536×1024 | 253.8 KB | Place | `enchanted-cafe-landscape.png` |
+| `lounges/magic-library/portrait.webp` | 1024×1536 | 211.0 KB | Place | `enchanted-cafe-portrait.png` |
+| `lounges/magic-library/thumb.webp` | 300×200 | 14.5 KB | Collection | `enchanted-cafe-landscape.png` |
+| `lounges/aurora-lounge/landscape.webp` | 1536×1024 | 111.9 KB | Place | `aurora-lounge-landscape.png` |
+| `lounges/aurora-lounge/portrait.webp` | 1024×1536 | 99.7 KB | Place | `aurora-lounge-portrait.png` |
+| `lounges/aurora-lounge/thumb.webp` | 300×200 | 8.5 KB | Collection | `aurora-lounge-landscape.png` |
 
-Illustrations have a transparent background, except the two lounge backgrounds. Expressions of one character share scale and position.
+Illustrations have a transparent background, except the backgrounds in `lounges/`. Expressions of one character share scale and position.
+
+The folder of the Enchanted Café is `magic-library`, its id. Compliance of AI-made artwork is open (O-18): export and compression are automated
+and are not human refinement.
 
 | Other file | Use | Source |
 | --- | --- | --- |
@@ -56,4 +95,4 @@ Made in code, not pictures: the card table, its cloth colour per game and the lo
 
 Milestone C added no artwork: the six tables reuse the files above.
 
-Not produced: separate coffee, book and plant decorations (the backgrounds contain them), the future lounges, outfits.
+Not produced: separate coffee, book and plant decorations (the backgrounds contain them), outfits.

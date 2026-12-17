@@ -364,7 +364,7 @@ export const en = {
   'item.cherryBlossom': 'Cherry Blossom', 'item.oceanWave': 'Ocean Wave', 'item.starlight': 'Starlight',
   'item.cat': 'Lounge Cat',
   'place.cozyCafe': 'Cozy Café', 'place.sakuraCafe': 'Sakura Café', 'place.beachClub': 'Beach Club', 'place.mountainLodge': 'Mountain Lodge',
-  'place.starlightRooftop': 'Starlight Rooftop', 'place.magicLibrary': 'Magic Library', 'place.auroraLounge': 'Aurora Lounge',
+  'place.starlightRooftop': 'Starlight Rooftop', 'place.magicLibrary': 'Enchanted Café', 'place.auroraLounge': 'Aurora Lounge',
   'records.title': 'Records',
   'records.level': 'Level', 'records.xp': 'Total XP',
   'records.played': 'Matches', 'records.wins': 'Wins', 'records.abandoned': 'Abandoned',

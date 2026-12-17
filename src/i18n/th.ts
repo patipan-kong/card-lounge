@@ -366,7 +366,7 @@ export const th: Record<MessageId, string> = {
   'item.cherryBlossom': 'ซากุระ', 'item.oceanWave': 'คลื่นทะเล', 'item.starlight': 'แสงดาว',
   'item.cat': 'แมวเหมียว',
   'place.cozyCafe': 'โคซี่คาเฟ่', 'place.sakuraCafe': 'ซากุระคาเฟ่', 'place.beachClub': 'บีชคลับ', 'place.mountainLodge': 'บ้านพักบนเขา',
-  'place.starlightRooftop': 'ดาดฟ้าแสงดาว', 'place.magicLibrary': 'ห้องสมุดเวทมนตร์', 'place.auroraLounge': 'ออโรราเลานจ์',
+  'place.starlightRooftop': 'ดาดฟ้าแสงดาว', 'place.magicLibrary': 'คาเฟ่ต้องมนตร์', 'place.auroraLounge': 'ออโรราเลานจ์',
   'records.title': 'สถิติ',
   'records.level': 'เลเวล', 'records.xp': 'XP รวม',
   'records.played': 'แมตช์', 'records.wins': 'ชนะ', 'records.abandoned': 'ยกเลิก',
