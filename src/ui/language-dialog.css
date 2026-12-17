@@ -1,0 +1,17 @@
+.app .modal.language-dialog { width: min(34rem, 100%); }
+.language-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+  gap: 8px;
+}
+.app .language-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 44px;
+  text-align: start;
+  padding-inline: 12px;
+  overflow-wrap: anywhere;
+}
+.app .language-options button[aria-pressed='true'] { border-color: #825628; background: #ffe6ac; }
