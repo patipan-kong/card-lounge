@@ -5,7 +5,8 @@
 
 ## Status
 
-**Candidate, waiting for owner acceptance.** Not merged, tagged or uploaded.
+**Approved and completed** (A-92, 17 December 2026): the Playgama Sandbox Release Candidate, merged into `main`, tag `v0.9.1`. Not uploaded to
+Playgama. Next: [hosted checks](playgama-sandbox-qa.md).
 
 - Tests 711 of 711, type check and production build pass.
 - Archive `release/card-lounge-playgama-0.9.1.zip`: 133 files, 8,236,203 bytes, SHA-256
@@ -72,6 +73,15 @@ archive's build, 20 seconds at the table with the player's turn open:
 
 - Receipt by Playgama (O-11) and full screen on real phones (O-20) stay hosted checks, as do real ads, physical phones and Safari.
 - How many different text values Playgama lists for one field. The largest list seen had six.
+
+## Approval and RC Freeze
+
+- **Owner acceptance: PASS, 6 of 6** (17 December 2026), the list below.
+- **Focused source review by ChatGPT: GO.** It also verified the documentation commit `9bcd3041a07524dd464a3a31559614f21e813591`. It ran no tests;
+  test, browser and archive results are the implementer's.
+- **P2 is an accepted limit:** play time after the latest move is lost in a crash. No periodic saving. **P3 is resolved** in the documentation.
+- **Freeze:** the code of `bdb28ab4a5c62dc63bf5fe677e11c770f4599ec3` and the archive above, kept without a rebuild. Later commits change only
+  documentation. A correction gets its own version and archive. `v0.9.0` and earlier releases are unchanged.
 
 ## Owner acceptance
 
