@@ -4,14 +4,16 @@ Authorized by the owner on 17 December 2026 (A-71). Branch `feat/v0.8.0-b-collec
 
 ## Status
 
-**Implemented. Awaiting the owner's playtest and an independent review.** Not merged, tagged, packaged or uploaded.
+**Completed. Approved by the owner on 17 December 2026 (A-72)** at `c8f5cb3f9124d593133075211ae07a1fb88fa544` and merged into `main`.
+Not tagged, packaged, deployed or uploaded.
 
 | Check | Result |
 | --- | --- |
 | Automated tests | 635 of 635 (625 before; 12 new, 2 replaced) |
 | Type check, production build, playtest build | Pass |
 | Browser smoke test (headless Chrome, mocked SDK) | Pass |
-| Owner playtest, physical phone | **Not done** |
+| Owner playtest | **Pass**, 5 of 5 |
+| Independent technical review (Astra 6.3) | **Go**; no P0, P1 or P2 finding. P3-01 accepted as non-blocking (D-13) |
 
 Game rules, AI, match rewards, the XP curve, Records, ads, analytics names, the lobby and sounds are unchanged. No new dependency or asset.
 
@@ -69,6 +71,9 @@ A test compares the list with the files, so neither can be forgotten.
 
 ## Asset manifest for V0.8.0-C
 
+**Decided for V0.8.0-C, not implemented (A-73):** Magic Library is renamed **Enchanted Café**. Its id and folder stay `magic-library`, and it still
+unlocks at level 15. The owner approved the first landscape concept.
+
 Put the files in `src/assets`; they are found by name. Then delete the id from `pending-art.ts`. Sizes are those of the Hybrid specification.
 
 | Characters | Folder | Files |
@@ -95,7 +100,7 @@ changes between moods. Fallback: the lounge cat. The frame colours in `character
 - The version number still says 0.7.0, because V0.8.0 is not finalized.
 - Headless Chrome only.
 
-## Owner playtest
+## Owner playtest (passed)
 
 1. Open the playtest build with your existing progress. Are level, Coins, Records and saved matches as before?
 2. Are the three Collection categories clear, on the phone as well?

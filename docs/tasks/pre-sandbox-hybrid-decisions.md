@@ -6,7 +6,7 @@ Background: [expansion specification](pre-sandbox-expansion-spec.md) and [econom
 | Part | Phase | State |
 | --- | --- | --- |
 | Living Lobby, Old Maid Discard All Pairs | 0.8.0-A | **Completed** (A-70, [report](v0-8-0-a-living-lobby.md)) |
-| Collection architecture, save compatibility | 0.8.0-B | **Implemented**, awaiting playtest and review ([report](v0-8-0-b-collection-architecture.md)) |
+| Collection architecture, save compatibility | 0.8.0-B | **Completed** (A-72, [report](v0-8-0-b-collection-architecture.md)) |
 | Places and Character assets | 0.8.0-C | Approved, not implemented |
 | Daily Login, missions, Next Goal | 0.8.1 | Approved, not implemented |
 | 12 languages, language selector | 0.8.2 | Approved, not implemented |
@@ -25,6 +25,8 @@ Background: [expansion specification](pre-sandbox-expansion-spec.md) and [econom
 | Starlight Rooftop | 2,000 Coins | | Ethan | Level 10 |
 | Magic Library | Level 15 | | Luna | Level 20 |
 | Aurora Lounge | Level 30 | | | |
+
+Magic Library will be named **Enchanted Café** from 0.8.0-C, with the same id and level (A-73).
 
 Existing Characters, card backs, prices and levels stay. Everything sold for Coins costs 8,420 in total. Cosmetic only.
 
