@@ -2,15 +2,33 @@
 
 ## Status
 
-**Implementation candidate, waiting for owner acceptance (A-87).** Branch `feat/v0.9.0-sandbox-rc`, started from the finalized V0.8.2 `main`
+**Accepted by the owner, 8 of 8 (A-88); waiting for the independent final RC review** ([handoff](v0-9-0-review-handoff.md)). Branch `feat/v0.9.0-sandbox-rc`, started from the finalized V0.8.2 `main`
 (`6fcbd0b6b5e0996290a0dc25ab00270d5385680f`). Not merged, tagged, deployed or uploaded. A candidate archive was built locally.
 
 No change to gameplay, AI, economy, monetization, the Collection, artwork or the save format. No new dependency.
 
+## Owner acceptance
+
+**PASS, 8 of 8** (owner, 17 December 2026) at `5aed457e53dee9fa43b06b7980dffeef024a9bac`.
+
+| Human playtest check | Verdict |
+| --- | --- |
+| Lobby music | PASS |
+| Gameplay music | PASS; *Mocha Frapp* approved as the final track |
+| Sound effects | PASS |
+| Separate Music and Sound effects settings, kept after a reload | PASS |
+| Change from one track to the other | PASS |
+| Sound on a phone when the app is left and opened again | PASS |
+| Sound around pretend ads | PASS |
+| Responsive polish | PASS |
+
+**Audio & Final Polish Freeze:** the ten audio files, their behaviour and settings, and the final polish change only for a correctness fault or by the
+owner's decision. Nothing but documentation has changed since the accepted commit, so the tests were not repeated and the archive was not rebuilt.
+
 ## Audio
 
 - The eight synthesized effects are replaced by the approved files. Each sounds at the same moments as before.
-- Lobby music (*Coffee House Bump*) and gameplay music (*Mocha Frapp*, **provisional**) are in. All ten files match the hashes of the handoff.
+- Lobby music (*Coffee House Bump*) and gameplay music (*Mocha Frapp*, approved as final, A-88) are in. All ten files match the hashes of the handoff.
 - A Music switch stands beside Sound effects, in Settings and in the table menu, in all 12 languages (one new text, 422 per language).
 - Sources, licences, hashes and behaviour: [audio manifest](../audio-manifest.md).
 
@@ -38,7 +56,7 @@ Playgama's rules were read again on 17 December 2026.
 | 2.1.6 silence during ads | Met locally with a simulated host and pretend ads |
 
 **Assessment:** the integrated build meets the sound rules as far as they can be checked locally. O-15 stays open only for the confirmation on the real
-host and on phones, and for the owner's decision on the provisional track.
+host (pending hosted verification) and on phones beyond the owner's playtest.
 
 ## Verification
 
@@ -64,8 +82,8 @@ The full suite ran twice: after its first pass the download of the sounds was mo
 
 ## Known limits
 
-- Gameplay music is provisional until the owner has played with it.
-- Sound was not heard on phone speakers, iPhone or Safari, nor on the real host.
+- The implementer did not hear the sound on phone speakers, iPhone or Safari, nor on the real host. The owner's phone check passed; its phone and
+  browser are not recorded, so iPhone and Safari still count as unverified.
 - At 320×568 the German list of passed cards still covers the score under the friend across for the moment it is shown; at 500×500 the list does so in
   every language.
 - In Old Maid, square windows up to 560 px hide the player's own count while the three buttons are shown.
@@ -79,11 +97,11 @@ The full suite ran twice: after its first pass the download of the sounds was mo
 | Archive: `index.html` and Bridge files at the root, Latin names, licences and credits, far below 300 MB | Ready |
 | Sound rules 3.3.1 to 3.3.5, 2.1.6 | Ready locally; confirm on the host |
 | Save, language, pause and ads through the Bridge | Ready locally; confirm on the host |
-| Owner acceptance of V0.9.0 and of the gameplay track | **Open** |
+| Owner acceptance of V0.9.0 and of the gameplay track | Done, 8 of 8 (A-88) |
 | Independent final review | **Open** |
 | Playgama QA Tool with this archive | **Open**: a local run, or an upload with the owner's approval |
 | Hosted checks: saves, analytics, server time, real ads, O-11 (public token), O-16 (an ad that never ends) | **Open**, needs the host |
-| Physical phones, iPhone and Safari | **Open** |
+| Physical phones, iPhone and Safari | **Open**, apart from the owner's phone check of the sound |
 | O-18: AI-made artwork against 4.3.1 | **Open publication gate** |
 | O-19: native-language review of ten languages | **Open publication gate** |
 | Upload, qualification, tag | Not done; each needs the owner's explicit approval |

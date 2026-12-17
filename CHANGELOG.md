@@ -4,7 +4,7 @@ Versions follow decision A-46. Nothing here has been uploaded to Playgama.
 
 ## 0.9.0 (candidate, 17 December 2026): Audio, Final Polish & Sandbox RC
 
-Waiting for owner acceptance (A-87, [report](docs/tasks/v0-9-0-sandbox-rc.md)). Not tagged, not uploaded to Playgama. It is the first version number
+Accepted by the owner, waiting for the independent final RC review (A-87, A-88, [report](docs/tasks/v0-9-0-sandbox-rc.md)). Not tagged, not uploaded to Playgama. It is the first version number
 since 0.7.0 in `package.json`, so it also contains the approved steps 0.8.0 to 0.8.2, which had no tag or archive of their own.
 
 - **Music and sound:** background music for the Lobby and for matches with its own switch; recorded effects replace the synthesized ones.
