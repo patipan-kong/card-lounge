@@ -40,7 +40,7 @@
 @media (max-width: 480px) {
   .collection-bar { flex-wrap: wrap; gap: 4px 10px; }
   .collection-bar .segmented { flex: 1 1 100%; }
-  .app .collection-bar .segmented button { flex: 1 1 auto; padding-inline: 0.4em; white-space: nowrap; }
+  .app .collection-bar .segmented button { flex: 1 1 auto; padding-inline: 0.2em; font-size: 15px; white-space: nowrap; }
   .collection-bar .coins { margin-left: auto; }
 }
 .items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
@@ -109,6 +109,10 @@
 /* Seven places, as wide pictures. */
 .items[data-tab='place'] { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
 .place-thumb { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 10px; }
+/* Five tables, in one row where there is room. */
+.items[data-tab='table'] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 599px) { .items[data-tab='table'] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.table-thumb { width: 100%; aspect-ratio: 3 / 2; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(70, 25, 20, 0.35)); }
 @media (max-width: 350px) {
   .app .collection-bar .segmented button { font-size: 14px; padding-inline: 0.2em; }
   .items[data-tab='avatar'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }

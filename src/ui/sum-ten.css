@@ -1,5 +1,5 @@
 /* Sum Ten: the stock, the discard and the wild indicator together on one tray. */
-.st-piles { display: flex; align-items: flex-start; gap: clamp(4px, 1.6vw, 22px); padding: clamp(7px, 1.4vh, 14px) clamp(5px, 1.2vw, 18px) clamp(4px, 0.8vh, 8px); border-radius: 22px; background: rgba(0, 40, 38, 0.32); box-shadow: inset 0 2px 8px rgba(0, 20, 20, 0.45), 0 1px 0 rgba(255, 255, 255, 0.18); }
+.st-piles { display: flex; align-items: flex-start; gap: clamp(4px, 1.6vw, 22px); padding: clamp(7px, 1.4vh, 14px) clamp(5px, 1.2vw, 18px) clamp(4px, 0.8vh, 8px); border-radius: 22px; }
 .table .st-piles { --card-w: clamp(46px, min(14.2vw, 14vh), 150px); }
 .st-pile { display: grid; justify-items: center; gap: 12px; width: calc(var(--card-w) * 1.08); font-size: clamp(11px, 1.8vh, 16px); font-weight: 600; line-height: 1.15; text-align: center; }
 .st-card { position: relative; display: block; line-height: 0; }
@@ -24,7 +24,7 @@
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .table .st-piles { --card-w: clamp(38px, 13vh, 60px); gap: 14px; padding: 5px 12px 2px; }
+  .table .st-piles { --card-w: clamp(38px, 13vh, 60px); gap: 14px; padding: 5px 12px 2px; border-radius: 40px; outline: none; }
   .st-pile { width: calc(var(--card-w) * 1.6); gap: 3px; }
   .st-label { min-height: 0; padding-top: 5px; }
   .st-reveal { margin: 0 0 5px; }

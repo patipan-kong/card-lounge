@@ -132,6 +132,14 @@ describe('lifetime missions', () => {
 })
 
 describe('Next Goal', () => {
+  it('finds the new card backs and tables in the catalog (A-76)', () => {
+    vi.stubEnv('DEV', false)
+    const save = recordCompleted(defaultSave(), 'crazy-eights', 'quick', 3, 0)
+    save.profile.xp = levelStart(7)
+    expect(nextGoal(save)).toMatchObject({ kind: 'level', id: 'moonlit-marble', level: 8 })
+    save.profile.xp = levelStart(24)
+    expect(nextGoal(save)).toMatchObject({ kind: 'level', id: 'aurora', level: 25 })
+  })
   it('orders the first match, close milestone, close purchase and available level goal', () => {
     vi.stubEnv('DEV', false)
     expect(nextGoal(defaultSave())).toMatchObject({ kind: 'mission', mission: { id: 'play:crazy-eights' } })
@@ -142,8 +150,12 @@ describe('Next Goal', () => {
     expect(nextGoal(save)).toMatchObject({ kind: 'level', id: 'cat-paw', level: 2 })
     save.profile.xp = levelStart(9)
     save.profile.coins = 350
-    expect(nextGoal(save)).toMatchObject({ kind: 'coins', id: 'c7', remaining: 50 })
-    save.profile.coins = 300
+    expect(nextGoal(save)).toMatchObject({ kind: 'coins', id: 'snowflake', remaining: 10 })
+    save.profile.coins = 365
+    expect(nextGoal(save)).toMatchObject({ kind: 'coins', id: 'c7', remaining: 35 })
+    save.profile.coins = 270
+    expect(nextGoal(save)).toMatchObject({ kind: 'coins', id: 'picnic-gingham', remaining: 50 })
+    save.profile.coins = 250
     expect(nextGoal(save)).toMatchObject({ kind: 'level', id: 'c11', level: 10 })
     save.profile.xp = levelStart(10)
     expect(nextGoal(save)).toMatchObject({ kind: 'mission', mission: { id: 'play:president' } })

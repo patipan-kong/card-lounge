@@ -1,11 +1,12 @@
-// The Collection (A-64, A-69): card backs, characters and places. Cosmetic only. Level items belong to the player as soon
+// The Collection (A-64, A-69, A-76): card backs, characters, places and tables. Cosmetic only. Level items belong to the player as soon
 // as the level is reached, so nothing is claimed or stored for them; `profile.owned` holds purchases.
 import { CHARACTER_IDS, type CharacterId } from './characters'
 import { levelOf, PRICES, UNLOCK_LEVELS } from './economy'
 import { isAvailable } from './pending-art'
 import type { SaveData } from './save'
 
-export const CARD_BACKS = ['royal-lounge', 'cat-paw', 'cafe-latte', 'cherry-blossom', 'ocean-wave', 'starlight'] as const
+export const CARD_BACKS = ['royal-lounge', 'cat-paw', 'cafe-latte', 'cherry-blossom', 'ocean-wave', 'starlight',
+  'matcha-garden', 'palm-breeze', 'snowflake', 'aurora'] as const
 export type CardBackId = typeof CARD_BACKS[number]
 /** The lounge cat is the default. A character's avatar has the character's id. */
 export type AvatarId = 'cat' | CharacterId
@@ -13,19 +14,23 @@ export const AVATARS: readonly AvatarId[] = ['cat', ...CHARACTER_IDS]
 /** The room behind the lobby and the tables. */
 export const PLACES = ['cozy-cafe', 'sakura-cafe', 'beach-club', 'mountain-lodge', 'starlight-rooftop', 'magic-library', 'aurora-lounge'] as const
 export type PlaceId = typeof PLACES[number]
+/** The table top in every game; each game's own colour stays as a ring and a centre mat. */
+export const TABLES = ['cafe-oak', 'walnut', 'picnic-gingham', 'blue-mosaic', 'moonlit-marble'] as const
+export type TableId = typeof TABLES[number]
 
-interface Items { cardBack: CardBackId; avatar: AvatarId; place: PlaceId }
+interface Items { cardBack: CardBackId; avatar: AvatarId; place: PlaceId; table: TableId }
 export type Slot = keyof Items
 export type ItemId = Items[Slot]
-export const ITEMS: { [S in Slot]: readonly Items[S][] } = { cardBack: CARD_BACKS, avatar: AVATARS, place: PLACES }
-const DEFAULTS: Items = { cardBack: 'royal-lounge', avatar: 'cat', place: 'cozy-cafe' }
+export const ITEMS: { [S in Slot]: readonly Items[S][] } = { cardBack: CARD_BACKS, avatar: AVATARS, place: PLACES, table: TABLES }
+const DEFAULTS: Items = { cardBack: 'royal-lounge', avatar: 'cat', place: 'cozy-cafe', table: 'cafe-oak' }
 
 const isIn = <S extends Slot>(slot: S, value: unknown): value is Items[S] => (ITEMS[slot] as readonly unknown[]).includes(value)
 export const isAvatarId = (value: unknown): value is AvatarId => isIn('avatar', value)
 export const isCardBackId = (value: unknown): value is CardBackId => isIn('cardBack', value)
 export const isPlaceId = (value: unknown): value is PlaceId => isIn('place', value)
-export const isItemId = (value: unknown): value is ItemId => isCardBackId(value) || isAvatarId(value) || isPlaceId(value)
-export const slotOf = (id: ItemId): Slot => isCardBackId(id) ? 'cardBack' : isAvatarId(id) ? 'avatar' : 'place'
+export const isTableId = (value: unknown): value is TableId => isIn('table', value)
+export const isItemId = (value: unknown): value is ItemId => isCardBackId(value) || isAvatarId(value) || isPlaceId(value) || isTableId(value)
+export const slotOf = (id: ItemId): Slot => isCardBackId(id) ? 'cardBack' : isAvatarId(id) ? 'avatar' : isPlaceId(id) ? 'place' : 'table'
 
 export type Source = { type: 'free' } | { type: 'level'; level: number } | { type: 'coins'; price: number }
 export function sourceOf(id: ItemId): Source {
@@ -41,7 +46,8 @@ export function owns(profile: Profile, id: ItemId): boolean {
   return source.type === 'free' || (source.type === 'level' ? levelOf(profile.xp) >= source.level : profile.owned.includes(id))
 }
 
-/** What is in use. An id that is unknown, not owned or without art counts as the default: saves from before 0.6.0 name Oliver. */
+/** What is in use. An id that is unknown, not owned or without art counts as the default: saves from before
+ * 0.6.0 name Oliver, and those from before 0.8.1.1 the table 'green'. */
 function equippedIn<S extends Slot>(profile: Profile, slot: S): Items[S] {
   const id: unknown = profile.equipped[slot]
   return isIn(slot, id) && owns(profile, id) && isAvailable(id) ? id : DEFAULTS[slot]
@@ -49,6 +55,7 @@ function equippedIn<S extends Slot>(profile: Profile, slot: S): Items[S] {
 export const equippedBack = (profile: Profile) => equippedIn(profile, 'cardBack')
 export const equippedAvatar = (profile: Profile) => equippedIn(profile, 'avatar')
 export const equippedPlace = (profile: Profile) => equippedIn(profile, 'place')
+export const equippedTable = (profile: Profile) => equippedIn(profile, 'table')
 export const isEquipped = (profile: Profile, id: ItemId) => id === equippedIn(profile, slotOf(id))
 
 export const equipItem = (save: SaveData, id: ItemId): SaveData => owns(save.profile, id) && isAvailable(id)
@@ -63,7 +70,7 @@ export function buyItem(save: SaveData, id: ItemId): SaveData {
 }
 
 /** Items unlocked by the levels after `from`, up to and including `to`. */
-export const unlockedBetween = (from: number, to: number): ItemId[] => [...CARD_BACKS, ...AVATARS, ...PLACES].filter(id => {
+export const unlockedBetween = (from: number, to: number): ItemId[] => Object.values(ITEMS).flat().filter(id => {
   const source = sourceOf(id)
   return source.type === 'level' && source.level > from && source.level <= to && isAvailable(id)
 })

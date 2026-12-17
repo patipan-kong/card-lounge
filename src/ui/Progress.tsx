@@ -7,14 +7,14 @@ import { useAdActive } from '../platform/ads'
 import { useStorageFailure } from '../platform/storage'
 import type { MessageId } from '../i18n/en'
 import { CHARACTER_NAMES } from '../profile/characters'
-import { equippedAvatar, isCardBackId, isEquipped, isPlaceId, ITEMS, newItems, owns, slotOf, sourceOf, type CardBackId, type ItemId, type PlaceId, type Slot } from '../profile/collection'
+import { equippedAvatar, isCardBackId, isEquipped, isPlaceId, isTableId, ITEMS, newItems, owns, slotOf, sourceOf, type CardBackId, type ItemId, type PlaceId, type Slot, type TableId } from '../profile/collection'
 import { doubleOffer } from '../profile/ad-breaks'
 import { levelOf, levelStart } from '../profile/economy'
 import { averagePlace, BEST_SCORE, overall, playedIn, recordOf } from '../profile/records'
 import { ART_PENDING, isAvailable } from '../profile/pending-art'
 import { GAME_FORMATS, getSave, type GameId, type SaveData } from '../profile/save'
 import { canDouble, offerShown, watchToDouble } from './ad-flow'
-import { cardBack, gameIcon, placeThumb, toPortrait } from './art'
+import { cardBack, gameIcon, placeThumb, tableArt, toPortrait } from './art'
 import { Avatar } from './CardView'
 import { Coin, Coins } from './Coins'
 import { Icon } from './Icon'
@@ -26,15 +26,19 @@ export const TableGame = createContext<GameId | null>(null)
 const BACK_NAME: Record<CardBackId, MessageId> = {
   'royal-lounge': 'item.royalLounge', 'cat-paw': 'item.catPaw', 'cafe-latte': 'item.cafeLatte', 'cherry-blossom': 'item.cherryBlossom',
   'ocean-wave': 'item.oceanWave', starlight: 'item.starlight',
+  'matcha-garden': 'item.matchaGarden', 'palm-breeze': 'item.palmBreeze', snowflake: 'item.snowflake', aurora: 'item.aurora',
 }
 const PLACE_NAME: Record<PlaceId, MessageId> = {
   'cozy-cafe': 'place.cozyCafe', 'sakura-cafe': 'place.sakuraCafe', 'beach-club': 'place.beachClub', 'mountain-lodge': 'place.mountainLodge',
   'starlight-rooftop': 'place.starlightRooftop', 'magic-library': 'place.magicLibrary', 'aurora-lounge': 'place.auroraLounge',
 }
-const TAB_NAME: Record<Slot, MessageId> = { cardBack: 'collection.backs', avatar: 'collection.avatars', place: 'collection.places' }
-const TAB_NOTE: Record<Slot, MessageId> = { cardBack: 'collection.backNote', avatar: 'collection.avatarNote', place: 'collection.placeNote' }
-const UNLOCKED: Record<Slot, MessageId> = { cardBack: 'reward.unlocked', avatar: 'reward.unlockedAvatar', place: 'reward.unlockedPlace' }
-export const itemName = (id: ItemId) => isCardBackId(id) ? t(BACK_NAME[id]) : isPlaceId(id) ? t(PLACE_NAME[id]) : id === 'cat' ? t('item.cat') : CHARACTER_NAMES[id]
+const TABLE_NAME: Record<TableId, MessageId> = {
+  'cafe-oak': 'tabletop.cafeOak', walnut: 'tabletop.walnut', 'picnic-gingham': 'tabletop.picnicGingham', 'blue-mosaic': 'tabletop.blueMosaic', 'moonlit-marble': 'tabletop.moonlitMarble',
+}
+const TAB_NAME: Record<Slot, MessageId> = { cardBack: 'collection.backs', avatar: 'collection.avatars', place: 'collection.places', table: 'collection.tables' }
+const TAB_NOTE: Record<Slot, MessageId> = { cardBack: 'collection.backNote', avatar: 'collection.avatarNote', place: 'collection.placeNote', table: 'collection.tableNote' }
+const UNLOCKED: Record<Slot, MessageId> = { cardBack: 'reward.unlocked', avatar: 'reward.unlockedAvatar', place: 'reward.unlockedPlace', table: 'reward.unlockedTable' }
+export const itemName = (id: ItemId) => isCardBackId(id) ? t(BACK_NAME[id]) : isPlaceId(id) ? t(PLACE_NAME[id]) : isTableId(id) ? t(TABLE_NAME[id]) : id === 'cat' ? t('item.cat') : CHARACTER_NAMES[id]
 
 /** The lobby's way into the Collection: the player's avatar, level, progress to the next level and Coins. */
 export function ProfilePlate({ save, onOpen }: { save: SaveData; onOpen: () => void }) {
@@ -177,6 +181,7 @@ export function Collection({ save, fresh, onBuy, onEquip, onClose }: {
             <li key={id} data-item={id} data-pending={ART_PENDING.has(id) || undefined} className={used ? 'used' : !owns(profile, id) && sourceOf(id).type === 'level' ? 'locked' : ''}>
               {isPlaceId(id) ? <img className="place-thumb" src={placeThumb(id)} alt="" draggable={false} />
                 : isCardBackId(id) ? <div className="card back" style={{ '--card-back': `url("${cardBack(id)}")` } as CSSProperties} aria-hidden="true" />
+                : isTableId(id) ? <img className="table-thumb" src={tableArt(id, 'thumb')} alt="" draggable={false} />
                 : <Avatar id={toPortrait(id)} mood={used ? 'happy' : 'normal'} />}
               <span className="item-name">{itemName(id)}</span>
               {action(id)}

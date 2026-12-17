@@ -133,7 +133,7 @@ export const defaultSave = (): SaveData => ({
   version: SAVE_VERSION,
   profile: {
     xp: 0, level: 1, coins: 0, owned: [],
-    equipped: { cardBack: 'royal-lounge', table: 'green', avatar: 'cat', place: 'cozy-cafe' },
+    equipped: { cardBack: 'royal-lounge', table: 'cafe-oak', avatar: 'cat', place: 'cozy-cafe' },
     settings: { language: null, music: true, sfx: true, speed: 'normal' },
     lastFormat: {},
   },

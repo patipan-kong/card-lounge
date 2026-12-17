@@ -1,7 +1,7 @@
 // The artwork, by meaning. Sources, sizes and licences: docs/asset-manifest.md.
 import { CHARACTER_IDS, CHARACTER_NAMES, type CharacterId } from '../profile/characters'
 import type { CSSProperties } from 'react'
-import type { AvatarId, CardBackId, PlaceId } from '../profile/collection'
+import type { AvatarId, CardBackId, PlaceId, TableId } from '../profile/collection'
 import { ART_PENDING } from '../profile/pending-art'
 import type { GameId } from '../profile/save'
 
@@ -16,6 +16,12 @@ export const toPortrait = (id: AvatarId): PortraitId => id === 'cat' ? 'you' : i
 
 const backs = import.meta.glob<string>('../assets/cards/back-*.svg', { eager: true, query: '?url', import: 'default' })
 export const cardBack = (id: CardBackId) => backs[`../assets/cards/back-${id}.svg`]
+
+const tops = import.meta.glob<string>('../assets/tables/*/*.webp', { eager: true, query: '?url', import: 'default' })
+export const tableArt = (id: TableId, view: 'landscape' | 'portrait' | 'thumb') => tops[`../assets/tables/${id}/${view}.webp`]
+/** Both addresses for `.felt` (table.css), which loads only the one for the current orientation. */
+export const tableStyle = (id: TableId) =>
+  ({ '--table-landscape': `url("${tableArt(id, 'landscape')}")`, '--table-portrait': `url("${tableArt(id, 'portrait')}")` }) as CSSProperties
 
 export const LOGO = art('branding/logo')
 export const FRIENDS = art('branding/friends')
@@ -43,6 +49,9 @@ const load = (url: string) => new Promise<void>(resolve => {
 /** The lobby's large pictures, so the first screen appears complete. A slow network never holds the game back for long. */
 export const preloadLobby = (limit = 2500) =>
   Promise.race([Promise.all([LOGO, FRIENDS].map(load)), new Promise(resolve => setTimeout(resolve, limit))])
+
+/** The table in use, for the current orientation only, so that it is there when a match opens. */
+export const preloadTable = (id: TableId) => void load(tableArt(id, matchMedia('(orientation: portrait)').matches ? 'portrait' : 'landscape')!)
 
 /** Every expression, so a changing face does not flicker at the table. */
 export function preloadPortraits() {

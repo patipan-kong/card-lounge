@@ -95,16 +95,17 @@ Shared across all games.
 
 **Values (A-64, V0.6.0).** All tables: [V0.6.0 task](tasks/v0-6-0-progression-economy.md). They follow reference match durations, not the
 time taken or the AI speed, and are provisional until Sandbox data exists. Match XP equals the match Coins; first place pays 1.5 times and
-second place 1.25 times the base, shared places in full. Level *n* to *n* + 1 takes 30 × *n* XP. Levels 2 and 5 unlock a card back.
+second place 1.25 times the base, shared places in full. Level *n* to *n* + 1 takes 30 × *n* XP. Levels 2, 5 and 25 unlock a card back and level 8 a table.
 
 The round summary shows the round's XP; the results show the match's Coins and XP, a win streak of two or more, and a level-up with
 what it unlocked.
 
 ## 5. Cosmetics and AI characters
 
-**Six card backs, thirteen characters and seven places** (A-64, A-69), 8,420 Coins in all. Items without final art cannot be bought or used in a
-normal build (V0.8.0-B). No table themes.
-- Royal Lounge and the lounge cat are free and equipped at the start. Cat Paw comes with level 2 and Starlight with level 5. Café Latte,
+**Ten card backs, thirteen characters, seven places and five tables** (A-64, A-69, A-76), 35 items, 10,170 Coins in all. Items without final art cannot be bought or used in a
+normal build (V0.8.0-B). A table keeps
+its shape in every game, with a mat in the game's own colour in the middle (A-81).
+- Royal Lounge, the lounge cat, the Cozy Café and Café Oak are free and equipped at the start. Cat Paw comes with level 2 and Starlight with level 5. Café Latte,
   Cherry Blossom, Ocean Wave and the six friends are bought with Coins. Buying equips at once; level items need no claim.
 - The player's avatar is shown at seat 0. It is fixed when a match starts; another choice applies from the next match.
 - Purely visual. Card faces stay standard and readable for every card back.

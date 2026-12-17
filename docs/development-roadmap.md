@@ -35,7 +35,7 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | 0.8.0-B | Collection architecture and save compatibility (O-17) | **Completed**, approved by the owner and merged (A-72) ([report](tasks/v0-8-0-b-collection-architecture.md)) |
 | 0.8.0-C | Places and Character assets; Magic Library renamed Enchanted Café (A-73) | **Completed**, approved by the owner and merged (A-77) ([report](tasks/v0-8-0-c-places-characters.md)) |
 | 0.8.1 | Engagement & Missions: Daily Login, missions, Next Goal | **Completed**, approved by the owner and merged; Engagement Freeze (A-80) ([report](tasks/v0-8-1-engagement.md)) |
-| 0.8.1.1 | Five Card Tables, four more card backs (A-76); then the catalog is frozen for the Sandbox | Scope approved, ready to start, not started ([task](tasks/v0-8-1-1-tables-card-backs.md)) |
+| 0.8.1.1 | Five painted Card Tables, four more card backs (A-76, A-81); then the catalog is frozen for the Sandbox | Candidate ready, waiting for owner acceptance ([task](tasks/v0-8-1-1-tables-card-backs.md)) |
 | 0.8.2 | Global Localization: 12 languages, standalone language selector | Approved, not started |
 | 0.9.0 | Audio, compliance (O-15), final polish and Sandbox RC; upload only with owner approval | Approved, not started |
 | 0.9.x | Data-driven Sandbox Optimization against the actual qualification metrics | Not started |

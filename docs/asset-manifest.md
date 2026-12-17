@@ -1,4 +1,4 @@
-# Asset manifest (V0.8.0-C)
+# Asset manifest (V0.8.1.1)
 
 Files under `src/assets`. All illustrations were generated for this project on 16 and 17 December 2026 with Codex's built-in image
 generation, from the owner's approved concepts (`docs/art/v0.5.1/concept-*.webp`). No stock, third-party or hotlinked artwork.
@@ -78,8 +78,27 @@ To export again: `node export.mjs <path to src/assets>` there. It needs Chrome a
 | `lounges/aurora-lounge/landscape.webp` | 1536×1024 | 111.9 KB | Place | `aurora-lounge-landscape.png` |
 | `lounges/aurora-lounge/portrait.webp` | 1024×1536 | 99.7 KB | Place | `aurora-lounge-portrait.png` |
 | `lounges/aurora-lounge/thumb.webp` | 300×200 | 8.5 KB | Collection | `aurora-lounge-landscape.png` |
+| `tables/cafe-oak/landscape.webp` | 1444×1024 | 99.5 KB | Table top | `table-cafe-oak-landscape.png` |
+| `tables/cafe-oak/thumb.webp` | 300×213 | 11.2 KB | Collection | `table-cafe-oak-landscape.png` |
+| `tables/cafe-oak/portrait.webp` | 833×1536 | 92.9 KB | Table top | `table-cafe-oak-portrait.png` |
+| `tables/walnut/landscape.webp` | 1442×1024 | 85.4 KB | Table top | `table-walnut-landscape.png` |
+| `tables/walnut/thumb.webp` | 300×213 | 8.6 KB | Collection | `table-walnut-landscape.png` |
+| `tables/walnut/portrait.webp` | 802×1536 | 59.6 KB | Table top | `table-walnut-portrait.png` |
+| `tables/picnic-gingham/landscape.webp` | 1452×1024 | 223.9 KB | Table top | `table-picnic-gingham-landscape.png` |
+| `tables/picnic-gingham/thumb.webp` | 300×212 | 15.9 KB | Collection | `table-picnic-gingham-landscape.png` |
+| `tables/picnic-gingham/portrait.webp` | 820×1536 | 143.2 KB | Table top | `table-picnic-gingham-portrait.png` |
+| `tables/blue-mosaic/landscape.webp` | 1450×1023 | 172.8 KB | Table top | `table-blue-mosaic-landscape.png` |
+| `tables/blue-mosaic/thumb.webp` | 300×212 | 15.3 KB | Collection | `table-blue-mosaic-landscape.png` |
+| `tables/blue-mosaic/portrait.webp` | 821×1536 | 168.8 KB | Table top | `table-blue-mosaic-portrait.png` |
+| `tables/moonlit-marble/landscape.webp` | 1445×1024 | 64.4 KB | Table top | `table-moonlit-marble-landscape.png` |
+| `tables/moonlit-marble/thumb.webp` | 300×213 | 8.9 KB | Collection | `table-moonlit-marble-landscape.png` |
+| `tables/moonlit-marble/portrait.webp` | 836×1536 | 69.7 KB | Table top | `table-moonlit-marble-portrait.png` |
 
 Illustrations have a transparent background, except the backgrounds in `lounges/`. Expressions of one character share scale and position.
+
+The table tops (V0.8.1.1, 1.2 MB together) are opaque; the game clips them to the table's shape. They are exported with `node export-tables.mjs
+<path to src/assets>`, which also softens the Blue Mosaic surface. The concepts, prompts and earlier versions are in `tables-concepts/` there.
+A player loads one table picture, 60 to 224 KB, besides the thumbnails of the Collection's Tables tab (59 KB).
 
 The folder of the Enchanted Café is `magic-library`, its id. Compliance of AI-made artwork is open (O-18): export and compression are automated
 and are not human refinement.
@@ -88,9 +107,10 @@ and are not human refinement.
 | --- | --- | --- |
 | `cards/back-royal-lounge.svg` | Default card back in all six games (`back-lounge.svg` before V0.6.0) | Drawn for this project |
 | `cards/back-{cat-paw,cafe-latte,cherry-blossom,ocean-wave,starlight}.svg` | Card backs of the Collection (V0.6.0), 1–2 KB each | Drawn for this project |
+| `cards/back-{matcha-garden,palm-breeze,snowflake,aurora}.svg` | Card backs of the Collection (V0.8.1.1), 1–2 KB each | Drawn for this project |
 | `fonts/mitr-{latin,thai}-{400,600}.woff2` | All screens | Mitr, Cadson Demak, SIL Open Font License 1.1 (`fonts/OFL.txt`, shipped as `licenses/Mitr-OFL.txt`) |
 
-Made in code, not pictures: the card table, its cloth colour per game and the lobby's table edge (CSS, so they fit any window), card faces
+Made in code, not pictures: the table's shape, the mat in each game's colour and the lobby's table edge (CSS, so they fit any window), card faces
 (DOM), icons (`ui/Icon.tsx`), the format pictures on the setup screen (inline SVG, `ui/GameSetup.tsx`). Sounds: [audio manifest](audio-manifest.md).
 
 Milestone C added no artwork: the six tables reuse the files above.

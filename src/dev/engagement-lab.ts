@@ -2,6 +2,7 @@
 import { applyAction } from '../games/crazy-eights/rules'
 import { stepAI } from '../match/controller'
 import { newSavedMatch } from '../match/session'
+import { levelOf, levelStart, PRICES } from '../profile/economy'
 import { DAY_MS } from '../profile/engagement'
 import { recordStep, startMatch } from '../profile/journey'
 import { recordCompleted } from '../profile/records'
@@ -10,6 +11,11 @@ import { labBridge } from './ad-lab'
 
 function fixture(scenario: string) {
   let save = defaultSave()
+  // V0.8.1.1: Coins to shop with, 5 XP below Level 8 (Moonlit Marble); or everything, to look at.
+  if (scenario === 'shop' || scenario === 'collector') {
+    const xp = scenario === 'shop' ? levelStart(8) - 5 : levelStart(30)
+    return { ...save, profile: { ...save.profile, xp, level: levelOf(xp), collectionSeen: levelOf(xp), coins: scenario === 'shop' ? 2000 : 0, owned: scenario === 'shop' ? [] : Object.keys(PRICES) } }
+  }
   if (scenario === 'historical') {
     for (let i = 0; i < 12; i++) save = recordCompleted(save, 'hearts', 'quick', i === 0 ? 1 : 3, 20)
     return recordCompleted(save, 'old-maid', 'extended', 1, 0)
@@ -29,7 +35,7 @@ function fixture(scenario: string) {
 
 export function engagementLab() {
   const scenario = new URLSearchParams(location.search).get('engagement')
-  if (scenario !== 'clean' && scenario !== 'historical' && scenario !== 'final' && scenario !== 'sleep') return undefined
+  if (scenario !== 'clean' && scenario !== 'historical' && scenario !== 'final' && scenario !== 'sleep' && scenario !== 'shop' && scenario !== 'collector') return undefined
   const bridge = labBridge(true)!
   const prefix = `card-lounge-engagement/${scenario}/`
   const read = (key: string) => sessionStorage.getItem(prefix + key)

@@ -1,6 +1,6 @@
 /* Old Maid: the hand to draw from, face down, over the pairs that are already out of the game. */
 .om-center { flex-direction: column; gap: clamp(4px, 1vh, 12px); }
-.om-draw { --card-w: clamp(31px, min(8.6vw, 9.5vh), 78px); display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 4px; padding: 5px 8px 9px; border-radius: 20px; background: rgba(70, 25, 10, 0.34); box-shadow: inset 0 2px 8px rgba(50, 15, 0, 0.45); }
+.om-draw { --card-w: clamp(31px, min(8.6vw, 9.5vh), 78px); display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 4px; padding: 5px 8px 9px; border-radius: 20px; }
 .om-owner { flex: 1 0 100%; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; font-size: clamp(13px, 2vh, 19px); }
 .om-draw .card { min-height: 44px; box-shadow: 0 0 0 2px #ffd34f, 0 3px 7px rgba(30, 10, 0, 0.5); transition: transform 0.15s cubic-bezier(0.3, 1.6, 0.6, 1); }
 .om-draw .card:disabled { filter: brightness(0.75); }
@@ -10,7 +10,7 @@
 .om-pair { --card-w: clamp(40px, min(13vw, 12vh), 110px); display: flex; }
 .om-pair .card:first-child { transform: rotate(-7deg); }
 .om-pair .card + .card { margin-left: calc(var(--card-w) * -0.35); transform: rotate(6deg); }
-.om-count { font-size: clamp(12px, 1.8vh, 17px); font-weight: 600; padding: 1px 12px; border-radius: 999px; background: rgba(70, 25, 10, 0.5); white-space: nowrap; }
+.om-count { font-size: clamp(12px, 1.8vh, 17px); font-weight: 600; padding: 1px 12px; border-radius: 999px; background: rgba(70, 25, 10, 0.78); white-space: nowrap; }
 .om-pairs.small { flex-direction: row; }
 .om-pairs.small .om-pair { --card-w: 24px; }
 .om-pairs.small .corner.bottom, .om-pairs.small .pip { display: none; }

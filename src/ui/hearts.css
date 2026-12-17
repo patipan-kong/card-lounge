@@ -20,7 +20,7 @@
 .trick-caption { font-size: clamp(13px, 2vh, 19px); font-weight: 600; background: var(--plate); border-radius: 999px; padding: 1px 14px; white-space: nowrap; }
 .trick-caption strong { color: #ffb0b8; }
 .trick-caption strong.gain { color: #9df5bd; }
-.hearts-chip { font-size: clamp(12px, 1.7vh, 16px); font-weight: 600; padding: 1px 12px; border-radius: 999px; background: rgba(40, 10, 25, 0.4); color: #ffe4ec; white-space: nowrap; }
+.hearts-chip { font-size: clamp(12px, 1.7vh, 16px); font-weight: 600; padding: 1px 12px; border-radius: 999px; background: rgba(60, 14, 34, 0.78); color: #ffe4ec; white-space: nowrap; }
 .hearts-chip.broken { background: linear-gradient(#ff6d86, #d92c4f); color: #fff; box-shadow: 0 0 0 2px #fff3dc; }
 /* Q♠ (and the J♦ in Hearts Deluxe) stay marked on whoever took them. */
 .captured { font-weight: 700; padding: 0 5px; border-radius: 6px; background: #3d1a5e; color: #fff; white-space: nowrap; }

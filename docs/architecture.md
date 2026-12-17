@@ -125,7 +125,7 @@ completed trick on the table before it is cleared.
 
 ### Presentation (`ui/`)
 
-- DOM cards: one element per card, with text and suit glyph faces (a card-face set is still D-03). The card backs are SVGs; the equipped one is the CSS variable `--card-back` on `.app`.
+- DOM cards: one element per card, with text and suit glyph faces (a card-face set is still D-03). The card backs are SVGs; the equipped one is the CSS variable `--card-back` on `.app`. The equipped table sets `--table-landscape` and `--table-portrait` there (one is loaded) and `data-table`, which gives the mat its edge and tint (`table.css`).
 - **Artwork (V0.5.1, A-58)** lives in `src/assets` and goes through Vite, so file names are hashed. `ui/art.ts` names each
   picture by meaning; `docs/asset-manifest.md` lists sources and sizes. The layers stay separate: `.lounge` (the place),
   `.felt` (the table, CSS), `Portrait` (characters), cards, then plates and controls. No text a player reads is baked

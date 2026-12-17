@@ -100,11 +100,12 @@ describe('levels', () => {
       expect(levelOf(levelStart(level) - 1)).toBe(level - 1)
     }
   })
-  it('levels 2 and 5 unlock a card back; nothing else does before level 10', () => {
+  it('levels 2 and 5 unlock a card back and level 8 a table; nothing else does before level 10', () => {
     expect(unlockedBetween(1, 2)).toEqual(['cat-paw'])
     expect(unlockedBetween(2, 4)).toEqual([])
     expect(unlockedBetween(4, 5)).toEqual(['starlight'])
-    expect(unlockedBetween(5, 9)).toEqual([])
+    expect(unlockedBetween(5, 7)).toEqual([])
+    expect(unlockedBetween(5, 9)).toEqual(['moonlit-marble'])
     expect(owns(rich(0, 29).profile, 'cat-paw')).toBe(false)
     expect(owns(rich(0, 30).profile, 'cat-paw')).toBe(true)
     expect(owns(rich(0, 300).profile, 'starlight')).toBe(true)
