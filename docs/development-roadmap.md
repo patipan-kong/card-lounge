@@ -36,7 +36,7 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | 0.8.0-C | Places and Character assets; Magic Library renamed Enchanted Café (A-73) | **Completed**, approved by the owner and merged (A-77) ([report](tasks/v0-8-0-c-places-characters.md)) |
 | 0.8.1 | Engagement & Missions: Daily Login, missions, Next Goal | **Completed**, approved by the owner and merged; Engagement Freeze (A-80) ([report](tasks/v0-8-1-engagement.md)) |
 | 0.8.1.1 | Five painted Card Tables, four more card backs (A-76, A-81); then the catalog is frozen for the Sandbox | **Completed**, approved by the owner and merged; Collection Freeze (A-83) ([report](tasks/v0-8-1-1-tables-card-backs.md)) |
-| 0.8.2 | Global Localization: 12 languages, standalone language selector | **Accepted by the owner**, waiting for the independent review (A-85); native-language review pending ([report](tasks/v0-8-2-global-localization.md)) |
+| 0.8.2 | Global Localization: 12 languages, standalone language selector | **Completed**, Localization Freeze (A-86); native-language review stays open as a publication gate ([report](tasks/v0-8-2-global-localization.md)) |
 | 0.9.0 | Audio, compliance (O-15), final polish and Sandbox RC; upload only with owner approval | Approved, not started |
 | 0.9.x | Data-driven Sandbox Optimization against the actual qualification metrics | Not started |
 | 1.0.0 | Production Release | Not started |
@@ -44,7 +44,7 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 **Sandbox target (A-68): 18 December 2026.** A target, not a mandatory deadline: product quality and the acceptance gates come first.
 
 **Gameplay Freeze (A-53, 10 December 2026):** the core gameplay of all six games changes only through a separate
-approved task. Since V0.5.1 the same holds for the visual design and the basic sound effects (A-63), since V0.6.0 for progression and the economy (A-65), since V0.7.0 for monetization (A-67), since V0.8.1 for engagement (A-80), and since V0.8.1.1 for the Collection catalog (A-83). This is not Playgama production-release approval. A planned development break follows V0.4.0.
+approved task. Since V0.5.1 the same holds for the visual design and the basic sound effects (A-63), since V0.6.0 for progression and the economy (A-65), since V0.7.0 for monetization (A-67), since V0.8.1 for engagement (A-80), since V0.8.1.1 for the Collection catalog (A-83), and since V0.8.2 for localization (A-86). This is not Playgama production-release approval. A planned development break follows V0.4.0.
 
 Version numbers after 0.3.0 are assigned when each phase starts. 0.4.0 is the integrated six-game build, not the
 progression milestone of the original plan below.
