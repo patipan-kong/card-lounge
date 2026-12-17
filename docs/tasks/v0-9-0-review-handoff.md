@@ -4,11 +4,11 @@
 | --- | --- |
 | Review | Branch `feat/v0.9.0-sandbox-rc`, its latest commit |
 | Base | `6fcbd0b6b5e0996290a0dc25ab00270d5385680f` (`main`, finalized V0.8.2) |
-| Code accepted by the owner, 8 of 8 | `5aed457e53dee9fa43b06b7980dffeef024a9bac`; later commits change documentation only |
-| Archive | `G:\work\playgama\card-lounge-v090\release\card-lounge-playgama-0.9.0.zip` (not in git), 8,235,695 bytes |
-| Archive SHA-256 | `4bd8697f761358ac3c8933f2c0b33d6c794258dd23b15f3f11167e438904d5c1` |
+| Code accepted by the owner, 8 of 8 | `5aed457e53dee9fa43b06b7980dffeef024a9bac`; after it only `src/ui/sound.ts` and its tests changed in code (A-89) |
+| Archive | `G:\work\playgama\card-lounge-v090\release\card-lounge-playgama-0.9.0.zip` (not in git), 8,235,738 bytes |
+| Archive SHA-256 | `7c97a95a78f648f7b54c740b0a906bb77ab9f337550aec86ada9d8d3993ee93f` |
 
-Read first: [report](v0-9-0-sandbox-rc.md), [audio manifest](../audio-manifest.md), A-87, A-88 and the open questions in the
+Read first: [report](v0-9-0-sandbox-rc.md), [audio manifest](../audio-manifest.md), A-87 to A-89 and the open questions in the
 [decision log](../decision-log.md).
 
 ## What changed
@@ -38,8 +38,8 @@ Useful commands: `git diff --stat 6fcbd0b HEAD`, `git diff --name-only 5aed457 H
 
 ## Evidence so far
 
-By the implementer: 701 of 701 tests in 42 files, type check, production build, 20 of 20 audio checks in Chrome. By the owner: 8 of 8 playtest checks.
-None of it is independent.
+By the implementer: 704 of 704 tests in 42 files, type check, production build, 20 of 20 audio checks in Chrome. By the owner: 8 of 8 playtest checks.
+Independent: a [scoped source review](v0-9-0-sandbox-rc.md#scoped-source-review) by ChatGPT, without running tests or opening the archive.
 
 ## Already known
 

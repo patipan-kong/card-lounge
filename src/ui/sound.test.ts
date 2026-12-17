@@ -16,12 +16,14 @@ let loops: Loop[] = []
 let requests: string[] = []
 /** File names that fail to download. */
 let missing: string[] = []
+/** When set, decoding and waking wait for it, so a test can act in between. */
+let gate: Promise<void> | null = null
 
 interface FakeBuffer { name: string }
 class FakeAudio {
   state = 'running'; currentTime = 0; destination = {}
   constructor() { contexts++; audio = this }
-  decodeAudioData = (data: FakeBuffer) => Promise.resolve(data)
+  decodeAudioData = async (data: FakeBuffer) => { await gate; return data }
   createGain = () => {
     const gains: number[] = []
     return { gains, connect() {}, disconnect() {}, gain: { value: 1, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime: (to: number) => { gains.push(to) } } }
@@ -38,8 +40,13 @@ class FakeAudio {
     }
     return source
   }
-  resume = () => { this.state = 'running'; return Promise.resolve() }
-  suspend = () => { this.state = 'suspended'; suspended++; return Promise.resolve() }
+  /** The last of resume and suspend wins, as in a browser, however long the resume takes. */
+  orders = 0
+  resume = () => {
+    const order = ++this.orders, run = () => { if (order === this.orders) this.state = 'running' }
+    return gate ? gate.then(run) : Promise.resolve(run())
+  }
+  suspend = () => { this.orders++; this.state = 'suspended'; suspended++; return Promise.resolve() }
 }
 
 type Listener = (event: { target: unknown }) => void
@@ -88,7 +95,7 @@ beforeEach(async () => {
     return Promise.resolve({ ok: !missing.includes(name), status: 404, arrayBuffer: () => Promise.resolve(data) })
   })
   started = contexts = suspended = live = 0
-  loops = []; requests = []; missing = []; audio = null
+  loops = []; requests = []; missing = []; audio = null; gate = null
   page.hidden = false
   await start()
 })
@@ -237,6 +244,69 @@ it('switches music and effects on and off independently', async () => {
   expect(audio!.state).toBe('suspended')
   change({ music: true }); await settle()
   expect(audible()).toBe(true)
+})
+
+it('RC review P2: switching music off during a crossfade silences both tracks at once', async () => {
+  await unlock()
+  setMusic('gameplay'); await settle()
+  expect(loops.map(loop => loop.until)).toEqual([0.8, null]) // the Lobby's is still fading out
+  change({ music: false })
+  expect(loops.map(loop => loop.until)).toEqual([0, 0])
+  expect(audio!.state).toBe('running') // effects stay on
+  change({ music: true }); await settle()
+  expect(playing()).toEqual(['gameplay'])
+  // Several quick changes leave several tracks fading.
+  setMusic('lobby'); await settle(); setMusic('gameplay'); await settle()
+  change({ music: false })
+  expect(loops.every(loop => loop.until === 0)).toBe(true)
+})
+
+it('RC review: audio still waking or decoding never breaks a silence that began meanwhile', async () => {
+  let request: Promise<unknown> | null = null
+  const reasons: Record<string, [() => void, () => void]> = {
+    mute: [() => audioOn(false), () => audioOn(true)],
+    pause: [() => pause(true), () => pause(false)],
+    hidden: [() => { page.hidden = true; fire('visibilitychange') }, () => { page.hidden = false; fire('visibilitychange') }],
+    ad: [() => { request = requestAd('interstitial', 'match_exit', () => Promise.resolve(true)) }, () => ad('failed')],
+  }
+  const names = Object.keys(reasons)
+  for (const first of names) for (const second of names.filter(name => name !== first)) {
+    if (second === 'ad' && first !== 'mute') continue // no ad is requested while the game is paused or hidden
+    const label = `${first} + ${second}`
+    reset(); loops = []; await start()
+    let open = () => {}
+    const hold = () => { gate = new Promise(resolve => { open = resolve }) }
+    // The first press: music and effects are still decoding when both reasons arrive.
+    hold(); fire('pointerdown'); sfx('win'); await settle()
+    reasons[first][0](); reasons[second][0]()
+    started = 0
+    open(); gate = null; await settle()
+    expect([audio!.state, started], label).toEqual(['suspended', 0])
+    // One ends, the other stays; then the audio is still waking when the first comes back.
+    reasons[first][1](); await settle()
+    expect(audio!.state, label).toBe('suspended')
+    hold(); reasons[second][1](); await settle(); reasons[first][0]()
+    open(); gate = null; await settle()
+    expect([audio!.state, started], label).toEqual(['suspended', 0])
+    reasons[first][1](); await settle(); await request; await settle()
+    expect(audible(), label).toBe(true)
+    expect(playing(), label).toEqual(['lobby'])
+    expect(started, label).toBe(0)
+  }
+})
+
+it('RC review: music switched off, or the screen changed, while it decodes starts nothing wrong', async () => {
+  let open = () => {}
+  gate = new Promise(resolve => { open = resolve })
+  fire('pointerdown'); await settle()
+  change({ music: false }); open(); gate = null; await settle()
+  expect(loops).toEqual([])
+  change({ music: true }); await settle()
+  gate = new Promise(resolve => { open = resolve })
+  setMusic('gameplay'); await settle(); pause(true); setMusic('lobby')
+  open(); gate = null; await settle(); pause(false); await settle()
+  expect(playing()).toEqual(['lobby'])
+  expect(loops).toHaveLength(1)
 })
 
 it('holds the music for every reason to be silent, and resumes it only when the last one is gone', async () => {

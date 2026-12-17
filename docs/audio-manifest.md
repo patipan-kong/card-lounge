@@ -30,9 +30,9 @@ All ten files are approved and under the Audio & Final Polish Freeze (A-88).
   `settings.sfx`. The save format had both fields already.
 - **First sound:** with the player's first press, as browsers require. The files download after `game_ready`, and not at all for what is switched off.
 - **Music:** Lobby and setup have one track, the table and its results the other, with a crossfade of 0.8 s. Decoded music takes 25 to 30 MB, so only
-  the playing track is kept in that form. It goes on while a menu is open.
+  the playing track is kept in that form. It goes on while a menu is open. Switched off, it stops at once, also in the middle of a crossfade.
 - **Silence:** one controller decides for both. An ad (from the request until the game may go on), platform mute, platform pause and a hidden page each
-  stop everything at once. Sound returns when the last reason is gone: music from where it was, effects that were cut off never.
+  stop everything at once, and nothing still downloading, decoding or waking can end that silence. Sound returns when the last reason is gone: music from where it was, effects that were cut off never.
 - **Fast speed:** card sounds within 110 ms of each other merge into one. An effect that could only start more than 250 ms late is dropped.
 - **Menus:** opening a menu stops the game's effects; only the press that opened it may finish. The sound switches make no tap of their own.
 - **Failure:** missing or broken audio is ignored; the game never waits for it.

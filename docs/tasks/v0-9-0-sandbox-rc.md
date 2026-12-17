@@ -2,7 +2,8 @@
 
 ## Status
 
-**Accepted by the owner, 8 of 8 (A-88); waiting for the independent final RC review** ([handoff](v0-9-0-review-handoff.md)). Branch `feat/v0.9.0-sandbox-rc`, started from the finalized V0.8.2 `main`
+**Accepted by the owner, 8 of 8 (A-88). Two sound faults were corrected after a scoped source review (A-89); the owner's short retest is open**
+([handoff for a full review](v0-9-0-review-handoff.md)). Branch `feat/v0.9.0-sandbox-rc`, started from the finalized V0.8.2 `main`
 (`6fcbd0b6b5e0996290a0dc25ab00270d5385680f`). Not merged, tagged, deployed or uploaded. A candidate archive was built locally.
 
 No change to gameplay, AI, economy, monetization, the Collection, artwork or the save format. No new dependency.
@@ -23,7 +24,28 @@ No change to gameplay, AI, economy, monetization, the Collection, artwork or the
 | Responsive polish | PASS |
 
 **Audio & Final Polish Freeze:** the ten audio files, their behaviour and settings, and the final polish change only for a correctness fault or by the
-owner's decision. Nothing but documentation has changed since the accepted commit, so the tests were not repeated and the archive was not rebuilt.
+owner's decision. The only code changed since the accepted commit is the correction below.
+
+## Scoped source review
+
+**ChatGPT, Conditional Go** (17 December 2026), from the source of `eab587e25ef200ffb62a525a8b05d83aacbd4e39` on GitHub. It ran no tests and did not open
+the archive. It is **not** Astra's full independent review, which has not taken place.
+
+| Fault | Found by | Correction |
+| --- | --- | --- |
+| P2: music switched off within the 0.8 s of a crossfade, with effects on: the outgoing track sounded until its fade ended | The review | Tracks that are fading out are remembered and stopped too |
+| An effect still downloading or decoding when a mute, pause, hidden page or ad began woke the audio when it was ready, and the music with it | The check of overlapping states the review asked for | An effect that is no longer wanted does not wake the audio |
+
+Both were reproduced in Chrome on the accepted build and are gone in the corrected one. In the crossfade case the music alone measured 0.011 before and 0
+after. The second was reproduced with decoding slowed down, for mute, pause and a hidden page; ads are covered by the automated test. Three tests were
+added: two fail on the old code, the third guards decoding while the switch or the screen changes. Only `src/ui/sound.ts` and its test file changed.
+
+**Owner retest (two minutes):**
+
+1. Music and Sound effects on. Start a match and, as the music changes, open the menu at once and switch Music off: silence at once, buttons still tap.
+2. Switch Music on again: only the gameplay track plays.
+3. On the phone, reload, press a button and lock the screen at once: silence; unlock: the music returns.
+4. `/?ads`: leave a result: no sound during the ad, one track afterwards.
 
 ## Audio
 
@@ -62,9 +84,9 @@ host (pending hosted verification) and on phones beyond the owner's playtest.
 
 | Check | Result |
 | --- | --- |
-| `npm test` on the final code | 701 of 701 in 42 files, 16 of them for sound |
+| `npm test` on the final code | 704 of 704 in 42 files, 19 of them for sound (701 at the accepted commit) |
 | Type check, production build | Pass |
-| Sound in Chrome, production build: start after a press, both switches, mute and pause together, hidden page, crossfade, muted start, files missing | 20 of 20 |
+| Sound in Chrome, production build: start after a press, both switches, mute and pause together, hidden page, crossfade, muted start, files missing | 20 of 20, and again on the corrected build |
 | A pretend ad in Chrome | Silent within 30 ms of the request, music back after it closed |
 | Loops | Both decode to their exact length, so no gap is added where they repeat |
 | Polish items, phones and square windows | See the table above; measured, not only looked at |
@@ -73,12 +95,16 @@ host (pending hosted verification) and on phones beyond the owner's playtest.
 | A version 1 save with six matches | Loads with all matches, XP and Coins |
 | Languages | Only the chosen language's files are loaded |
 
-The full suite ran twice: after its first pass the download of the sounds was moved behind `game_ready`, so the final code was tested again.
+The rows from the polish items down were checked on the accepted build. The corrected archive differs from it in the main script and the name of that
+script in `index.html` only; all ten sounds match the approved hashes.
 
 ## Archive
 
-`card-lounge-playgama-0.9.0.zip`: 133 files, 8.74 MB unpacked, **7.85 MB** (8,235,695 bytes), SHA-256
-`4bd8697f761358ac3c8933f2c0b33d6c794258dd23b15f3f11167e438904d5c1`. By type: artwork 5.4 MB, sound 1.7 MB, scripts 1.1 MB, fonts 0.4 MB, styles 0.1 MB.
+`card-lounge-playgama-0.9.0.zip`: 133 files, 8.74 MB unpacked, **7.85 MB** (8,235,738 bytes), SHA-256
+`7c97a95a78f648f7b54c740b0a906bb77ab9f337550aec86ada9d8d3993ee93f`. By type: artwork 5.4 MB, sound 1.7 MB, scripts 1.1 MB, fonts 0.4 MB, styles 0.1 MB.
+
+The archive of the accepted commit (SHA-256 `4bd8697f761358ac3c8933f2c0b33d6c794258dd23b15f3f11167e438904d5c1`) was checked, found unchanged and kept in
+`release/accepted-5aed457/`. It has the two faults above and is superseded.
 
 ## Known limits
 
@@ -98,7 +124,8 @@ The full suite ran twice: after its first pass the download of the sounds was mo
 | Sound rules 3.3.1 to 3.3.5, 2.1.6 | Ready locally; confirm on the host |
 | Save, language, pause and ads through the Bridge | Ready locally; confirm on the host |
 | Owner acceptance of V0.9.0 and of the gameplay track | Done, 8 of 8 (A-88) |
-| Independent final review | **Open** |
+| Owner's retest of the two sound corrections | **Open** |
+| Independent final review | Scoped source review only (A-89); a full one has not taken place |
 | Playgama QA Tool with this archive | **Open**: a local run, or an upload with the owner's approval |
 | Hosted checks: saves, analytics, server time, real ads, O-11 (public token), O-16 (an ad that never ends) | **Open**, needs the host |
 | Physical phones, iPhone and Safari | **Open**, apart from the owner's phone check of the sound |

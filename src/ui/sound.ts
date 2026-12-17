@@ -45,7 +45,10 @@ let asleep = false
 let silences = 0
 
 let scene: Track = 'lobby'
-let music: { track: Track; level: GainNode; source: AudioBufferSourceNode } | null = null
+interface Playing { track: Track; level: GainNode; source: AudioBufferSourceNode }
+let music: Playing | null = null
+/** Earlier tracks still sounding their way out of a crossfade. */
+const fading = new Set<Playing>()
 let loading: Track | null = null
 
 const settings = () => getSave().profile.settings
@@ -113,10 +116,13 @@ export function sfx(sound: Sound) {
     if (buffer && audio.state === 'running' && !asleep) return start(audio, sound, buffer)
     // Just unlocked or back from a pause: play it only if the audio is ready while the sound still matches the action.
     const cut = cuts, game = gameCuts
+    const wanted = () => cut === cuts && (sound === 'tap' || game === gameCuts) && performance.now() - now < LATE_MS && allowed()
     const late = async () => {
       const ready = buffer ?? await prepare(audio, sound)
+      // Asked before waking too: an ad, mute or pause may have begun meanwhile, and waking would bring the music back.
+      if (!wanted()) return
       await wake(audio)
-      if (cut === cuts && (sound === 'tap' || game === gameCuts) && performance.now() - now < LATE_MS && allowed()) start(audio, sound, ready)
+      if (wanted()) start(audio, sound, ready)
     }
     late().catch(() => {})
   } catch { /* sound is optional */ }
@@ -150,9 +156,9 @@ export function updateSound() {
 }
 
 function stopMusic() {
-  const old = music
+  for (const old of music ? [music, ...fading] : fading) try { old.level.disconnect(); old.source.stop() } catch { /* sound is optional */ }
   music = null
-  try { old?.level.disconnect(); old?.source.stop() } catch { /* sound is optional */ }
+  fading.clear()
 }
 
 async function playMusic(audio: AudioContext) {
@@ -176,10 +182,11 @@ async function playMusic(audio: AudioContext) {
     const old = music
     music = { track, level, source }
     if (!old) return
+    fading.add(old)
     old.level.gain.cancelScheduledValues(now)
     old.level.gain.setValueAtTime(old.level.gain.value, now)
     old.level.gain.linearRampToValueAtTime(0, now + CROSSFADE)
-    old.source.onended = () => old.level.disconnect()
+    old.source.onended = () => { fading.delete(old); old.level.disconnect() }
     old.source.stop(now + CROSSFADE)
   } catch { /* sound is optional */ }
 }
@@ -224,6 +231,7 @@ export function preloadSound() {
 export function resetSound() {
   context = null
   music = loading = null
+  fading.clear()
   scene = 'lobby'
   files.clear()
   effects.clear()
