@@ -14,7 +14,7 @@ Owner's hybrid specification of 16 December 2026 (A-66). Branch `feat/v0.7.0-min
 | Automated tests | 614 of 614 (555 before, 59 new) |
 | Type check, production build | Pass |
 | Browser, mocked SDK events | Pass: 1366×768 English Normal, 360×640 Thai Fast, 640×360 English Fast; results layout in both languages at all three sizes |
-| Playgama QA Tool, real Bridge 2.5.3, headless desktop Chrome | Pass: reward, cancellation and interstitial |
+| Playgama QA Tool, real Bridge 2.5.3, headless desktop Chrome | Pass on the first candidate `814c1d5`: reward, cancellation and interstitial. **Not verified on a real host with the approved build `87b1159`** |
 | Physical phone (by the implementer), Sandbox | Not done |
 | Artifact | `card-lounge-playgama-0.7.0.zip`, 2,036,635 bytes |
 | SHA-256 | `aeba44fc2ad2056d25941ed643fe69e6e6ae12c398e1f317269578a771cebc85` (the reviewer's own rebuild is identical; the first candidate was `f348fe33…`) |
@@ -131,6 +131,6 @@ the release build. It imitates the order of events, not the look of real ads. Sa
 
 Please judge above all: do the ads disturb the wish to play again?
 
-## V0.8.0 backlog
+## Audio backlog (V0.9.0, A-68)
 
 Sound effects and requirement 3.3.2 (O-15): verify with Playgama first. No sound was changed here.

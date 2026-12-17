@@ -16,7 +16,7 @@ phases. The Phase 3B brief (A-49) adds Hearts Deluxe as a sixth game without ren
 | 5 | Old Maid (อีแก่กินน้ำ) (A-51) | Approved; gameplay frozen (A-53) | 0.4.0 |
 | 5.5 | Six-game integration (A-52) | **COMPLETE** (10 December 2026): Codex GO, owner smoke test 10/10, merged into `main`, tag `v0.4.0` | 0.4.0 |
 
-## Versions from V0.5.0 (A-54, revised by A-57, 16 December 2026)
+## Versions from V0.5.0 (A-54, revised by A-57 and A-68)
 
 The owner put Time to Sandbox first. This table replaces the former Phases 6 (Shared Progression & Economy), 7 (Visual &
 Polish) and 8 (Sandbox RC). Later versions are planning targets, not approval to implement them. Playgama's qualification
@@ -31,10 +31,14 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | 0.5.1-C | The other five tables, setup polish, animation, sound effects, results | Complete (16 December 2026, A-63): review GO, playtest 11/11, merged, tag `v0.5.1` ([report](tasks/v0-5-1-casual-anime-redesign.md)) |
 | 0.6.0 | Basic Progression & Economy (A-64) | Complete (16 December 2026, A-65): review GO, playtest 8/8, merged, tag `v0.6.0` ([report](tasks/v0-6-0-progression-economy.md)) |
 | 0.7.0 | Minimum Monetization (A-66) | Complete (17 December 2026, A-67): review GO, owner playtest GO, merged, tag `v0.7.0` ([report](tasks/v0-7-0-minimum-monetization.md)) |
-| To be assigned | Pre-Sandbox expansion requested by the owner: Places, daily login and missions, 12 languages (D-09) | Waiting for the detailed specification |
-| 0.8.0 | Final Polish, background music & Sandbox RC; upload only with owner approval | Not started |
-| 0.9.x | Data-driven Optimization against the actual qualification metrics | Not started |
+| 0.8.0 | Places Collection and Old Maid UX (D-09, D-10) | Not started; waiting for the approved specification |
+| 0.8.1 | Daily Login and Mission System (D-09) | Not started; waiting for the approved specification |
+| 0.8.2 | Global Localization: 12 languages, standalone language selector (D-09) | Not started; waiting for the approved specification |
+| 0.9.0 | Audio Compliance (O-15), background music, final polish and Sandbox RC; upload only with owner approval | Not started; waiting for the approved specification |
+| 0.9.x | Data-driven Sandbox Optimization against the actual qualification metrics | Not started |
 | 1.0.0 | Production Release | Not started |
+
+**Sandbox target (A-68): 18 December 2026.** A target, not a mandatory deadline: product quality and the acceptance gates come first.
 
 **Gameplay Freeze (A-53, 10 December 2026):** the core gameplay of all six games changes only through a separate
 approved task. Since V0.5.1 the same holds for the visual design and the basic sound effects (A-63), since V0.6.0 for progression and the economy (A-65), and since V0.7.0 for monetization (A-67). This is not Playgama production-release approval. A planned development break follows V0.4.0.
@@ -99,7 +103,7 @@ Leabtui was removed on 9 December 2026 (A-48).
 | Card Collection | Card backs and visual styles (A-59). |
 | Friends Collection and Outfit Collection | Unlockable characters and their outfits (A-59). |
 | Lounge Collection | Unlockable places: Sakura Garden, Beach Club, Mountain Lodge, Starlight Rooftop (A-59). |
-| Background music | V0.8.0, with the live-platform audio check and the sound-synthesis rule (O-15). Sound effects are in V0.5.1 (A-61). |
+| Background music | V0.9.0, with the live-platform audio check and the sound-synthesis rule (O-15). Sound effects are in V0.5.1 (A-61). |
 | Rewards through normal gameplay | No mandatory advertising (A-57). |
 | Start Play conversion optimisation | First version in V0.5.0; tuned with real data in V0.9.x. |
 | Ads view and monetisation design | D-04, D-07. |
@@ -110,10 +114,10 @@ Leabtui was removed on 9 December 2026 (A-48).
 | Old Maid Auto Drop | Optional automatic opening-pair discard (owner: future work, A-51). |
 | Old Maid Discard All Pairs | Improvement candidate from the V0.7.0 playtest (D-10). |
 | Interstitial after the first round of Old Maid Extended | Felt slightly premature in the V0.7.0 playtest; judge with the real Playgama frequency (D-04). |
-| Visual and UI polish | Redesign in V0.5.1; final polish in V0.8.0. |
+| Visual and UI polish | Redesign in V0.5.1; final polish in V0.9.0. |
 | Physical-device verification | Phones and tablets, portrait and landscape. |
-| Live Playgama SDK and QA Tool verification | Before the Sandbox RC (V0.8.0). |
-| Playgama Sandbox submission | V0.8.0; upload only with explicit owner approval. |
+| Live Playgama SDK and QA Tool verification | Before the Sandbox RC (V0.9.0). |
+| Playgama Sandbox submission | V0.9.0; upload only with explicit owner approval. |
 
 ## Risks
 

@@ -20,7 +20,7 @@ Card movements use no notes, no low frequencies and no sharp starts: the first v
 ## Behaviour
 
 - **Setting:** Sound effects On / Off in Settings and in the table menu, on by default, saved in `settings.sfx` (a field the save
-  format already had, so old saves load unchanged). There is no music and no music control until V0.8.0.
+  format already had, so old saves load unchanged). There is no music and no music control until V0.9.0 (A-68).
 - **First sound:** nothing is created before the player's first press, as browsers require.
 - **Silence:** off, platform mute, platform pause or a hidden page stop all sound at once, including one that is sounding. Nothing is queued
   for later. The next press after coming back wakes the audio again.
@@ -28,4 +28,4 @@ Card movements use no notes, no low frequencies and no sharp starts: the first v
 - **Menus:** opening a menu stops the game's sounds; only the press that opened it may finish. Switching off makes no sound itself.
 - **Failure:** missing or broken audio is ignored; the game never waits for a sound.
 
-Tests: `src/ui/sound.test.ts`. To listen to each sound: `npm run dev`, then `/sound-preview.html` (not in the build). Still to check in V0.8.0: music, and sound on the live platform, with its advertisements and on real phones.
+Tests: `src/ui/sound.test.ts`. To listen to each sound: `npm run dev`, then `/sound-preview.html` (not in the build). Still to check in V0.9.0: music, and sound on the live platform, with its advertisements and on real phones.

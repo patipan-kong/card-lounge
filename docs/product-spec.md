@@ -1,6 +1,6 @@
 # Product specification
 
-**The Card Lounge: Classic Card Games.** Version V0.1.0 onward. Target: Playgama Sandbox RC on 28 December 2026.
+**The Card Lounge: Classic Card Games.** Version V0.1.0 onward. Target: Playgama Sandbox RC on 18 December 2026 (a target, not a mandatory deadline, A-68).
 
 Baseline: Concept Review V2.1 and the Development Plan, reconciled and approved in Phase 0 (8 December 2026).
 Items marked **(deferred)** are decided later, at the day shown; see `docs/decision-log.md`.
@@ -185,7 +185,7 @@ Overall: total completed matches, total wins, total abandoned, level, total XP.
 - No keyboard hints on touch devices; nothing depends on the Esc key.
 
 **Audio**
-- Sound effects with an On / Off setting (V0.5.1, A-61). Background music with its **own control** in V0.8.0.
+- Sound effects with an On / Off setting (V0.5.1, A-61). Background music with its **own control** in V0.9.0 (A-68).
 - Muted when the platform mutes, the page is hidden, or an advertisement plays.
 
 ## 9. Advertising and Playgama

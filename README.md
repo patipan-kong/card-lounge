@@ -4,7 +4,7 @@
 three AI opponents, and Sum Ten (ผสมสิบ) and Old Maid (อีแก่กินน้ำ) for three to six players.
 
 - Version: V0.7.0 released to `main` (tag `v0.7.0`), not uploaded to Playgama; changes in [CHANGELOG.md](CHANGELOG.md)
-- Target: Playgama Sandbox Release Candidate, 28 December 2026
+- Target: Playgama Sandbox Release Candidate (V0.9.0), 18 December 2026; a target, not a mandatory deadline (A-68)
 - Stack: React, TypeScript (strict), Vite, Vitest, DOM card rendering, Playgama Bridge
 
 ## Status
