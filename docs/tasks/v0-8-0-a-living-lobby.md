@@ -4,8 +4,8 @@ Authorized by the owner on 17 December 2026 (A-69). Branch `feat/v0.8.0-a-living
 
 ## Status
 
-**Owner playtest passed. The four findings of the independent review are corrected; awaiting Astra's focused re-review.**
-Not merged, tagged, packaged or uploaded.
+**Completed. Approved by the owner on 17 December 2026 (A-70)** at `ba0ecaa180173a4ddba7449f41d9917039f96e5e` and merged into `main`.
+Not tagged, packaged, deployed or uploaded.
 
 | Check | Result |
 | --- | --- |
@@ -13,7 +13,10 @@ Not merged, tagged, packaged or uploaded.
 | Type check, production build | Pass |
 | Browser (headless Chrome, mocked SDK) | Pass, see Verification |
 | Owner playtest | **Pass**, all eight checklist items, including the Galaxy S24 |
-| Independent review of `357b3ba` (Astra 6.3) | **Conditional Go**; see Review corrections |
+| Independent review of `357b3ba` (Astra 6.3) | **Conditional Go**; all four findings resolved, see Review corrections |
+| Final independent re-review of `ba0ecaa` (Astra 6.3) | **Go**, no outstanding blocker |
+| Independent gameplay equivalence | 737 of 737 |
+| Final smoke test on the Galaxy S24 | **Pass**, 3 of 3 |
 
 `src/games`, `src/core`, `src/profile` and `src/platform` are unchanged. No new dependency or asset; save version still 1. The version
 number still says 0.7.0, because V0.8.0 is not finalized.
@@ -38,7 +41,7 @@ small markup edits and one new text per language.
 
 Also checked at 320×568: button height 44 px, and discarding by hand and Discard All with the keyboard. In the lobby the layout is as in V0.7.0.
 
-Known and unchanged: in a nearly square 700×700 window with 4 players, the tip covers 21 px of two friends' cards. V0.7.0 does the same.
+Accepted by the owner as non-blocking backlog (D-11, D-12): in a nearly square 700×700 window with 4 players, the tip covers 21 px of two friends' cards. V0.7.0 does the same.
 The general 2 px press movement of ordinary buttons is older than this version and stays, also with reduced motion.
 
 | Before | After |
