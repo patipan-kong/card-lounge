@@ -7,7 +7,7 @@
   <body data-silent style="font: 18px system-ui; padding: 20px">
     <h1>Sound preview</h1>
     <script type="module">
-      import { initSound, sfx, SOUNDS, stopSound } from '/src/ui/sound.ts'
+      import { initSound, setMusic, sfx, SOUNDS, stopSound } from '/src/ui/sound.ts'
       initSound()
       const add = (name, action) => {
         const button = document.createElement('button')
@@ -17,6 +17,7 @@
         document.body.append(button)
       }
       for (const sound of SOUNDS) add(sound, () => sfx(sound))
+      for (const track of ['lobby', 'gameplay']) add('Music: ' + track, () => setMusic(track))
       add('Stop', stopSound)
     </script>
   </body>

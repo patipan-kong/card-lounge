@@ -27,10 +27,12 @@ interface Settings {
   speed: Speed
   language: Language
   sfx: boolean
+  music: boolean
   onSpeed: (speed: Speed) => void
   /** Opens the language dialog over the menu. */
   onLanguage: () => void
   onSfx: (on: boolean) => void
+  onMusic: (on: boolean) => void
   onLeave: () => void
 }
 /** What App gives every table. `A`: the game's actions; `C`: what Play again repeats. */
@@ -198,7 +200,7 @@ export function TableOverlays({ game, overlay, onOverlay, settings }: {
         <Segmented label={t('settings.speed')} value={settings.speed} onChange={settings.onSpeed}
           options={[{ value: 'normal', label: t('speed.normal') }, { value: 'fast', label: t('speed.fast') }]} />
         <button type="button" className="language-row" onClick={settings.onLanguage}><LanguageGlobe />{t('settings.language')}: <bdi>{LOCALES[settings.language].name}</bdi></button>
-        <SoundSetting on={settings.sfx} onChange={settings.onSfx} />
+        <SoundSettings {...settings} />
         <button type="button" onClick={settings.onLeave}>{t('menu.leave')}</button>
         <p className="note">{t('menu.leaveNote')}</p>
       </div>
@@ -207,12 +209,18 @@ export function TableOverlays({ game, overlay, onOverlay, settings }: {
 }
 
 /** Its own buttons make no tap sound: switching off must be silent, and switching on plays a sample. */
-export const SoundSetting = ({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) => (
-  <div className="sound-setting" data-silent>
-    <Segmented label={t('settings.sfx')} value={on ? 'on' : 'off'} onChange={value => onChange(value === 'on')}
+export function SoundSettings({ sfx, music, onSfx, onMusic }: Pick<Settings, 'sfx' | 'music' | 'onSfx' | 'onMusic'>) {
+  const row = (label: string, on: boolean, change: (on: boolean) => void) => (
+    <Segmented label={label} value={on ? 'on' : 'off'} onChange={value => change(value === 'on')}
       options={[{ value: 'on', label: t('settings.on') }, { value: 'off', label: t('settings.off') }]} />
-  </div>
-)
+  )
+  return (
+    <div className="sound-setting" data-silent>
+      {row(t('settings.music'), music, onMusic)}
+      {row(t('settings.sfx'), sfx, onSfx)}
+    </div>
+  )
+}
 
 /** The end of a round or hand: who it was about, the game's own score table and the way on. */
 export function RoundSummary({ title, className = '', hero, mood = 'happy', headline, win, celebrate, sound, paused, next, onNext, extra, children }: {

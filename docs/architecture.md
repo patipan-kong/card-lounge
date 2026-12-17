@@ -138,8 +138,8 @@ completed trick on the table before it is cleared.
   round ends, so `ui/moves.ts` names the move by comparing two snapshots; a move never carries a card.
 - Styles: `styles.css` shared, `lobby.css` lobby and setup, `table.css` the table of all six games (a game changes only `--cloth`), then
   `sum-ten.css`, `old-maid.css`, `president.css` and `hearts.css` for what lies in the middle of each table.
-- **Sound (A-61):** `ui/sound.ts` synthesises eight short effects ([audio manifest](audio-manifest.md)). It checks the setting, the platform
-  state and page visibility itself; callers just name a sound and never wait for it.
+- **Sound (A-61, A-87):** `ui/sound.ts` plays eight recorded effects and two music loops ([audio manifest](audio-manifest.md)). It checks the
+  settings, the platform state, ads and page visibility itself; callers just name a sound or a track and never wait for it.
 - Responsive layout with CSS grid and container-relative units: portrait and landscape are both first-class. The
   layout must also fit near-square browser windows (Playgama 1.6.8) without page scroll; there is no fixed or
   square game area. Game #2's layout constraints are not reused.

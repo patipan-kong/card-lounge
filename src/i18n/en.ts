@@ -99,7 +99,7 @@ export const en = {
   'settings.title': 'Settings',
   'settings.language': 'Language', 'language.auto': 'Automatic',
   'settings.speed': 'AI speed',
-  'settings.sfx': 'Sound effects', 'settings.on': 'On', 'settings.off': 'Off',
+  'settings.music': 'Music', 'settings.sfx': 'Sound effects', 'settings.on': 'On', 'settings.off': 'Off',
   'speed.normal': 'Normal',
   'speed.fast': 'Fast',
 

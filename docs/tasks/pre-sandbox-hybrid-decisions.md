@@ -11,7 +11,7 @@ Background: [expansion specification](pre-sandbox-expansion-spec.md) and [econom
 | Daily Login, missions, Next Goal | 0.8.1 | Completed, frozen (A-80) ([report](v0-8-1-engagement.md)) |
 | Five Card Tables, four card backs (A-76, A-81) | 0.8.1.1 | **Completed**, Collection Freeze (A-83) ([report](v0-8-1-1-tables-card-backs.md)) |
 | 12 languages, language selector | 0.8.2 | **Completed**, Localization Freeze (A-86); native-language review stays open as a publication gate ([report](v0-8-2-global-localization.md)) |
-| Music, sound effects, compliance, Sandbox RC | 0.9.0 | Approved, not implemented |
+| Music, sound effects, compliance, Sandbox RC | 0.9.0 | **Candidate**, waiting for owner acceptance (A-87) ([report](v0-9-0-sandbox-rc.md)) |
 
 18 December 2026 stays a flexible Sandbox target. Quality comes first.
 

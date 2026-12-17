@@ -43,10 +43,10 @@ import { Table } from './Table'
 import { SumTenTable } from './SumTenTable'
 import { OldMaidTable } from './OldMaidTable'
 import { GameSetup } from './GameSetup'
-import { SoundSetting } from './TableParts'
+import { SoundSettings } from './TableParts'
 import { Icon } from './Icon'
 import { LanguageDialog, LanguageGlobe } from './LanguageDialog'
-import { sfx, stopSound, unlockSound } from './sound'
+import { preloadSound, setMusic, sfx, unlockSound, updateSound } from './sound'
 
 type Screen = 'title' | 'format' | 'table'
 declare const __APP_VERSION__: string
@@ -128,7 +128,8 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
     return () => clearTimeout(timer)
   }, [showRewards, dailyCoins, welcomeCoins])
 
-  useEffect(() => { reportGameReady(); markReady() }, [])
+  useEffect(() => { reportGameReady(); markReady(); preloadSound() }, [])
+  useEffect(() => setMusic(screen === 'table' ? 'gameplay' : 'lobby'), [screen])
 
   // Meaningful moments to write storage: the page being hidden or closed, and a platform pause.
   useEffect(() => {
@@ -154,9 +155,15 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
   const changeSpeed = (speed: Speed) => changeSettings({ speed })
   const changeSfx = (on: boolean) => {
     changeSettings({ sfx: on })
-    if (!on) return stopSound()
+    updateSound()
+    if (!on) return
     unlockSound() // a sample of what was switched on
     sfx('tap')
+  }
+  const changeMusic = (on: boolean) => {
+    changeSettings({ music: on })
+    updateSound()
+    if (on) unlockSound()
   }
 
   const openCollection = () => {
@@ -255,8 +262,8 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
   }
 
   const tableProps = {
-    speed: settings.speed, language, sfx: settings.sfx, externalPause: platform.paused || hidden || adActive,
-    onSpeed: changeSpeed, onLanguage: () => setLanguageOpen(true), onSfx: changeSfx, onLeave: leaveTable, onPlayAgain: (format: AnyFormat) => playAgain({ game, format }), onFinish: finishMatch,
+    speed: settings.speed, language, sfx: settings.sfx, music: settings.music, externalPause: platform.paused || hidden || adActive,
+    onSpeed: changeSpeed, onLanguage: () => setLanguageOpen(true), onSfx: changeSfx, onMusic: changeMusic, onLeave: leaveTable, onPlayAgain: (format: AnyFormat) => playAgain({ game, format }), onFinish: finishMatch,
   }
 
   let content
@@ -365,7 +372,8 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
           <Modal title={t('settings.title')} onClose={() => setSettingsOpen(false)} className="settings">
             <Segmented label={t('settings.speed')} value={settings.speed} onChange={changeSpeed}
               options={[{ value: 'normal', label: t('speed.normal') }, { value: 'fast', label: t('speed.fast') }]} />
-            <SoundSetting on={settings.sfx} onChange={changeSfx} />
+            <SoundSettings sfx={settings.sfx} music={settings.music} onSfx={changeSfx} onMusic={changeMusic} />
+            <p className="note">{t('settings.music')}: <bdi>OatCog · Alex McCulloch</bdi></p>
           </Modal>
         )}
         {languageOpen && <LanguageDialog active={language} choice={settings.language} onChoose={choice => void changeLanguage(choice)} onClose={() => setLanguageOpen(false)} />}

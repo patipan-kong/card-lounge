@@ -25,6 +25,7 @@ export const ko: Record<MessageId, string> = {
   "settings.title": "설정",
   "settings.language": "언어",
   "settings.speed": "AI 속도",
+  "settings.music": "음악",
   "settings.sfx": "효과음",
   "settings.on": "켜기",
   "settings.off": "끄기",

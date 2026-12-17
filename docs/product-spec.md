@@ -186,7 +186,7 @@ Overall: total completed matches, total wins, total abandoned, level, total XP.
 - No keyboard hints on touch devices; nothing depends on the Esc key.
 
 **Audio**
-- Sound effects with an On / Off setting (V0.5.1, A-61). Background music with its **own control** in V0.9.0 (A-68).
+- Sound effects with an On / Off setting (V0.5.1, A-61). Background music with its **own control** since V0.9.0 (A-68, A-87).
 - Muted when the platform mutes, the page is hidden, or an advertisement plays.
 
 ## 9. Advertising and Playgama

@@ -1,71 +1,115 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { requestAd, resetAds } from '../platform/ads'
 import { initBridge, resetBridge, type BridgeLike } from '../platform/bridge'
 import { getSave, resetSave, updateSave } from '../profile/save'
-import { CARD_GAP_MS, initSound, resetSound, sfx, SOUNDS, stopGameSounds, stopSound } from './sound'
+import { CARD_GAP_MS, initSound, preloadSound, resetSound, setMusic, sfx, SOUNDS, stopGameSounds, updateSound } from './sound'
 
-const param = () => ({ setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} })
-const node = () => ({ connect() {}, disconnect() {}, gain: param(), frequency: param(), Q: { value: 1 } })
+/** Effects started, contexts made, times the audio was suspended. */
 let started = 0, contexts = 0, suspended = 0
-/** Voices started and neither finished nor stopped early. */
+/** Effects started and neither finished nor stopped early. */
 let live = 0
+let audio: FakeAudio | null = null
+/** Looping sources: the music. `until`: when it was told to stop. */
+interface Loop { name: string; until: number | null; gains: number[] }
+let loops: Loop[] = []
+let requests: string[] = []
+/** File names that fail to download. */
+let missing: string[] = []
 
+interface FakeBuffer { name: string }
 class FakeAudio {
-  state = 'running'; currentTime = 0; sampleRate = 100; destination = {}
-  constructor() { contexts++ }
-  createGain = node
-  createBiquadFilter = node
-  createBuffer = () => ({ getChannelData: () => new Float32Array(20) })
-  createOscillator = () => {
-    let sounding = false
-    return { ...node(), start() { started++; live++; sounding = true }, stop(at?: number) { if (at === undefined && sounding) { live--; sounding = false } } }
+  state = 'running'; currentTime = 0; destination = {}
+  constructor() { contexts++; audio = this }
+  decodeAudioData = (data: FakeBuffer) => Promise.resolve(data)
+  createGain = () => {
+    const gains: number[] = []
+    return { gains, connect() {}, disconnect() {}, gain: { value: 1, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime: (to: number) => { gains.push(to) } } }
   }
-  createBufferSource = this.createOscillator
+  createBufferSource = () => {
+    let loop: Loop | null = null, sounding = false, level: { gains?: number[] } = {}
+    const source = {
+      buffer: null as FakeBuffer | null, loop: false, connect(to: { gains?: number[] }) { level = to }, disconnect() {},
+      start() {
+        if (source.loop) loops.push(loop = { name: source.buffer!.name, until: null, gains: level.gains! })
+        else { started++; live++; sounding = true }
+      },
+      stop(at = 0) { if (loop) loop.until = at; else if (sounding) { live--; sounding = false } },
+    }
+    return source
+  }
   resume = () => { this.state = 'running'; return Promise.resolve() }
   suspend = () => { this.state = 'suspended'; suspended++; return Promise.resolve() }
 }
 
 type Listener = (event: { target: unknown }) => void
 const listeners: Record<string, Listener[]> = {}
-const page = { hidden: false, addEventListener: (type: string, listener: Listener) => (listeners[type] ??= []).push(listener) }
+const page = { hidden: false, addEventListener: (type: string, listener: Listener) => (listeners[type] ??= []).push(listener), removeEventListener() {} }
 const fire = (type: string, target: unknown = null) => listeners[type].forEach(listener => listener({ target }))
-const platform: Record<string, (value: boolean) => void> = {}
+const platform: Record<string, (value: never) => void> = {}
+const audioOn = (on: boolean) => platform.audio(on as never), pause = (on: boolean) => platform.pause(on as never)
+const ad = (state: string) => platform.interstitial(state as never)
+const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve() }
+/** The first press, with everything downloaded and decoded. */
+const unlock = async () => { fire('pointerdown'); await settle() }
 const played = (...sounds: (typeof SOUNDS)[number][]) => { started = 0; sounds.forEach(sfx); return started > 0 }
-const setSfx = (on: boolean) => updateSave(save => ({ ...save, profile: { ...save.profile, settings: { ...save.profile.settings, sfx: on } } }), true)
+const change = (settings: { sfx?: boolean; music?: boolean }) => {
+  updateSave(save => ({ ...save, profile: { ...save.profile, settings: { ...save.profile.settings, ...settings } } }), true)
+  updateSound()
+}
+const playing = () => loops.filter(loop => loop.until === null).map(loop => loop.name)
+const audible = () => audio?.state === 'running' && playing().length > 0
+
+const start = async (isAudioEnabled = true) => {
+  await initBridge({
+    initialize: () => Promise.resolve(),
+    EVENT_NAME: { AUDIO_STATE_CHANGED: 'audio', PAUSE_STATE_CHANGED: 'pause', INTERSTITIAL_STATE_CHANGED: 'interstitial', REWARDED_STATE_CHANGED: 'rewarded' },
+    platform: { id: 'playgama', language: 'en', isAudioEnabled, isPaused: false, sendMessage: () => Promise.resolve(),
+      on: (event: string, callback: (value: boolean) => void) => { platform[event] = callback } },
+    advertisement: { isInterstitialSupported: true, isRewardedSupported: true, interstitialState: null, rewardedState: null,
+      showInterstitial: () => ad('loading'), showRewarded() {}, on: (event: string, callback: (value: string) => void) => { platform[event] = callback } },
+    storage: { get: () => Promise.resolve([]), set: () => Promise.resolve() }, device: { type: 'desktop' },
+  } as BridgeLike)
+  initSound(page as unknown as Document)
+}
+const reset = () => {
+  for (const type in listeners) delete listeners[type]
+  resetSound(); resetAds(); resetBridge(); resetSave()
+}
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['performance'] })
   vi.stubGlobal('AudioContext', FakeAudio)
   vi.stubGlobal('document', page)
+  vi.stubGlobal('fetch', (url: string) => {
+    const name = url.split('/').pop()!.replace('.mp3', '')
+    requests.push(name)
+    const data = { name, slice: () => data }
+    return Promise.resolve({ ok: !missing.includes(name), status: 404, arrayBuffer: () => Promise.resolve(data) })
+  })
   started = contexts = suspended = live = 0
+  loops = []; requests = []; missing = []; audio = null
   page.hidden = false
-  await initBridge({
-    initialize: () => Promise.resolve(), EVENT_NAME: { AUDIO_STATE_CHANGED: 'audio', PAUSE_STATE_CHANGED: 'pause' },
-    platform: { id: 'playgama', language: 'en', isAudioEnabled: true, isPaused: false, sendMessage: () => Promise.resolve(),
-      on: (event: string, callback: (value: boolean) => void) => { platform[event] = callback } },
-    storage: { get: () => Promise.resolve([]), set: () => Promise.resolve() }, device: { type: 'desktop' },
-  } as BridgeLike)
-  initSound(page as unknown as Document)
+  await start()
 })
-afterEach(() => {
-  for (const type in listeners) delete listeners[type]
-  resetSound(); resetBridge(); resetSave(); vi.unstubAllGlobals(); vi.useRealTimers()
-})
+afterEach(() => { reset(); vi.unstubAllGlobals(); vi.useRealTimers() })
 
-it('creates no audio and makes no sound before the player acts', () => {
+it('creates no audio and makes no sound before the player acts', async () => {
   expect(played(...SOUNDS)).toBe(false)
   expect(contexts).toBe(0)
   fire('pointerdown'); fire('keydown')
+  await settle()
   expect(contexts).toBe(1)
   for (const sound of SOUNDS) { vi.advanceTimersByTime(CARD_GAP_MS); expect(played(sound), sound).toBe(true) }
 })
 
 it('is silent when switched off, hidden, muted or paused, and stops what was sounding', async () => {
-  fire('pointerdown')
+  await unlock()
   const off: [string, () => void, () => void][] = [
-    ['setting', () => setSfx(false), () => setSfx(true)],
+    ['setting', () => change({ sfx: false }), () => change({ sfx: true })],
     ['hidden', () => { page.hidden = true; fire('visibilitychange') }, () => { page.hidden = false; fire('visibilitychange') }],
-    ['mute', () => platform.audio(false), () => platform.audio(true)],
-    ['pause', () => platform.pause(true), () => platform.pause(false)],
+    ['mute', () => audioOn(false), () => audioOn(true)],
+    ['pause', () => pause(true), () => pause(false)],
   ]
   for (const [name, stop, resume] of off) {
     suspended = 0
@@ -74,14 +118,14 @@ it('is silent when switched off, hidden, muted or paused, and stops what was sou
     if (name !== 'setting') expect(suspended, name).toBe(1)
     resume()
     fire('pointerdown')
-    await Promise.resolve() // the audio wakes
+    await settle() // the audio wakes
     expect(played('win'), name).toBe(true)
   }
   expect(getSave().profile.settings.sfx).toBe(true)
 })
 
-it('merges card sounds that come too close together, but not a result', () => {
-  fire('pointerdown')
+it('merges card sounds that come too close together, but not a result', async () => {
+  await unlock()
   expect(played('play')).toBe(true)
   expect(played('draw', 'play', 'pair')).toBe(false)
   expect(played('round')).toBe(true)
@@ -89,36 +133,43 @@ it('merges card sounds that come too close together, but not a result', () => {
   expect(played('play')).toBe(true)
 })
 
-it('never interrupts the game when audio is missing or broken', () => {
+it('never interrupts the game when audio is missing or broken', async () => {
   vi.stubGlobal('AudioContext', undefined)
   expect(() => { fire('pointerdown'); sfx('play') }).not.toThrow()
-  vi.stubGlobal('AudioContext', class extends FakeAudio { createGain = () => { throw Error('broken') } })
+  missing = [...SOUNDS, 'lobby']
+  vi.stubGlobal('AudioContext', FakeAudio)
   expect(() => { fire('pointerdown'); sfx('win') }).not.toThrow()
+  await settle()
+  expect([started, loops.length]).toEqual([0, 0])
+  missing = [] // the files can be tried again
+  await unlock()
+  sfx('win'); await settle()
+  expect([started, playing()]).toEqual([1, ['lobby']])
 })
 
-it('P2-03: cuts every scheduled voice at once when switched off, and starts none late', async () => {
-  fire('pointerdown')
+it('P2-03: cuts every effect at once when switched off, and starts none late', async () => {
+  await unlock()
   sfx('deal')
-  expect(live).toBe(5)
-  setSfx(false)
-  stopSound()
+  expect(live).toBe(1)
+  change({ sfx: false })
   expect(live).toBe(0)
   started = 0
-  setSfx(true)
+  change({ sfx: true })
   fire('pointerdown')
-  await Promise.resolve()
+  await settle()
   expect(started).toBe(0)
 })
 
-it('P2-03: a menu stops the game sounds but lets its own button finish', () => {
-  fire('pointerdown')
+it('P2-03: a menu stops the game sounds but lets its own button finish, and the music goes on', async () => {
+  await unlock()
   sfx('deal'); sfx('tap')
   stopGameSounds()
   expect(live).toBe(1)
+  expect(audible()).toBe(true)
 })
 
-it('P2-03: the Sound effects buttons make no tap of their own', () => {
-  fire('pointerdown')
+it('P2-03: the sound buttons make no tap of their own', async () => {
+  await unlock()
   const button = (silent: boolean) => ({ closest: () => ({ matches: (query: string) => silent && query.includes('[data-silent]') }) })
   fire('click', button(true))
   expect(started).toBe(0)
@@ -127,26 +178,110 @@ it('P2-03: the Sound effects buttons make no tap of their own', () => {
 })
 
 it('P2-03: with mute and pause together, lifting one keeps silence and lifting both replays nothing', async () => {
-  fire('pointerdown')
+  await unlock()
   sfx('win')
-  platform.pause(true); platform.audio(false)
+  pause(true); audioOn(false)
   expect(live).toBe(0)
-  platform.pause(false)
+  pause(false)
   started = 0
-  sfx('play'); await Promise.resolve()
+  sfx('play'); await settle()
   expect(started).toBe(0)
-  platform.audio(true); await Promise.resolve()
+  audioOn(true); await settle()
   expect(started).toBe(0)
-  sfx('play'); await Promise.resolve()
+  sfx('play'); await settle()
   expect(started).toBeGreaterThan(0)
 })
 
 it('P2-03: a sound waiting for the audio to wake is dropped when sound is cut first', async () => {
-  fire('pointerdown')
-  platform.pause(true); platform.pause(false)
+  await unlock()
+  pause(true); pause(false)
   started = 0
   sfx('win')
-  platform.pause(true); platform.pause(false)
-  await Promise.resolve()
+  pause(true); pause(false)
+  await settle()
   expect(started).toBe(0)
+})
+
+// V0.9.0: background music
+it('plays the Lobby music after the first press and crossfades to the table', async () => {
+  preloadSound(); await settle()
+  expect(requests.sort()).toEqual([...SOUNDS, 'lobby'].sort())
+  expect(loops).toEqual([])
+  await unlock()
+  expect(playing()).toEqual(['lobby'])
+  setMusic('gameplay'); await settle()
+  expect(playing()).toEqual(['gameplay'])
+  expect(loops[0]).toEqual({ name: 'lobby', until: 0.8, gains: [1, 0] })
+  fire('click'); fire('click'); setMusic('gameplay'); await settle()
+  expect(loops).toHaveLength(2)
+  expect(requests.filter(name => name === 'lobby')).toHaveLength(1)
+})
+
+it('keeps one track when screens change faster than it loads', async () => {
+  await unlock()
+  setMusic('gameplay'); setMusic('lobby'); setMusic('gameplay'); await settle()
+  expect(playing()).toEqual(['gameplay'])
+  setMusic('lobby'); setMusic('gameplay'); await settle()
+  expect(playing()).toEqual(['gameplay'])
+})
+
+it('switches music and effects on and off independently', async () => {
+  await unlock()
+  change({ music: false }); await settle()
+  expect(playing()).toEqual([])
+  expect(played('win')).toBe(true)
+  change({ music: true, sfx: false }); await settle()
+  expect(audible()).toBe(true)
+  expect(played('win')).toBe(false)
+  change({ music: false })
+  expect(audio!.state).toBe('suspended')
+  change({ music: true }); await settle()
+  expect(audible()).toBe(true)
+})
+
+it('holds the music for every reason to be silent, and resumes it only when the last one is gone', async () => {
+  await unlock()
+  audioOn(false); pause(true); page.hidden = true; fire('visibilitychange')
+  expect(audible()).toBe(false)
+  audioOn(true); await settle()
+  expect(audible()).toBe(false)
+  fire('pointerdown'); pause(false); await settle()
+  expect(audible()).toBe(false)
+  page.hidden = false; fire('visibilitychange'); await settle()
+  expect(audible()).toBe(true)
+  expect(loops).toHaveLength(1) // the same playback, from where it was
+})
+
+it('is silent from an ad request until the game may go on, whether the ad is shown or fails', async () => {
+  await unlock()
+  for (const ending of ['closed', 'failed']) {
+    live = 0
+    sfx('win')
+    const request = requestAd('interstitial', 'match_exit', () => Promise.resolve(true))
+    expect([live, audio!.state], ending).toEqual([0, 'suspended'])
+    setMusic(ending === 'closed' ? 'gameplay' : 'lobby') // the screen may change behind the ad
+    await settle()
+    expect(audio!.state).toBe('suspended')
+    if (ending === 'closed') ad('opened')
+    ad(ending)
+    await request; await settle()
+    expect(audible(), ending).toBe(true)
+    expect(playing()).toEqual([ending === 'closed' ? 'gameplay' : 'lobby'])
+  }
+})
+
+it('stays silent when the platform starts muted, until it is unmuted', async () => {
+  reset()
+  await start(false)
+  await unlock()
+  sfx('win')
+  expect([contexts, started]).toEqual([0, 0])
+  audioOn(true)
+  await unlock()
+  expect(audible()).toBe(true)
+})
+
+it('O-15: makes no sound in code', () => {
+  const code = readFileSync(new URL('./sound.ts', import.meta.url), 'utf8')
+  expect(code).not.toMatch(/createOscillator|createBuffer\(|createPeriodicWave|ScriptProcessor|AudioWorklet/)
 })

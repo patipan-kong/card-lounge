@@ -92,6 +92,8 @@
 @media (orientation: portrait) and (max-width: 390px) {
   .app .title-screen button.profile-plate { max-width: calc(100% - 168px); padding-inline: 4px 8px; gap: 4px; }
   .title-screen .profile-plate .avatar { width: 30px; height: 30px; flex-shrink: 0; }
+  /* On the picture, clear of the first letter of the level. */
+  .title-screen .new-dot { inset-inline-start: 18px; }
   .title-screen .plate-text { min-width: 0; }
   .title-screen .plate-top { display: grid; gap: 0; }
   .title-screen .lobby-buttons { gap: 4px; }

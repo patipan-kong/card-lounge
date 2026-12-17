@@ -2,6 +2,17 @@
 
 Versions follow decision A-46. Nothing here has been uploaded to Playgama.
 
+## 0.9.0 (candidate, 17 December 2026): Audio, Final Polish & Sandbox RC
+
+Waiting for owner acceptance (A-87, [report](docs/tasks/v0-9-0-sandbox-rc.md)). Not tagged, not uploaded to Playgama. It is the first version number
+since 0.7.0 in `package.json`, so it also contains the approved steps 0.8.0 to 0.8.2, which had no tag or archive of their own.
+
+- **Music and sound:** background music for the Lobby and for matches with its own switch; recorded effects replace the synthesized ones.
+- **Layout:** the list of passed cards in Hearts, the "new" dot on phones, Old Maid in square windows, the Russian tagline.
+- **0.8.2 Localization:** twelve languages, a language dialog, right-to-left Arabic (A-86).
+- **0.8.1 and 0.8.1.1:** daily gift, missions, next goal (A-80); five card tables, four more card backs (A-83).
+- **0.8.0:** Places, more Characters, Living Lobby, Discard All Pairs; save version 2 (A-77).
+
 ## 0.7.0 (17 December 2026): Minimum Monetization
 
 Approved by the owner (A-67): human playtest GO, independent re-review GO ([report](docs/tasks/v0-7-0-minimum-monetization.md)). Tag `v0.7.0`.

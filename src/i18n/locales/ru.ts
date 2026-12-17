@@ -25,6 +25,7 @@ export const ru: Record<MessageId, string> = {
   "settings.title": "Настройки",
   "settings.language": "Язык",
   "settings.speed": "Скорость ИИ",
+  "settings.music": "Музыка",
   "settings.sfx": "Звуковые эффекты",
   "settings.on": "Вкл.",
   "settings.off": "Выкл.",

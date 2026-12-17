@@ -40,6 +40,15 @@
   .exchange ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; }
   .center.exchanging .pile { max-height: 100%; }
 }
+/* The list of all four passes in Hearts, on an upright phone: it fits between the friends and above the prompt. */
+@media (orientation: portrait) and (max-width: 480px) {
+  .hearts-center .exchange:not(.pass-info) { padding: 3px 7px 5px; font-size: 12px; }
+  .hearts-center .exchange h3 { margin: 0 0 1px; font-size: 12px; line-height: 1.15; }
+  .hearts-center .exchange li { flex-wrap: nowrap; gap: 4px; }
+  .hearts-center .exchange .move { font-size: 11.5px; }
+  .hearts-center .exchange .cards { gap: 1px; }
+  .hearts-center .exchange .card.tiny { --card-w: 19px; }
+}
 /* The row of card backs already shows how many moved. */
 @media (max-width: 400px) {
   .exchange .count { display: none; }

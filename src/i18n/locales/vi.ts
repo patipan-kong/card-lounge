@@ -25,6 +25,7 @@ export const vi: Record<MessageId, string> = {
   "settings.title": "Cài đặt",
   "settings.language": "Ngôn ngữ",
   "settings.speed": "Tốc độ máy",
+  "settings.music": "Nhạc nền",
   "settings.sfx": "Hiệu ứng âm thanh",
   "settings.on": "Bật",
   "settings.off": "Tắt",

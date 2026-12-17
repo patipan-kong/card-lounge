@@ -64,7 +64,7 @@
 @media (orientation: landscape) and (max-height: 500px) {
   :root:is(:lang(de), :lang(es), :lang(fr), :lang(ja), :lang(ru)) .tile-name { font-size: 13px; }
   :root:is(:lang(fr), :lang(ru)) .app .next-goal { font-size: 12px; line-height: 1.2; }
-  :root:lang(ru) .app .subtitle { font-size: 10.5px; }
+  :root:lang(ru) .app .subtitle { font-size: 10.5px; padding-inline: 0.6em; }
   :root:lang(ru) .app .game-tabs button { font-size: 10.5px; }
 }
 @media (max-width: 760px) { :root:is(:lang(de), :lang(ru)) .app .items[data-tab='avatar'] button { font-size: 12px; } }

@@ -25,6 +25,7 @@ export const de: Record<MessageId, string> = {
   "settings.title": "Einstellungen",
   "settings.language": "Sprache",
   "settings.speed": "KI-Tempo",
+  "settings.music": "Musik",
   "settings.sfx": "Soundeffekte",
   "settings.on": "An",
   "settings.off": "Aus",

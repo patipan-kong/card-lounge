@@ -42,6 +42,16 @@ for (const family of Object.values(FAMILIES)) {
   }
 }
 
+// Every sound is the approved file, unchanged, and the credits go with them.
+const same = (path, source) => paths.includes(path) && readFileSync(join(dist, path)).equals(readFileSync(join(root, source)))
+const sounds = readdirSync(join(root, 'src/assets/audio')).filter(file => file.endsWith('.mp3'))
+const packed = paths.filter(path => /\.(mp3|ogg|wav|m4a)$/i.test(path))
+const copyOf = sound => packed.find(path => path.split('/').pop().startsWith(`${sound.replace('.mp3', '')}-`) && same(path, `src/assets/audio/${sound}`))
+if (packed.length !== sounds.length || !sounds.every(copyOf)) throw Error('The sounds in dist/ differ from src/assets/audio. Run npm run build.')
+if (!same('licenses/Audio-CREDITS.txt', 'src/assets/audio/CREDITS.txt')) throw Error('dist/licenses/Audio-CREDITS.txt is missing or differs. Run npm run build.')
+// The build carries the version of the archive's name: the Bridge reports it and the Lobby shows it.
+if (!files.some(file => file.endsWith('.js') && /assets/.test(file) && readFileSync(file, 'utf8').includes(`"${version}"`))) throw Error(`dist/ was not built as version ${version}. Run npm run build.`)
+
 const table = Array.from({ length: 256 }, (_, n) => {
   let c = n
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1

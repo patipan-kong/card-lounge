@@ -67,3 +67,21 @@
   .trick-caption { left: 2px; }
   .bonus-banner { font-size: 20px; padding: 0 14px; }
 }
+@media (orientation: portrait) and (max-width: 360px) {
+  .table:is([data-game='hearts'], [data-game='hearts-deluxe']) .tip { flex-wrap: nowrap; font-size: 12px; line-height: 1.2; }
+  .table:is([data-game='hearts'], [data-game='hearts-deluxe']) .tip-text { flex: 1 1 auto; }
+}
+/* A nearly square window is low as well: the list of passes stays below the friend across. */
+@media (orientation: portrait) and (min-aspect-ratio: 4/5) and (min-width: 481px) {
+  .hearts-center .exchange:not(.pass-info) { padding-block: 3px 5px; font-size: 13px; line-height: 1.2; }
+  .hearts-center .exchange .card.tiny { --card-w: 20px; }
+  .hearts-center .exchange ul { gap: 2px; }
+}
+@media (orientation: portrait) and (min-aspect-ratio: 4/5) and (min-width: 400px) and (max-width: 600px) {
+  .table:is([data-game='hearts'], [data-game='hearts-deluxe']) { --bust: 60px; }
+  .table:is([data-game='hearts'], [data-game='hearts-deluxe']) .me { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'prompt prompt' 'info actions' 'hand hand'; }
+  .table:is([data-game='hearts'], [data-game='hearts-deluxe']) .prompt { display: contents; }
+  .table:is([data-game='hearts'], [data-game='hearts-deluxe']) .prompt-text { grid-area: prompt; justify-self: center; text-align: center; }
+  .table:is([data-game='hearts'], [data-game='hearts-deluxe']) .prompt-actions { grid-area: actions; justify-self: end; }
+  .table:is([data-game='hearts'], [data-game='hearts-deluxe']) .my-info { justify-self: start; margin-block: 3px; }
+}

@@ -25,6 +25,7 @@ export const pt: Record<MessageId, string> = {
   "settings.title": "Configurações",
   "settings.language": "Idioma",
   "settings.speed": "Velocidade da IA",
+  "settings.music": "Música",
   "settings.sfx": "Efeitos sonoros",
   "settings.on": "Ativados",
   "settings.off": "Desativados",

@@ -3,7 +3,7 @@
 **Classic Card Games**: six games for the web and Playgama: Crazy Eights, President, Hearts and Hearts Deluxe against
 three AI opponents, and Sum Ten (ผสมสิบ) and Old Maid (อีแก่กินน้ำ) for three to six players.
 
-- Version: V0.7.0 released to `main` (tag `v0.7.0`), not uploaded to Playgama; changes in [CHANGELOG.md](CHANGELOG.md)
+- Version: V0.9.0 candidate, the Sandbox RC ([report](docs/tasks/v0-9-0-sandbox-rc.md)), waiting for owner acceptance. Last tagged release: V0.7.0 on `main` (tag `v0.7.0`), not uploaded to Playgama; changes in [CHANGELOG.md](CHANGELOG.md)
 - Target: Playgama Sandbox Release Candidate (V0.9.0), 18 December 2026; a target, not a mandatory deadline (A-68)
 - Stack: React, TypeScript (strict), Vite, Vitest, DOM card rendering, Playgama Bridge
 

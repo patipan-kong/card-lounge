@@ -52,7 +52,7 @@ h1, h2, p { margin: 0; }
   min-height: 44px;
 }
 .app button:not(.card, .stock, :disabled) { transition: transform 0.09s ease, filter 0.15s ease; }
-.app button:not(.card, .stock, :disabled):active { transform: translateY(2px) scale(0.985); }
+@media (prefers-reduced-motion: no-preference) { .app button:not(.card, .stock, :disabled):active { transform: translateY(2px) scale(0.985); } }
 /* The press moves the button a little. Its hit area does not give way with it, or a press at the edge would be lost. */
 .app button.primary:not(.card, .hero, :disabled):active::before, .app .screen-actions button.hero:active::before { content: ''; position: absolute; inset: -8px; }
 @media (hover: hover) { .app button:not(.card, .stock, :disabled):hover { filter: brightness(1.05); } }
@@ -243,7 +243,7 @@ h1, h2, p { margin: 0; }
   .modal { padding: 10px 14px 12px; }
   .menu-list { grid-template-columns: 1fr 1fr; }
   .menu-list .setting { flex-direction: column; align-items: stretch; gap: 2px; }
-  .menu-list .note { grid-column: 1 / -1; }
+  .menu-list .note { align-self: center; margin: 0; }
 }
 
 .banner { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 60; background: var(--danger); color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 13px; }

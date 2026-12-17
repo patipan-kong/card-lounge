@@ -25,6 +25,7 @@ export const ar: Record<MessageId, string> = {
   "settings.title": "الإعدادات",
   "settings.language": "اللغة",
   "settings.speed": "سرعة الخصوم",
+  "settings.music": "الموسيقى",
   "settings.sfx": "المؤثرات الصوتية",
   "settings.on": "تشغيل",
   "settings.off": "إيقاف",

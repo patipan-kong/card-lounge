@@ -25,6 +25,7 @@ export const ja: Record<MessageId, string> = {
   "settings.title": "設定",
   "settings.language": "言語",
   "settings.speed": "AIの速度",
+  "settings.music": "音楽",
   "settings.sfx": "効果音",
   "settings.on": "オン",
   "settings.off": "オフ",

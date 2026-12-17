@@ -1,0 +1,17 @@
+The Card Lounge: music and sound credits
+
+All recordings are dedicated to the public domain by their creators under Creative Commons CC0 1.0 Universal
+(https://creativecommons.org/publicdomain/zero/1.0/). They were cut, mixed and levelled for this game.
+
+Music
+  Lobby      "Coffee House Bump" by OatCog                    https://opengameart.org/content/coffee-house-bump
+  Gameplay   "Mocha Frapp" by Alex McCulloch (Pro Sensory)    https://opengameart.org/content/mocha-frapp
+
+Sound effects
+  tap                Interface Sounds by Kenney               https://kenney.nl/assets/interface-sounds
+  pair               Casino Audio, Music Jingles by Kenney    https://kenney.nl/assets/casino-audio
+                                                              https://kenney.nl/assets/music-jingles
+  bonus              Music Jingles by Kenney                  https://kenney.nl/assets/music-jingles
+  deal, play         Playing Card Sounds by Brian MacIntosh   https://opengameart.org/content/playing-card-sounds
+  draw               Card Game Sounds by HaelDB               https://opengameart.org/content/card-game-sounds
+  round, win         Win Jingle by Fupi                       https://opengameart.org/content/win-jingle

@@ -65,3 +65,28 @@
   @keyframes reveal { from { transform: rotateY(90deg) scale(0.8); } 60% { transform: rotateY(0) scale(1.12); } }
 }
 @media (orientation: landscape) and (max-height: 500px) { .om-reveal { position: absolute; top: 11px; inset-inline-end: 18px; --card-w: 34px; } }
+/* A nearly square window, such as a frame on a page, has no height for two rows of cards and everything above them: the
+   plate moves beside the buttons, as in President's card exchange (D-11). */
+@media (orientation: portrait) and (min-aspect-ratio: 4/5) and (min-width: 400px) {
+  .old-maid-table:not(:has(.crowd)) { --bust: clamp(58px, 12vh, 150px); }
+  .old-maid-table .me { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'prompt prompt' 'info actions' 'hand hand'; }
+  .old-maid-table .prompt { display: contents; }
+  .old-maid-table .prompt-text { grid-area: prompt; justify-self: center; text-align: center; }
+  .old-maid-table .prompt-actions { grid-area: actions; justify-self: end; gap: 5px; }
+  .old-maid-table .my-info { justify-self: start; margin-block: 3px; }
+  .app .om-actions button { font-size: 14px; padding-inline: 0.6em; }
+  .om-hand.two { --cap: min(15vw, 9vh); }
+}
+@media (orientation: portrait) and (min-aspect-ratio: 4/5) and (min-width: 400px) and (max-width: 680px) {
+  .om-long { display: none; }
+  .om-short { display: inline; }
+  .old-maid-table .tip { flex-wrap: nowrap; font-size: 12px; line-height: 1.2; }
+  .old-maid-table .tip-text { flex: 1 1 auto; }
+  .old-maid-table .my-info .avatar { width: 34px; height: 34px; }
+  .app .om-actions button { font-size: 13px; padding-inline: 0.5em; }
+}
+@media (orientation: portrait) and (min-aspect-ratio: 4/5) and (min-width: 400px) and (max-width: 560px) {
+  .old-maid-table:not(:has(.crowd)) { --bust: 52px; }
+  /* While there are three buttons: the count is back as soon as a friend plays. */
+  .old-maid-table .me:has(.om-actions) .my-info .points { display: none; }
+}

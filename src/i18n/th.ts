@@ -101,7 +101,7 @@ export const th: Record<MessageId, string> = {
   'settings.title': 'ตั้งค่า',
   'settings.language': 'ภาษา', 'language.auto': 'อัตโนมัติ',
   'settings.speed': 'ความเร็ว AI',
-  'settings.sfx': 'เสียงเอฟเฟกต์', 'settings.on': 'เปิด', 'settings.off': 'ปิด',
+  'settings.music': 'เพลง', 'settings.sfx': 'เสียงเอฟเฟกต์', 'settings.on': 'เปิด', 'settings.off': 'ปิด',
   'speed.normal': 'ปกติ',
   'speed.fast': 'เร็ว',
 

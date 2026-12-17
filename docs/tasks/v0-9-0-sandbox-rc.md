@@ -1,0 +1,102 @@
+# V0.9.0 Audio, Final Polish & Sandbox RC
+
+## Status
+
+**Implementation candidate, waiting for owner acceptance (A-87).** Branch `feat/v0.9.0-sandbox-rc`, started from the finalized V0.8.2 `main`
+(`6fcbd0b6b5e0996290a0dc25ab00270d5385680f`). Not merged, tagged, deployed or uploaded. A candidate archive was built locally.
+
+No change to gameplay, AI, economy, monetization, the Collection, artwork or the save format. No new dependency.
+
+## Audio
+
+- The eight synthesized effects are replaced by the approved files. Each sounds at the same moments as before.
+- Lobby music (*Coffee House Bump*) and gameplay music (*Mocha Frapp*, **provisional**) are in. All ten files match the hashes of the handoff.
+- A Music switch stands beside Sound effects, in Settings and in the table menu, in all 12 languages (one new text, 422 per language).
+- Sources, licences, hashes and behaviour: [audio manifest](../audio-manifest.md).
+
+## Final polish
+
+| Item | Before | Now |
+| --- | --- | --- |
+| Hearts, list of passed cards | On phones cards left the panel and the prompt covered the last row | Everything inside the panel; the four passes are readable from 320 px up |
+| "New" dot on the profile plate | Covered the first letter of "Level" on phones up to 390 px | On the picture, clear of the text, also in Arabic |
+| Old Maid, four players, square window (D-11) | The tip covered two friends' cards by 21 to 37 px, and the pile | Clear from 560 px; at 500×500 it touches them by 1 px |
+| Russian tagline at 640×360 | Touched the profile plate | Clear |
+| Buttons with reduced motion (D-12) | Moved 2 px when pressed | Stay in place |
+
+## O-15: sound requirements
+
+Playgama's rules were read again on 17 December 2026.
+
+| Rule | State |
+| --- | --- |
+| 3.3.1 music, effects and interface sounds | Met |
+| 3.3.2 recorded or produced sound in MP3 or OGG, none synthesized in code | Met: ten CC0 files; a test fails if sound is ever made in code again |
+| 3.3.3 mute control | Met: two switches in the main menu's Settings and in the table menu |
+| 3.3.4 platform audio and pause state, muted start included | Met locally with a simulated host |
+| 3.3.5 silence while hidden, correct return | Met locally in Chrome |
+| 2.1.6 silence during ads | Met locally with a simulated host and pretend ads |
+
+**Assessment:** the integrated build meets the sound rules as far as they can be checked locally. O-15 stays open only for the confirmation on the real
+host and on phones, and for the owner's decision on the provisional track.
+
+## Verification
+
+| Check | Result |
+| --- | --- |
+| `npm test` on the final code | 701 of 701 in 42 files, 16 of them for sound |
+| Type check, production build | Pass |
+| Sound in Chrome, production build: start after a press, both switches, mute and pause together, hidden page, crossfade, muted start, files missing | 20 of 20 |
+| A pretend ad in Chrome | Silent within 30 ms of the request, music back after it closed |
+| Loops | Both decode to their exact length, so no gap is added where they repeat |
+| Polish items, phones and square windows | See the table above; measured, not only looked at |
+| Archive unpacked and run from a nested folder | Same files as the build; starts, reports 0.9.0 to the Bridge and on screen; nothing loaded from outside except the Bridge's own time request |
+| Start | 2,621 KB before `game_ready` (V0.8.2: 2,617 KB); sound adds 936 KB after it, the gameplay track later |
+| A version 1 save with six matches | Loads with all matches, XP and Coins |
+| Languages | Only the chosen language's files are loaded |
+
+The full suite ran twice: after its first pass the download of the sounds was moved behind `game_ready`, so the final code was tested again.
+
+## Archive
+
+`card-lounge-playgama-0.9.0.zip`: 133 files, 8.74 MB unpacked, **7.85 MB** (8,235,695 bytes), SHA-256
+`4bd8697f761358ac3c8933f2c0b33d6c794258dd23b15f3f11167e438904d5c1`. By type: artwork 5.4 MB, sound 1.7 MB, scripts 1.1 MB, fonts 0.4 MB, styles 0.1 MB.
+
+## Known limits
+
+- Gameplay music is provisional until the owner has played with it.
+- Sound was not heard on phone speakers, iPhone or Safari, nor on the real host.
+- At 320×568 the German list of passed cards still covers the score under the friend across for the moment it is shown; at 500×500 the list does so in
+  every language.
+- In Old Maid, square windows up to 560 px hide the player's own count while the three buttons are shown.
+- The other accepted limits of V0.8.2 and earlier stay as listed in their reports.
+
+## Sandbox readiness
+
+| Item | State |
+| --- | --- |
+| Version 0.9.0 in `package.json`, lock file, Bridge, screen and archive name | Ready |
+| Archive: `index.html` and Bridge files at the root, Latin names, licences and credits, far below 300 MB | Ready |
+| Sound rules 3.3.1 to 3.3.5, 2.1.6 | Ready locally; confirm on the host |
+| Save, language, pause and ads through the Bridge | Ready locally; confirm on the host |
+| Owner acceptance of V0.9.0 and of the gameplay track | **Open** |
+| Independent final review | **Open** |
+| Playgama QA Tool with this archive | **Open**: a local run, or an upload with the owner's approval |
+| Hosted checks: saves, analytics, server time, real ads, O-11 (public token), O-16 (an ad that never ends) | **Open**, needs the host |
+| Physical phones, iPhone and Safari | **Open** |
+| O-18: AI-made artwork against 4.3.1 | **Open publication gate** |
+| O-19: native-language review of ten languages | **Open publication gate** |
+| Upload, qualification, tag | Not done; each needs the owner's explicit approval |
+
+## Owner playtest
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 1 | Open the game and press anything | Lobby music starts softly; buttons tap |
+| 2 | Start a match | The music changes smoothly to the gameplay track |
+| 3 | Play two or three rounds of different games | **Is *Mocha Frapp* pleasant for a whole match?** Are the card sounds clear above it? |
+| 4 | Turn off Music, then Sound effects, in the menu; reload | Each works alone; both stay as you left them |
+| 5 | On the phone: lock the screen or switch apps, then return | Silence at once, music back on return |
+| 6 | `/?ads` page: leave a result | No sound during the ad, music afterwards |
+| 7 | Hearts on the phone: pass three cards | The list of passed cards is tidy and readable |
+| 8 | Lobby on the phone | The red dot no longer covers "Level" |

@@ -32,7 +32,7 @@ The reported [known limits](#known-limits) are recorded with the acceptance.
 
 Astra's verdict on 17 December 2026, for `7ee3543665426c08501de6a11840becd7f0211e0`: **Go** (A-86).
 
-- Findings: P0 0, P1 0, P2 0. One P3: `package.json` still says 0.7.0. **Required packaging fix in V0.9.0.**
+- Findings: P0 0, P1 0, P2 0. One P3: `package.json` still says 0.7.0. **Required packaging fix in V0.9.0** (done in its candidate, A-87).
 - 87 of 87 focused tests passed. The earlier 694 of 694 tests, type check and production build stand.
 - All 12 catalogs have exactly 421 unique keys. Lazy loading of languages, font licences and read-only packaging checks passed.
 

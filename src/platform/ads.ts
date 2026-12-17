@@ -43,10 +43,11 @@ function setLocked(value: boolean) {
 
 /** True from a request's start until the game may go on. */
 export const adActive = () => locked
-export const useAdActive = () => useSyncExternalStore(listener => {
+export function onAdActive(listener: () => void) {
   listeners.add(listener)
   return () => { listeners.delete(listener) }
-}, adActive)
+}
+export const useAdActive = () => useSyncExternalStore(onAdActive, adActive)
 
 const sdk = () => hosted() ? activeBridge()?.advertisement : undefined
 export function adSupported(kind: AdKind): boolean {

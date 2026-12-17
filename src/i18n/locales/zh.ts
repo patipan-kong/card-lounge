@@ -25,6 +25,7 @@ export const zh: Record<MessageId, string> = {
   "settings.title": "设置",
   "settings.language": "语言",
   "settings.speed": "电脑出牌速度",
+  "settings.music": "音乐",
   "settings.sfx": "音效",
   "settings.on": "开",
   "settings.off": "关",
