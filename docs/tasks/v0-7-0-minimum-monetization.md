@@ -4,19 +4,25 @@ Owner's hybrid specification of 16 December 2026 (A-66). Branch `feat/v0.7.0-min
 
 ## Status
 
-**Release candidate, corrected after the independent review; waiting for the incremental re-review and the owner's acceptance.** Not merged, not tagged, not uploaded.
+**Finalized on 17 December 2026 (A-67).** Merged into `main`, tag `v0.7.0`. Not uploaded to Playgama.
 
 | Check | Result |
 | --- | --- |
+| Owner human playtest | Completed, **GO** |
+| Independent review (Astra 6.3) | `814c1d5`: CONDITIONAL GO, two findings; `87b1159`: **GO**, both resolved |
+| Approved build | `87b1159`; later commits change documentation only |
 | Automated tests | 614 of 614 (555 before, 59 new) |
 | Type check, production build | Pass |
 | Browser, mocked SDK events | Pass: 1366×768 English Normal, 360×640 Thai Fast, 640×360 English Fast; results layout in both languages at all three sizes |
 | Playgama QA Tool, real Bridge 2.5.3, headless desktop Chrome | Pass: reward, cancellation and interstitial |
-| Physical phone, Sandbox | Not done |
+| Physical phone (by the implementer), Sandbox | Not done |
 | Artifact | `card-lounge-playgama-0.7.0.zip`, 2,036,635 bytes |
-| SHA-256 | `aeba44fc2ad2056d25941ed643fe69e6e6ae12c398e1f317269578a771cebc85` (built twice with the same result; the reviewed build was `f348fe33…`) |
+| SHA-256 | `aeba44fc2ad2056d25941ed643fe69e6e6ae12c398e1f317269578a771cebc85` (the reviewer's own rebuild is identical; the first candidate was `f348fe33…`) |
 
 `src/games`, `src/core`, `src/match` and `src/profile/economy.ts` are identical to V0.6.0. No new dependency; save version still 1.
+
+**Minimum Monetization Freeze:** placements, the first-match rule, Double Coins and the ad lifecycle change only through a separate
+approved task. The Gameplay, Visual Design, Basic SFX, Progression & Economy Freeze stays.
 
 ## What it does
 
@@ -82,7 +88,15 @@ storage code match 2.5.1. The page defaults changed: text selection is now block
 - Interstitial on Play again: `loading`, `opened`, pause on, `closed`, pause off. One new match started.
 - After a rewarded ad, Play again started the next match without an interstitial.
 
-## Known limitations
+## Owner playtest observations
+
+Future improvement candidates, not V0.7.0 defects:
+
+- Old Maid Extended: an interstitial after the first round felt slightly premature. The real Playgama frequency is still to be seen (D-04).
+- Old Maid: a Discard All Pairs action would save repeated manual selection (D-10).
+- More engagement and localization features are wanted before the Sandbox submission (D-09).
+
+## Known limitations (accepted)
 
 - An ad that the provider never ends keeps the game locked until a reload (O-16). Nothing earned is lost.
 - Bridge events carry no request id; see [architecture](../architecture.md).
