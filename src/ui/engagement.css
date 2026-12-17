@@ -29,8 +29,14 @@
 }
 .mission-list li span:last-child { font-weight: 650; }
 .mission-list .mission-done { background: #e6f0de; color: #315a39; }
+/* Floats over the artwork at the top, clear of every control, and takes no place in the layout: nothing moves when it
+   comes and goes. */
 .title-screen > .engagement-receipt {
-  flex: none;
+  position: absolute;
+  z-index: 5;
+  top: max(10px, env(safe-area-inset-top));
+  inset-inline: 0;
+  margin-inline: auto;
   text-align: center;
   display: grid;
   gap: 3px;
@@ -49,8 +55,9 @@
   .engagement-receipt { animation: engagement-appear 180ms ease-out; }
   @keyframes engagement-appear { from { opacity: 0; transform: translateY(-4px); } }
 }
-@media (orientation: landscape) {
-  .title-screen > .next-goal { margin-top: 4px; }
+/* Upright the corner controls leave no room between them: below them, over the friends. */
+@media (orientation: portrait) {
+  .title-screen > .engagement-receipt { top: calc(max(10px, env(safe-area-inset-top)) + 68px); }
 }
 @media (orientation: portrait) and (max-width: 390px) {
   .app .title-screen button.profile-plate { max-width: calc(100% - 168px); padding-inline: 4px 8px; gap: 4px; }

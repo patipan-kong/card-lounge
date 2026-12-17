@@ -17,10 +17,15 @@ Implemented on `feat/v0.8.1-engagement` from finalized V0.8.0-B commit `173ad258
 - The merge had no conflict. Two Next Goal expectations were updated for the larger catalog: with 350 Coins the goal is Kai, and nothing is left only when every item is owned. The algorithm is unchanged.
 - Production build in headless Chrome, six window sizes, English and Thai: historical missions and the gift pay 475 Coins once, also after a reload. With the page hidden, the clock a day ahead and the monotonic clock stopped, the next gift arrives on return, once.
 
-### Open findings of the integration
+### Findings resolved after the integration
 
-- **Version label over a game tile.** On a phone in landscape (780×360, 844×390) the Next Goal line pushes the tiles down, and the version label covers part of the President tile. At 780×360 the Lobby is also 15 px too tall. V0.8.0-C has neither. Related to requirement 1.6.4.
-- **Tiles move with the gift message.** The message takes its own line for 2.7 seconds, so the game tiles move down by 40 to 73 px and back. A tap at that moment can hit another tile. Play Now does not move.
+- **P2-03, landscape Lobby (resolved).** On landscape windows up to 500 px high the version stands beside the Next Goal, so it cannot cover a tile. The scene and the gaps there are slightly smaller. At 640×360, 780×360 and 844×390, all six tiles and all controls are in view without scrolling, also with six saved matches. Nothing is hidden, and the Next Goal keeps its 44 px height.
+- **P2-04, Daily Gift stability (resolved).** The message floats over the artwork at the top and takes no place in the layout or any input. Upright, it sits below the corner controls. The wording, the 2.7 seconds and the rewards are unchanged.
+- **P2-02, catalog-dependent tests (resolved).** This is also Astra's V0.8.0-C P3-01. With level 9 and 350 Coins the goal is Kai, 50 Coins away, and the completed Collection is read from the catalog (`Object.keys(PRICES)`).
+
+Checked in headless Chrome at 320×568, 360×640, 640×360, 780×360, 844×390, 700×700, 1024×600 and 1366×768, in English and Thai, with and without saved matches. Every control had the same position before, during and after the message, and the message overlapped none. The 650-test suite was not repeated, because only Lobby markup and CSS changed.
+
+**Known limits.** A landscape window lower than 360 px still scrolls (32 px at 780×320 with six saved matches), for example under a phone browser's address bar. Portrait phones scroll to the last tiles, as they did before this correction.
 
 ## Owner playtest
 

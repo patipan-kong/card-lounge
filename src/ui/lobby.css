@@ -35,7 +35,9 @@
 .app .game-tile button.resume { margin: 0 8px 8px; min-height: 40px; padding: 2px 10px; border: 2px solid #fff; background: var(--gd); color: #fff; font-weight: 600; font-size: 14px; line-height: 1.2; }
 .resume small { display: block; font-weight: 400; font-size: 12px; }
 .modal.settings .setting { justify-content: space-between; padding: 6px 0; }
-.version { font-size: 12px; background: rgba(255, 248, 234, 0.75); border-radius: 999px; padding: 0 10px; }
+/* The version ends the page. On short landscape phones it stands beside the next goal instead (below). */
+.goal-line { display: contents; }
+.version { order: 1; font-size: 12px; background: rgba(255, 248, 234, 0.75); border-radius: 999px; padding: 0 10px; }
 
 /* Landscape: one group of friends (.lobby-group, lobby-motion.css) on each side of the logo and the main action. */
 @media (orientation: landscape) {
@@ -86,7 +88,9 @@
   .tile-icon { height: clamp(58px, 9vh, 110px); }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  .title-screen { --gap: 7px; }
+  /* The whole lobby fits a height of 360 with the next goal and six saved matches. */
+  .title-screen { --gap: 6px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .lobby-scene { height: clamp(138px, 35.5vh, 178px); }
   .choose, .tile-tagline { display: none; }
   .app button.tile-open { grid-template: 'icon name' auto 'icon time' auto / 38% minmax(0, 1fr); padding: 3px 8px 3px 2px; min-height: 60px; }
   .tile-icon { height: 52px; }
@@ -103,7 +107,10 @@
   .hero-label { font-size: 21px; }
   .lobby-oliver { display: none; }
   .app .hero small { font-size: 12px; }
-  .version { position: absolute; left: 10px; bottom: 6px; }
+  /* Beside the next goal the version needs no height and can never cover a tile. */
+  .goal-line { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; flex: none; }
+  .goal-line .next-goal { grid-column: 2; grid-row: 1; }
+  .version { grid-column: 1; grid-row: 1; justify-self: start; white-space: nowrap; }
 }
 
 /* Game detail and setup: one bounded panel in the game's colour over the cafe, with the friends looking over its edge. */

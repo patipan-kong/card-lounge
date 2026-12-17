@@ -289,7 +289,10 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
           </button>
         </div>
         <h2 className="choose">{t('home.choose')}</h2>
-        <NextGoal save={save} itemName={itemName} onOpen={openGoal} />
+        <div className="goal-line">
+          <NextGoal save={save} itemName={itemName} onOpen={openGoal} />
+          <p className="version">{t('app.version', { version: __APP_VERSION__ })}</p>
+        </div>
         {showRewards && (dailyCoins > 0 || welcomeCoins > 0) && (
           <div className="engagement-receipt" role="status">
             {dailyCoins > 0 && <span>{t('daily.reward', { coins: number(dailyCoins) })}</span>}
@@ -326,7 +329,6 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
           <button type="button" className="round-button records-button" aria-label={t('records.title')} onClick={() => setRecordsOpen(true)}><Icon name="trophy" /><span>{t('records.title')}</span></button>
           <button type="button" className="round-button settings-button" aria-label={t('settings.title')} onClick={() => setSettingsOpen(true)}><Icon name="gear" /><span>{t('settings.title')}</span></button>
         </div>
-        <p className="version">{t('app.version', { version: __APP_VERSION__ })}</p>
       </div>
     )
   }
