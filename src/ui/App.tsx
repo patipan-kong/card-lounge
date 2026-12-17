@@ -31,7 +31,7 @@ import { cardBack, FRIENDS, gameIcon, LOGO, placeStyle, portrait, toPortrait } f
 import { CardBack, CardFace, HumanPortrait } from './CardView'
 import { Confirm, GAME_NAME, HowToPlay, Modal, Segmented } from './Overlays'
 import { Collection, itemName, ProfilePlate, Records, TableGame } from './Progress'
-import { GoalBalance, Missions, NextGoal } from './Engagement'
+import { GoalBalance, Missions, NextGoal, type MissionKind } from './Engagement'
 import { useDailyReward } from './useDailyReward'
 import { missionProgress } from '../profile/engagement'
 import type { Goal } from '../profile/next-goal'
@@ -97,6 +97,7 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
   const [collection, setCollection] = useState<readonly ItemId[] | null>(null)
   const [recordsOpen, setRecordsOpen] = useState(false)
   const [missionsOpen, setMissionsOpen] = useState(false)
+  const [missionTab, setMissionTab] = useState<MissionKind>()
   const [dailyCoins, setDailyCoins] = useState(0)
   const [welcomeCoins, setWelcomeCoins] = useState(historicalCoins)
   const [confirmStart, setConfirmStart] = useState<MatchConfig | null>(null)
@@ -167,13 +168,14 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
     if (getSave().profile.coins !== before) refresh()
   }
 
-  const openMissions = (source: 'lobby' | 'next_goal') => {
+  const openMissions = (source: 'lobby' | 'next_goal', tab?: MissionKind) => {
     track(['missions_opened', { source, completed_count: missionProgress(getSave()).filter(mission => mission.paid).length }])
+    setMissionTab(tab)
     setMissionsOpen(true)
   }
   const openGoal = (goal: Goal) => {
     track(['next_goal_clicked', { source: 'lobby', goal_type: goal.kind, goal_id: goal.kind === 'mission' ? goal.mission.id : goal.id }])
-    if (goal.kind === 'mission') openMissions('next_goal')
+    if (goal.kind === 'mission') openMissions('next_goal', goal.mission.kind)
     else openCollection()
   }
 
@@ -355,7 +357,7 @@ export function App({ initialLanguage, notice: initialNotice, historicalCoins = 
           </Modal>
         )}
         {collection && <Collection save={save} fresh={collection} onBuy={buy} onEquip={equip} onClose={() => setCollection(null)} />}
-        {missionsOpen && <Missions save={save} onClose={() => setMissionsOpen(false)} />}
+        {missionsOpen && <Missions save={save} order={LOBBY_ORDER} initial={missionTab} onClose={() => setMissionsOpen(false)} />}
         {recordsOpen && <Records save={save} order={LOBBY_ORDER} onClose={() => setRecordsOpen(false)} />}
         {storageFailed && <div className="banner" role="status">{t('notice.storage')}</div>}
         {howTo && <HowToPlay game={howTo} onClose={() => setHowTo(null)} />}

@@ -2,7 +2,7 @@
 
 ## Status
 
-Implemented on `feat/v0.8.1-engagement` from finalized V0.8.0-B commit `173ad25801202d3c89e532b9b60dcd025e365456`. The review corrections (`f624a58`) are integrated with the finalized V0.8.0-C (`0d71d4a`). **Awaiting the owner's playtest and Astra's independent final review.** Not merged into `main`, tagged, packaged, deployed or uploaded.
+Implemented on `feat/v0.8.1-engagement` from finalized V0.8.0-B commit `173ad25801202d3c89e532b9b60dcd025e365456`. The review corrections (`f624a58`) are integrated with the finalized V0.8.0-C (`0d71d4a`). The Missions and Records redesign passed the owner's playtest 5 of 5 and its UI is frozen (A-78). **Awaiting Astra's independent final review.** Not merged into `main`, tagged, packaged, deployed or uploaded.
 
 - Daily Login adds 50 Coins for a new eligible UTC day from Bridge time. Failed or delayed time can retry without delaying Play Now.
 - Fifteen lifetime missions pay up to 2,000 Coins. Existing Records and restored unpaid completions are included once at startup. Newly earned match missions update the wallet, Records and payment markers in one save.
@@ -26,6 +26,27 @@ Implemented on `feat/v0.8.1-engagement` from finalized V0.8.0-B commit `173ad258
 Checked in headless Chrome at 320×568, 360×640, 640×360, 780×360, 844×390, 700×700, 1024×600 and 1366×768, in English and Thai, with and without saved matches. Every control had the same position before, during and after the message, and the message overlapped none. The 650-test suite was not repeated, because only Lobby markup and CSS changed.
 
 **Known limits.** A landscape window lower than 360 px still scrolls (32 px at 780×320 with six saved matches), for example under a phone browser's address bar. Portrait phones scroll to the last tiles, as they did before this correction.
+
+## Missions and Records redesign (owner playtest feedback)
+
+**Accepted by the owner on 17 December 2026: Human Playtest 5 of 5, final visual acceptance for both screens. The Missions and Records UI is frozen (A-78).** Presentation only: the save schema, mission definitions, rewards, settlement, gameplay and monetization are unchanged, and no statistic is stored anew.
+
+- **Missions:** overall progress, then First Play, First Win and Milestones, each tab with its count. Cards show the game's picture and colours in the Lobby's order, the Coins and one of three states: To do, Completed, Received. Completed appears only when a reward could not be paid yet. Milestones have progress bars. The Next Goal opens the tab of its mission; otherwise the first unfinished tab opens.
+- **Records:** the lifetime overview, six game tabs in the Lobby's order, and the chosen game's formats as separate cards. Win rate is derived from matches and wins. Average place, best score and abandoned matches remain. It opens on the most recently played game that has a finished match.
+- Title, close button and tabs stay in place; only the content scrolls. The dialog's height does not follow the tab.
+- Labels are separate catalog entries without joined sentence parts, and may wrap, for the later languages.
+
+### Acceptance evidence
+
+| Check | Result |
+| --- | --- |
+| Owner Human Playtest, Missions & Records UX Polish | Pass, 5 of 5 |
+| Automated tests, with the redesign | 650 of 650 (40 files) |
+| Type check and production build | Pass; the bundle contains no playtest controls |
+| Responsive, production build in headless Chrome: 320×568, 360×640, 412×915, 640×360, 780×360, 1366×768, English and Thai, every tab | No clipped text, no content outside the dialog, every tab and close button in view and at least 43 px high, no console errors |
+| Keyboard | Tab stays in the dialog and reaches the scrolling content; closing returns the focus |
+
+The accepted code was committed unchanged, so these checks were not repeated for the commit.
 
 ## Owner playtest
 

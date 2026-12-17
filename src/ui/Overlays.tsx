@@ -8,7 +8,7 @@ import { isRed, SUIT_SYMBOL } from './CardView'
 export function keepModalFocus(event: KeyboardEvent<HTMLDivElement>) {
   if (event.key !== 'Tab') return
   const dialog = event.currentTarget
-  const buttons = dialog.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')
+  const buttons = dialog.querySelectorAll<HTMLElement>('button:not(:disabled), .modal-body')
   const first = buttons[0]
   const last = buttons[buttons.length - 1]
   const focused = dialog.ownerDocument.activeElement

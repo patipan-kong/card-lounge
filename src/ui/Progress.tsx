@@ -16,6 +16,7 @@ import { GAME_FORMATS, getSave, type GameId, type SaveData } from '../profile/sa
 import { canDouble, offerShown, watchToDouble } from './ad-flow'
 import { cardBack, gameIcon, placeThumb, toPortrait } from './art'
 import { Avatar } from './CardView'
+import { Coin, Coins } from './Coins'
 import { Icon } from './Icon'
 import { GAME_NAME, Modal } from './Overlays'
 
@@ -34,16 +35,6 @@ const TAB_NAME: Record<Slot, MessageId> = { cardBack: 'collection.backs', avatar
 const TAB_NOTE: Record<Slot, MessageId> = { cardBack: 'collection.backNote', avatar: 'collection.avatarNote', place: 'collection.placeNote' }
 const UNLOCKED: Record<Slot, MessageId> = { cardBack: 'reward.unlocked', avatar: 'reward.unlockedAvatar', place: 'reward.unlockedPlace' }
 export const itemName = (id: ItemId) => isCardBackId(id) ? t(BACK_NAME[id]) : isPlaceId(id) ? t(PLACE_NAME[id]) : id === 'cat' ? t('item.cat') : CHARACTER_NAMES[id]
-
-const Coin = () => (
-  <svg className="icon coin" viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="12" r="10.500" fill="#ffc933" stroke="#a85c08" strokeWidth="2" /><circle cx="12" cy="12" r="7" fill="none" stroke="#fff0a8" strokeWidth="1.500" />
-    <path d="M12 16.500c-3.400-2.700-4.700-4.300-4.700-6a2.400 2.400 0 0 1 4.700-.800 2.400 2.400 0 0 1 4.700.800c0 1.700-1.300 3.300-4.700 6Z" fill="#a85c08" />
-  </svg>
-)
-const Coins = ({ amount, plus }: { amount: number; plus?: boolean }) => (
-  <span className="coins" role="img" aria-label={t(plus ? 'reward.coins' : 'profile.coins', { count: number(amount) })}><Coin />{plus ? signed(amount) : number(amount)}</span>
-)
 
 /** The lobby's way into the Collection: the player's avatar, level, progress to the next level and Coins. */
 export function ProfilePlate({ save, onOpen }: { save: SaveData; onOpen: () => void }) {
@@ -202,40 +193,55 @@ export function Collection({ save, fresh, onBuy, onEquip, onClose }: {
 
 const Stat = ({ id, children }: { id: MessageId; children: string }) => <div><dt>{t(id)}</dt><dd>{children}</dd></div>
 
+const percent = (part: number, whole: number) => whole ? t('records.percent', { value: number(Math.round(part / whole * 100)) }) : '–'
+
+/** The lifetime totals and the games stay in view; only the chosen game's formats scroll. */
 export function Records({ save, order, onClose }: { save: SaveData; order: readonly GameId[]; onClose: () => void }) {
   const total = overall(save)
-  const { xp } = save.profile
-  const games = order.map(game => ({
-    game, formats: GAME_FORMATS[game].map(format => ({ format, record: recordOf(save, game, format) })).filter(({ record }) => playedIn(record) + record.abandoned > 0),
-  })).filter(({ formats }) => formats.length > 0)
+  const { xp, recent = [] } = save.profile
+  const recordsOf = (game: GameId) => GAME_FORMATS[game].map(format => ({ format, record: recordOf(save, game, format) }))
+  const [game, setGame] = useState<GameId>(() => recent.find(id => recordsOf(id).some(({ record }) => playedIn(record) > 0)) ?? order[0]!)
   return (
-    <Modal title={t('records.title')} onClose={onClose} className="records">
+    <Modal title={t('records.title')} onClose={onClose} className="records tabbed">
       <dl className="stats overall">
         <Stat id="records.level">{number(levelOf(xp))}</Stat><Stat id="records.xp">{number(xp)}</Stat>
-        <Stat id="records.played">{number(total.played)}</Stat><Stat id="records.wins">{number(total.wins)}</Stat><Stat id="records.abandoned">{number(total.abandoned)}</Stat>
+        <Stat id="records.played">{number(total.played)}</Stat><Stat id="records.wins">{number(total.wins)}</Stat>
+        <Stat id="records.winRate">{percent(total.wins, total.played)}</Stat><Stat id="records.abandoned">{number(total.abandoned)}</Stat>
       </dl>
-      {games.length === 0 && <p className="records-empty">{t('records.empty')}</p>}
-      {games.map(({ game, formats }) => (
-        <section key={game} className="record-game" data-game={game}>
-          <h3><img src={gameIcon(game)} alt="" draggable={false} />{t(GAME_NAME[game])}</h3>
-          {formats.map(({ format, record }) => {
-            const played = playedIn(record), average = averagePlace(record), wins = record.places[0]
+      <div className="game-tabs" role="radiogroup" aria-label={t('records.title')}>
+        {order.map(id => (
+          <button key={id} type="button" role="radio" aria-checked={game === id} aria-label={t(GAME_NAME[id])} className={game === id ? 'selected' : ''} data-game={id} onClick={() => setGame(id)}>
+            <img src={gameIcon(id)} alt="" draggable={false} /><span>{t(GAME_NAME[id])}</span>
+          </button>
+        ))}
+      </div>
+      <section key={game} className="modal-body record-game" data-game={game} tabIndex={0} aria-label={t(GAME_NAME[game])}>
+        <h3>{t(GAME_NAME[game])}</h3>
+        <div className="record-formats">
+          {recordsOf(game).map(({ format, record }) => {
+            const played = playedIn(record), average = averagePlace(record), wins = record.places[0]!
             return (
               <div key={format} className="record-format" data-format={format}>
                 <h4>{t(`format.${format}`)}</h4>
-                <dl className="stats">
-                  <Stat id="records.played">{number(played)}</Stat>
-                  <Stat id="records.wins">{played ? `${number(wins)} (${number(Math.round(wins / played * 100))}%)` : '0'}</Stat>
-                  <Stat id="records.averagePlace">{average === null ? '–' : number(Math.round(average * 10) / 10)}</Stat>
-                  <Stat id="records.streak">{t('records.streakValue', { now: number(record.streak), best: number(record.bestStreak) })}</Stat>
-                  {BEST_SCORE[game] && <Stat id="records.best">{record.best === null ? '–' : game === 'hearts-deluxe' ? signed(record.best) : number(record.best)}</Stat>}
-                  <Stat id="records.abandoned">{number(record.abandoned)}</Stat>
-                </dl>
+                {played + record.abandoned === 0 ? <p className="note">{t('records.empty')}</p> : <>
+                  <dl className="stats main-stats">
+                    <Stat id="records.played">{number(played)}</Stat>
+                    <Stat id="records.wins">{number(wins)}</Stat>
+                    <Stat id="records.winRate">{percent(wins, played)}</Stat>
+                    <Stat id="records.streak">{number(record.streak)}</Stat>
+                    <Stat id="records.bestStreak">{number(record.bestStreak)}</Stat>
+                  </dl>
+                  <dl className="more-stats">
+                    <Stat id="records.averagePlace">{average === null ? '–' : number(Math.round(average * 10) / 10)}</Stat>
+                    {BEST_SCORE[game] && <Stat id="records.best">{record.best === null ? '–' : game === 'hearts-deluxe' ? signed(record.best) : number(record.best)}</Stat>}
+                    <Stat id="records.abandoned">{number(record.abandoned)}</Stat>
+                  </dl>
+                </>}
               </div>
             )
           })}
-        </section>
-      ))}
+        </div>
+      </section>
     </Modal>
   )
 }
