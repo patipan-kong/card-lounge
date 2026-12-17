@@ -7,7 +7,7 @@ Background: [expansion specification](pre-sandbox-expansion-spec.md) and [econom
 | --- | --- | --- |
 | Living Lobby, Old Maid Discard All Pairs | 0.8.0-A | **Completed** (A-70, [report](v0-8-0-a-living-lobby.md)) |
 | Collection architecture, save compatibility | 0.8.0-B | **Completed** (A-72, [report](v0-8-0-b-collection-architecture.md)) |
-| Places and Character assets | 0.8.0-C | Implemented, awaiting approval ([report](v0-8-0-c-places-characters.md)) |
+| Places and Character assets | 0.8.0-C | **Completed** (A-77, [report](v0-8-0-c-places-characters.md)) |
 | Daily Login, missions, Next Goal | 0.8.1 | Approved, not implemented |
 | Five Card Tables, four card backs (A-76) | 0.8.1.1 | Approved, after 0.8.1 ([task](v0-8-1-1-tables-card-backs.md)) |
 | 12 languages, language selector | 0.8.2 | Approved, not implemented |

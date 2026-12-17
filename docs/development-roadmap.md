@@ -33,7 +33,7 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | 0.7.0 | Minimum Monetization (A-66) | Complete (17 December 2026, A-67): review GO, owner playtest GO, merged, tag `v0.7.0` ([report](tasks/v0-7-0-minimum-monetization.md)) |
 | 0.8.0-A | Living Lobby and Old Maid Discard All Pairs (A-69) | **Completed**, approved by the owner and merged (A-70) ([report](tasks/v0-8-0-a-living-lobby.md)) |
 | 0.8.0-B | Collection architecture and save compatibility (O-17) | **Completed**, approved by the owner and merged (A-72) ([report](tasks/v0-8-0-b-collection-architecture.md)) |
-| 0.8.0-C | Places and Character assets; Magic Library renamed Enchanted Café (A-73) | **Implemented**, owner playtest passed 7 of 7; awaiting the independent review ([report](tasks/v0-8-0-c-places-characters.md)) |
+| 0.8.0-C | Places and Character assets; Magic Library renamed Enchanted Café (A-73) | **Completed**, approved by the owner and merged (A-77) ([report](tasks/v0-8-0-c-places-characters.md)) |
 | 0.8.1 | Engagement & Missions: Daily Login, missions, Next Goal | Approved, not started |
 | 0.8.1.1 | Five Card Tables, four more card backs (A-76); then the catalog is frozen for the Sandbox | Scope approved; starts after 0.8.1 is finalized ([task](tasks/v0-8-1-1-tables-card-backs.md)) |
 | 0.8.2 | Global Localization: 12 languages, standalone language selector | Approved, not started |

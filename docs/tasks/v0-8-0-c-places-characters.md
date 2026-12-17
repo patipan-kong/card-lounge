@@ -4,8 +4,8 @@ Authorized by the owner on 17 December 2026 (A-75). Branch `feat/v0.8.0-c-places
 
 ## Status
 
-**Approved by the owner, visually and functionally, on 17 December 2026; awaiting Astra's independent review** of candidate
-`b0aa9e3fcdb40b4385c699b2720b97452b26d61c`. With a Go and no blocking finding it is finalized as V0.8.0-A and B were. Not merged, tagged, packaged, deployed or uploaded.
+**Completed. Finally approved by the owner on 17 December 2026 (A-77)** at `b0aa9e3fcdb40b4385c699b2720b97452b26d61c` and merged into `main`.
+Not tagged, packaged, deployed or uploaded.
 
 | Check | Result |
 | --- | --- |
@@ -14,7 +14,7 @@ Authorized by the owner on 17 December 2026 (A-75). Branch `feat/v0.8.0-c-places
 | Production build in headless Chrome, 1366×768, 412×915, 360×640, English and Thai | Pass: bought and used Places and Chloe, right prices, kept after a reload, six version 1 matches kept, no console errors |
 | Every new Place at the lobby and one table, new Characters seated | Pass, 1366×768 and 412×915, in the artwork preview with the same files |
 | Owner playtest | **Pass**, 7 of 7, Samsung Galaxy S24 portrait and landscape included |
-| Independent technical review (Astra) | Pending |
+| Independent final review (Astra) | **Go**; P0 0, P1 0, P2 0, P3 1 (P3-01, below); no fix required. All 26 items and 59 production artwork assets verified |
 
 ## What changed
 
@@ -35,6 +35,14 @@ Prices, levels, rewards, game rules, AI, ads, save version and dependencies are 
 - **O-18 stays open:** AI-made artwork and Playgama's requirement 4.3.1.
 - **V0.8.1** is being built on `173ad25` in its own branch and also changes `Progress.tsx` and the text catalogs. This phase touches one line in
   each catalog and not `Progress.tsx`.
+
+## For the V0.8.1 integration
+
+Not blocking V0.8.0-C (A-77); to be handled when V0.8.1 is integrated on top of this version:
+
+- **P3-01** of Astra's final review, assigned to the V0.8.1 integration by the owner. Its wording is in the review report, not repeated here.
+- Found in the review of V0.8.1 (`6bab014`): two Next Goal expectations in `src/profile/engagement.test.ts` (lines 145 and 159) assume that the
+  new items are unavailable. The two branches merge without conflict, but those tests fail until they are updated; the game is right.
 
 ## Owner playtest (passed)
 
