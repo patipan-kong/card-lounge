@@ -10,7 +10,7 @@ Background: [expansion specification](pre-sandbox-expansion-spec.md) and [econom
 | Places and Character assets | 0.8.0-C | **Completed** (A-77, [report](v0-8-0-c-places-characters.md)) |
 | Daily Login, missions, Next Goal | 0.8.1 | Completed, frozen (A-80) ([report](v0-8-1-engagement.md)) |
 | Five Card Tables, four card backs (A-76, A-81) | 0.8.1.1 | **Completed**, Collection Freeze (A-83) ([report](v0-8-1-1-tables-card-backs.md)) |
-| 12 languages, language selector | 0.8.2 | **Candidate**, waiting for owner acceptance (A-84) ([report](v0-8-2-global-localization.md)) |
+| 12 languages, language selector | 0.8.2 | **Accepted by the owner**, waiting for the independent review (A-85); native-language review pending ([report](v0-8-2-global-localization.md)) |
 | Music, sound effects, compliance, Sandbox RC | 0.9.0 | Approved, not implemented |
 
 18 December 2026 stays a flexible Sandbox target. Quality comes first.

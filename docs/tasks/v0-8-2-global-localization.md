@@ -2,12 +2,31 @@
 
 ## Status
 
-**Implementation candidate, waiting for owner acceptance (A-84).** Branch `feat/v0.8.2-global-localization`, started from the finalized V0.8.1.1
+**Accepted by the owner on 17 December 2026 (A-85); waiting for the independent review.** Approved implementation
+`7ba2938f2d04cbee1367e550c171103a4ef66c70`; later commits on this branch are documentation only. Branch `feat/v0.8.2-global-localization`, started from the finalized V0.8.1.1
 `main` (`706f98e`). The preparation checkpoint `1fe9abb` is included unchanged as its own commit; its branch and worktree were not touched.
 Not merged, tagged, packaged, deployed or uploaded. No V0.9.0 audio work is included.
 
 **Native-language review: not done in any of the ten new languages** (Simplified Chinese, Japanese, Korean, Arabic, Russian, Vietnamese, German,
 French, Spanish, Brazilian Portuguese). The texts are AI-written. Each catalog says so in its first line.
+
+## Owner acceptance
+
+Verdict of the owner on 17 December 2026: **PASS**, for the localization implementation and its UI as a whole (A-85).
+
+| Part | State |
+| --- | --- |
+| Technical localization: 12 languages, 421 texts each, language dialog, loading, fonts, Arabic layout | **Accepted.** 694 of 694 tests, type check and production build passed |
+| Linguistic quality of the ten new AI-translated languages | **Not accepted or rejected: native-language review is still to be done** |
+
+Still to be verified:
+
+- Safari.
+- Physical phones and tablets.
+- The real Playgama host: language from the Bridge, and the language and font files under its address.
+- Packaging: `scripts/package.mjs` knows the new fonts and licences but has not been run.
+
+The reported [known limits](#known-limits) are recorded with the acceptance.
 
 ## What was built
 
