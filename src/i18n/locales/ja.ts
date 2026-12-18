@@ -316,7 +316,7 @@ export const ja: Record<MessageId, string> = {
   "bubble.he.broken": "ハート解禁！",
   "he.summary.title": "ハンド {hand}/{total}",
   "he.summary.titleClassic": "ハンド {hand}",
-  "he.summary.taken": "獲得",
+  "he.summary.cards": "♥ Q♠",
   "he.summary.hand": "ハンド",
   "he.summary.moon": "{name}がシュート・ザ・ムーン！他の全員が26点を受けます。",
   "he.summary.youMoon": "シュート・ザ・ムーン成功！他の全員が26点を受けます。",

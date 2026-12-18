@@ -15,7 +15,7 @@ import { dismissResult, recordStep, startMatch } from '../profile/journey'
 import { overall } from '../profile/records'
 import { defaultSave, GAME_FORMATS, GAME_IDS, getSave, parseSave, resetSave, updateSave, type AnyMatch, type GameId, type MatchConfig, type SaveData } from '../profile/save'
 import { doubleCoins, roundOver } from '../profile/settlement'
-import { canDouble, offerShown, resetAdFlow, takeBreak, watchToDouble } from './ad-flow'
+import { canDouble, leaveResults, offerShown, resetAdFlow, takeBreak, watchToDouble } from './ad-flow'
 
 function create({ game, format, playerCount = 4 }: MatchConfig, seed: number): AnyMatch {
   switch (game) {
@@ -55,7 +55,7 @@ const reloaded = (save: SaveData) => parseSave(JSON.stringify(save)).save
 const without = ({ coins: _, ...profile }: SaveData['profile']) => profile
 
 describe('where an interstitial may come up', () => {
-  const ROUNDS = ['crazy-eights extended', 'old-maid extended', 'president extended', 'hearts standard', 'hearts classic', 'hearts-deluxe standard', 'hearts-deluxe extended']
+  const ROUNDS = ['crazy-eights extended', 'president extended', 'hearts standard', 'hearts classic', 'hearts-deluxe standard', 'hearts-deluxe extended']
   const configs = GAME_IDS.flatMap(game => GAME_FORMATS[game].map((format): MatchConfig => ({ game, format })))
   it.each([...configs, { game: 'old-maid', format: 'extended', playerCount: 3 }, { game: 'old-maid', format: 'standard', playerCount: 6 }] as MatchConfig[])(
     '$game $format $playerCount: once at each approved boundary', config => {
@@ -75,10 +75,18 @@ describe('where an interstitial may come up', () => {
         return spent
       } })
       expect(rounds).toBeGreaterThan(0)
-      expect(asked).toBe(ROUNDS.includes(`${game} ${config.format}`) ? rounds : 0)
+      expect(asked).toBe(ROUNDS.includes(`${game} ${config.format}`) ? rounds : `${game} ${config.format}` === 'old-maid extended' ? 3 : 0)
       expect(breakAt(end, game, 'match_exit')).toBe('open')
       expect(breakAt(reloaded(spendBreak(end, game)), game, 'match_exit')).toBe('used')
     })
+  it.each([3, 4, 5, 6] as const)('Old Maid Extended with %i players: only after rounds 2, 4 and 6 (V0.9.2)', playerCount => {
+    const after: number[] = []
+    play(start({ game: 'old-maid', format: 'extended', playerCount }, VETERAN), 'old-maid', { at: save => {
+      if (breakAt(save, 'old-maid', 'round_continue') === 'open') after.push(save.matches['old-maid']!.state.round.number)
+      return save
+    } })
+    expect(after).toEqual([2, 4, 6])
+  })
   it('nothing during play, and nothing to use up there', () => {
     const save = start(LONG, VETERAN)
     expect([breakAt(save, 'crazy-eights', 'round_continue'), breakAt(save, 'crazy-eights', 'match_exit'), breakAt(save, 'hearts', 'match_exit')]).toEqual([null, null, null])
@@ -204,6 +212,14 @@ describe('the flow with a host', () => {
     await settled()
     expect(go).toHaveBeenCalledOnce()
     expect(sent).toEqual([['ad_opportunity', { placement: 'match_exit', game: 'crazy-eights', format: 'quick', result: 'requested' }]])
+  })
+  it('the menu from the results: no ad, no opportunity, the break stays for Play Again (V0.9.2)', async () => {
+    const go = vi.fn()
+    leaveResults(go)
+    await settled()
+    expect(go).toHaveBeenCalledOnce()
+    expect([shows, sent]).toEqual([[], []])
+    expect(breakAt(getSave(), 'crazy-eights', 'match_exit')).toBe('open')
   })
   it('an ad the Bridge holds back goes on at once and is no technical failure', async () => {
     const go = vi.fn()

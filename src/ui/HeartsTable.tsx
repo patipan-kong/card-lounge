@@ -6,7 +6,7 @@ import { suitOf, type Card } from '../core/cards'
 import { suggestPass } from '../games/hearts/ai'
 import { suggestDeluxePass } from '../games/hearts/deluxe-ai'
 import { matchResult, passTarget, playerView, sortHand, trickWinner } from '../games/hearts/rules'
-import { capturedCards, deluxeValue, RULES, trickValue } from '../games/hearts/scoring'
+import { capturedCards, DELUXE_HEARTS_TOTAL, deluxeValue, RULES, trickValue } from '../games/hearts/scoring'
 import type { Action, Format, GameEvent, PassView, PlayerView, Trick, TrickPlay, Variant } from '../games/hearts/types'
 import { number, signed, suitName, t } from '../i18n/i18n'
 import { heartsDriver } from '../match/hearts'
@@ -31,12 +31,17 @@ const directionName = (direction: PlayerView['direction']) => direction === 'non
 /** Scores as each game shows them: Hearts penalty points, Hearts Deluxe signed values. */
 const scoreText = (game: Variant) => game === 'hearts-deluxe' ? signed : number
 
-/** The short status of a seat: ready while passing, then the points taken this hand and who holds the Q♠ (Deluxe: and the J♦). */
+/** The short status of a seat: ready while passing, then, from the completed tricks, the hearts taken this hand (V0.9.2),
+ * the hand's points before any bonus, and who holds the Q♠ (Deluxe: and the J♦). The match total stays on the name plate. */
 function seatStatus(view: PlayerView, seat: Seat): ReactNode {
   if (view.phase === 'passing') return view.chosen[seat] ? t('he.status.chosen') : undefined
-  const special = capturedCards(view.tricks)[seat].filter(card => card === 'QS' || (view.game === 'hearts-deluxe' && card === 'JD'))
-  if (view.taken[seat] === 0 && !special.length) return undefined
-  return <>{t('he.status.taken', { points: scoreText(view.game)(view.taken[seat]) })}{special.map(card => <b key={card} className={`captured ${card}`}>{card === 'QS' ? 'Q♠' : 'J♦'}</b>)}</>
+  const captured = capturedCards(view.tricks)[seat]
+  const hearts = captured.filter(card => suitOf(card) === 'H').length
+  const special = captured.filter(card => card === 'QS' || (view.game === 'hearts-deluxe' && card === 'JD'))
+  if (view.taken[seat] === 0 && !hearts && !special.length) return undefined
+  return <>{hearts > 0 && <b className="hearts-count" dir="ltr">{number(hearts)}♥</b>}
+    <span className="taken-long">{t('he.status.taken', { points: scoreText(view.game)(view.taken[seat]) })}</span>
+    <span className="taken-short">{scoreText(view.game)(view.taken[seat])}</span>{special.map(card => <b key={card} className={`captured ${card}`} dir="ltr">{card === 'QS' ? 'Q♠' : 'J♦'}</b>)}</>
 }
 
 /** HD-3: Hearts Deluxe marks each scoring card in the hand with its value (styles.css, .hd-v). */
@@ -264,17 +269,19 @@ function HandSummary({ match, paused, onNext, onScoring }: { match: HeartsMatch;
       : queen === 0 ? t('he.summary.youQueen') : t('he.summary.queen', { name: seatName(opponents, queen) })
   const order = ([0, 1, 2, 3] as Seat[]).sort((a, b) => state.scores[a] - state.scores[b] || a - b)
   const moon = end.moon === 0, clean = end.moon === null && end.taken[0] === 0
+  // The heart cards each seat took (V0.9.2): with the Q♠ mark, the hand's points follow from them.
+  const hearts = capturedCards(state.round.tricks).map(cards => cards.filter(card => suitOf(card) === 'H').length)
   return (
     <RoundSummary title={total === null ? t('he.summary.titleClassic', { hand: state.round.number }) : t('he.summary.title', { hand: state.round.number, total })}
       hero={seatAvatar(opponents, end.moon ?? (clean ? 0 : queen))} mood={end.moon !== null || clean ? 'happy' : 'surprised'} headline={headline} win={moon || clean}
       celebrate={moon && 'bonus'} sound={moon ? 'bonus' : clean && 'round'} paused={paused} onNext={onNext} next={state.phase === 'matchOver' ? t('summary.results') : t('he.summary.next')}>
       <table className="scores">
-        <thead><tr><th /><th>{t('he.summary.taken')}</th><th>{t('he.summary.hand')}</th><th>{t('summary.total')}</th></tr></thead>
+        <thead><tr><th /><th>{t('he.summary.cards')}</th><th>{t('he.summary.hand')}</th><th>{t('summary.total')}</th></tr></thead>
         <tbody>
           {order.map(seat => (
             <tr key={seat} className={seat === 0 ? 'me-row' : ''}>
               <td className="who-cell"><Avatar id={seatAvatar(opponents, seat)} mood={placeMood(end.points[seat] === 0 ? 1 : seat === queen ? 3 : 2, [1, 2, 3])} /> {seatName(opponents, seat)}</td>
-              <td className="num">{number(end.taken[seat])}{seat === queen && <b className="captured QS">Q♠</b>}</td>
+              <td className="num">{number(hearts[seat])}{seat === queen && <b className="captured QS">Q♠</b>}</td>
               <td className="num">{number(end.points[seat])}</td>
               <td className="num total">{number(state.scores[seat])}</td>
             </tr>
@@ -295,8 +302,8 @@ function DeluxeSummary({ match, paused, onNext, onScoring }: { match: HeartsMatc
   const opponents = match.opponents as Opponents
   const captured = capturedCards(state.round.tricks)
   const holder = (card: Card) => SEATS_ORDER.find(seat => captured[seat].includes(card))!
-  const heartsOf = (seat: Seat) => captured[seat].filter(card => suitOf(card) === 'H').reduce((sum, card) => sum + deluxeValue(card), 0)
-  const specialOf = (seat: Seat) => captured[seat].filter(card => card === 'QS' || card === 'JD').reduce((sum, card) => sum + deluxeValue(card), 0)
+  const heartCards = (seat: Seat) => captured[seat].filter(card => suitOf(card) === 'H')
+  const heartsOf = (seat: Seat) => heartCards(seat).reduce((sum, card) => sum + deluxeValue(card), 0)
   const bonusSeat = end.moon
   const name = (seat: Seat) => seat === 0 ? t('table.you') : seatName(opponents, seat)
   const gained = end.points[0] > 0
@@ -325,12 +332,16 @@ function DeluxeSummary({ match, paused, onNext, onScoring }: { match: HeartsMatc
         <tbody>
           {order.map(seat => {
             const bonus = seat === bonusSeat
-            const hearts = bonus ? 194 : heartsOf(seat)
-            const special = bonus && captured[seat].includes('QS') ? specialOf(seat) + 200 : specialOf(seat)
+            // A bonus reverses the hearts and the Q♠ (HD-4), as the line above the table explains.
+            const hearts = bonus ? -DELUXE_HEARTS_TOTAL : heartsOf(seat)
+            const value = (card: 'QS' | 'JD') => bonus && card === 'QS' ? -deluxeValue(card) : deluxeValue(card)
             return (
               <tr key={seat} className={`${seat === 0 ? 'me-row' : ''} ${bonus ? 'bonus-row' : ''}`}>
                 <td className="who-cell"><Avatar id={seatAvatar(opponents, seat)} mood={end.points[seat] > 0 ? 'happy' : end.points[seat] < -60 ? 'surprised' : 'normal'} /> {seatName(opponents, seat)}</td>
-                <Signed value={hearts} /><Signed value={special} /><Signed value={end.points[seat]} /><Signed value={state.scores[seat]} total />
+                <td className={`num hearts-cell ${hearts > 0 ? 'gain' : hearts < 0 ? 'loss' : ''}`}><b className="hearts-count" dir="ltr">{number(heartCards(seat).length)}♥</b>{signed(hearts)}</td>
+                <td className="num specials">{(['QS', 'JD'] as const).filter(card => captured[seat].includes(card)).map(card =>
+                  <b key={card} className={`captured ${card}`} dir="ltr">{card === 'QS' ? 'Q♠' : 'J♦'} {signed(value(card))}</b>)}</td>
+                <Signed value={end.points[seat]} /><Signed value={state.scores[seat]} total />
               </tr>
             )
           })}

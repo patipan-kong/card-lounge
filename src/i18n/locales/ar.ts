@@ -316,7 +316,7 @@ export const ar: Record<MessageId, string> = {
   "bubble.he.broken": "الآن يمكن البدء بالقلوب!",
   "he.summary.title": "التوزيعة {hand} من {total}",
   "he.summary.titleClassic": "التوزيعة {hand}",
-  "he.summary.taken": "المأخوذ",
+  "he.summary.cards": "♥ Q♠",
   "he.summary.hand": "التوزيعة",
   "he.summary.moon": "بلغ {name} القمر! يسجّل كل لاعب آخر 26 نقطة.",
   "he.summary.youMoon": "بلغت القمر! يسجّل كل لاعب آخر 26 نقطة.",

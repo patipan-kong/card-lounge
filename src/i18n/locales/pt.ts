@@ -316,7 +316,7 @@ export const pt: Record<MessageId, string> = {
   "bubble.he.broken": "Copas liberado!",
   "he.summary.title": "Mão {hand} de {total}",
   "he.summary.titleClassic": "Mão {hand}",
-  "he.summary.taken": "Levadas",
+  "he.summary.cards": "♥ Q♠",
   "he.summary.hand": "Mão",
   "he.summary.moon": "{name} acertou a lua! As demais pessoas recebem 26 pontos cada.",
   "he.summary.youMoon": "Você acertou a lua! As demais pessoas recebem 26 pontos cada.",

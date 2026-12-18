@@ -316,7 +316,7 @@ export const ru: Record<MessageId, string> = {
   "bubble.he.broken": "Червы открыты!",
   "he.summary.title": "Раздача {hand} из {total}",
   "he.summary.titleClassic": "Раздача {hand}",
-  "he.summary.taken": "Взято",
+  "he.summary.cards": "♥ Q♠",
   "he.summary.hand": "Раздача",
   "he.summary.moon": "Выстрел в луну от {name}! У остальных по 26 очков.",
   "he.summary.youMoon": "Вы выстрелили в луну! У остальных по 26 очков.",

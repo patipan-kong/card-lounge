@@ -39,6 +39,7 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | 0.8.2 | Global Localization: 12 languages, standalone language selector | **Completed**, Localization Freeze (A-86); native-language review stays open as a publication gate ([report](tasks/v0-8-2-global-localization.md)) |
 | 0.9.0 | Audio, compliance (O-15), final polish and Sandbox RC; upload only with owner approval | **Completed** (A-90), Sandbox RC Freeze, tag `v0.9.0`; not uploaded ([report](tasks/v0-9-0-sandbox-rc.md)) |
 | 0.9.1 | Lobby logo in landscape windows, active play time and drop-off stage (A-91) | **Completed** (A-92), Sandbox RC Freeze, tag `v0.9.1`; published for Playgama Qualification on 17 December 2026 (A-94) ([report](tasks/v0-9-1-lobby-telemetry.md)) |
+| 0.9.2 | Monetization and UX Refinement from live playtest feedback (A-96) | **Accepted** by the owner (PASS 9/9, A-96); source review, merge and tag next; not uploaded ([report](tasks/v0-9-2-monetization-ux.md)) |
 | 0.9.x | Data-driven Sandbox Optimization against the actual qualification metrics | Not started |
 | 1.0.0 | Production Release | Not started |
 
@@ -118,7 +119,7 @@ Leabtui was removed on 9 December 2026 (A-48).
 | President Finish Reverse | **Unapproved gameplay experiment**, after the Sandbox release (owner's proposal, D-08). The current President rules stay. |
 | Old Maid Auto Drop | Optional automatic opening-pair discard (owner: future work, A-51). |
 | Old Maid Discard All Pairs | Improvement candidate from the V0.7.0 playtest (D-10). |
-| Interstitial after the first round of Old Maid Extended | Felt slightly premature in the V0.7.0 playtest; judge with the real Playgama frequency (D-04). |
+| Interstitial after the first round of Old Maid Extended | Felt slightly premature in the V0.7.0 playtest (D-04). V0.9.2: only after rounds 2, 4 and 6 (A-96). |
 | Visual and UI polish | Redesign in V0.5.1; final polish in V0.9.0. |
 | Physical-device verification | Phones and tablets, portrait and landscape. |
 | Live Playgama SDK and QA Tool verification | QA Tool passed on the hosted files; live checks are next ([tasks](tasks/playgama-qualification.md)). |

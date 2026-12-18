@@ -4,10 +4,17 @@ import { overall } from './records'
 import type { AnyFormat, GameId, SaveData } from './save'
 import { doubleBonus, roundOver } from './settlement'
 
-/** Formats with a break after every round or hand that the match goes on from. Every format has one on leaving the results. */
-const ROUND_BREAKS: Partial<Record<GameId, readonly AnyFormat[]>> = {
-  'crazy-eights': ['extended'], 'old-maid': ['extended'], president: ['extended'],
-  hearts: ['standard', 'classic'], 'hearts-deluxe': ['standard', 'extended'],
+/** Formats with a break after rounds or hands that the match goes on from: after every one, or only after the numbered ones.
+ * Every format has one on leaving the results for another match (Play Again); going to the menu has none (V0.9.2). */
+const ROUND_BREAKS: Partial<Record<GameId, Partial<Record<AnyFormat, readonly number[] | 'every'>>>> = {
+  'crazy-eights': { extended: 'every' }, president: { extended: 'every' },
+  // Owner, V0.9.2: eight rounds with a break after each felt like too many.
+  'old-maid': { extended: [2, 4, 6] },
+  hearts: { standard: 'every', classic: 'every' }, 'hearts-deluxe': { standard: 'every', extended: 'every' },
+}
+const roundBreak = (game: GameId, format: AnyFormat, round: number) => {
+  const after = ROUND_BREAKS[game]?.[format]
+  return after === 'every' || !!after?.includes(round)
 }
 
 /** `open`: an ad may be requested. `first_match`: the player has not yet completed and left a first match. `used`: this
@@ -18,7 +25,7 @@ export function breakAt(save: SaveData, game: GameId, placement: 'round_continue
   const match = save.matches[game]
   if (!match) return null
   const over = match.state.phase === 'matchOver'
-  if (placement === 'match_exit' ? !over : over || !roundOver(match) || !ROUND_BREAKS[game]?.includes(match.format)) return null
+  if (placement === 'match_exit' ? !over : over || !roundOver(match) || !roundBreak(game, match.format, match.state.round.number)) return null
   // Records count completed matches only, whichever match was started or given up first; this one may be among them.
   if (overall(save).played - (match.matchRewarded ? 1 : 0) <= 0) return 'first_match'
   return match.adBreaksUsed >= match.state.round.number ? 'used' : 'open'

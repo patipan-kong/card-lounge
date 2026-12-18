@@ -288,7 +288,7 @@ export const en = {
   'bubble.he.broken': 'Hearts broken!',
   'he.summary.title': 'Hand {hand} of {total}',
   'he.summary.titleClassic': 'Hand {hand}',
-  'he.summary.taken': 'Taken',
+  'he.summary.cards': '♥ Q♠',
   'he.summary.hand': 'Hand',
   'he.summary.moon': '{name} shot the moon! Everyone else scores 26.',
   'he.summary.youMoon': 'You shot the moon! Everyone else scores 26.',

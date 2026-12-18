@@ -48,6 +48,10 @@
 .deluxe-summary .calc { font-weight: 600; color: #15713a; text-align: center; margin: -2px 0 6px; }
 .deluxe-summary .bonus-row { background: rgba(80, 200, 120, 0.25); }
 .deluxe-summary .scores th, .deluxe-summary .scores td { padding-left: 4px; padding-right: 4px; }
+/* V0.9.2: how many hearts, then their points; each special card with its own value. */
+.hearts-count { font-size: 12px; font-weight: 700; padding: 0 5px; margin-inline-end: 5px; border-radius: 6px; background: #c21f35; color: #fff; white-space: nowrap; }
+.deluxe-summary td.specials { white-space: normal; }
+.deluxe-summary td.specials .captured { display: inline-block; margin: 1px 0; margin-inline-start: 4px; }
 .scores .gain { color: #15713a; }
 .scores .loss { color: #b3202f; }
 .bonus-banner { display: block; width: fit-content; margin: 0 auto 4px; padding: 2px 22px; border-radius: 12px; font-size: clamp(22px, 5vh, 34px); font-weight: 600; color: #fff; text-shadow: 0 2px 0 rgba(60, 0, 30, 0.4); background: linear-gradient(#ff7f9d, #d92c4f); border: 3px solid #ffe08a; }
@@ -84,4 +88,19 @@
   .table:is([data-game='hearts'], [data-game='hearts-deluxe']) .prompt-text { grid-area: prompt; justify-self: center; text-align: center; }
   .table:is([data-game='hearts'], [data-game='hearts-deluxe']) .prompt-actions { grid-area: actions; justify-self: end; }
   .table:is([data-game='hearts'], [data-game='hearts-deluxe']) .my-info { justify-self: start; margin-block: 3px; }
+}
+/* Narrow phones: tighter cells keep the Deluxe summary within the dialog, one line per player as before. */
+@media (max-width: 480px) {
+  .deluxe-summary .scores th, .deluxe-summary .scores td { padding-left: 1px; padding-right: 1px; }
+  .deluxe-summary .hearts-count, .deluxe-summary td.specials .captured { font-size: 11px; padding: 0 3px; }
+  .deluxe-summary .hearts-count { margin-inline-end: 3px; }
+  .deluxe-summary .scores .num:nth-last-child(-n+2) { padding-inline-start: 7px; }
+}
+/* V0.9.2: the hearts count on the table, inside a seat's status. */
+:is(.seat-status, .my-info .status) .hearts-count { margin: 0; padding: 0 4px; font-size: inherit; line-height: 1.25; }
+.taken-short { display: none; }
+/* Narrow phones in portrait: the number alone, so the status stays clear of the table's centre. */
+@media (orientation: portrait) and (max-width: 500px) {
+  .taken-long { display: none; }
+  .taken-short { display: inline; }
 }

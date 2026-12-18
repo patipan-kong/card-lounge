@@ -316,7 +316,7 @@ export const zh: Record<MessageId, string> = {
   "bubble.he.broken": "红桃已开破！",
   "he.summary.title": "第 {hand}/{total} 局",
   "he.summary.titleClassic": "第 {hand} 局",
-  "he.summary.taken": "已拿",
+  "he.summary.cards": "♥ Q♠",
   "he.summary.hand": "局",
   "he.summary.moon": "{name} 完成了射月！其余玩家各得 26 分。",
   "he.summary.youMoon": "你完成了射月！其余玩家各得 26 分。",

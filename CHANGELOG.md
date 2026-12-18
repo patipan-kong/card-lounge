@@ -2,6 +2,16 @@
 
 Versions follow decision A-46. V0.9.1 is the first version uploaded to Playgama.
 
+## 0.9.2 (unreleased, 18 December 2026): Monetization and UX Refinement
+
+Implemented from live playtest feedback (A-96); final human acceptance PASS 9/9, waiting for the source review before the merge ([report](docs/tasks/v0-9-2-monetization-ux.md)).
+
+- **Old Maid Extended:** interstitials only after rounds 2, 4 and 6 (before: after every round).
+- **Results:** no interstitial on going to the menu, in all six games; Play Again unchanged.
+- **Hearts:** the hand summary shows how many hearts each player took, with the Q♠ mark.
+- **Hearts Deluxe:** the hand summary shows the hearts count and subtotal, and the Q♠ and J♦ each with its value.
+- **Hearts and Hearts Deluxe at the table:** each player's status shows the hearts taken this hand beside the hand's points and the Q♠ / J♦.
+
 ## 0.9.1 (17 December 2026): Lobby layout and play telemetry
 
 The Sandbox Release Candidate, approved by the owner (A-92): acceptance 6/6, focused source review GO

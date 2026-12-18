@@ -14,7 +14,7 @@ const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map(matc
 // Spelled as in English on purpose somewhere: symbols, names and words the languages share.
 const shared = new Set<MessageId>([
   'app.title', 'app.version', 'common.ok', 'speed.normal', 'format.standard', 'menu.title',
-  'table.menu', 'table.points', 'time.range', 'summary.total', 'he.summary.hand',
+  'table.menu', 'table.points', 'time.range', 'summary.total', 'he.summary.hand', 'he.summary.cards',
   'game.president', 'game.hearts', 'game.heartsDeluxe',
   'he.trick.points', 'hd.bonus.allHearts', 'hd.bonus.moon', 'hd.bonus.grandSlam', 'hd.summary.bonus',
   'hd.summary.calcQueen', 'hd.summary.calcJack', 'hd.summary.hearts', 'hd.summary.special', 'reward.xp',

@@ -316,7 +316,7 @@ export const vi: Record<MessageId, string> = {
   "bubble.he.broken": "Đã mở cơ!",
   "he.summary.title": "Ván {hand}/{total}",
   "he.summary.titleClassic": "Ván {hand}",
-  "he.summary.taken": "Đã ăn",
+  "he.summary.cards": "♥ Q♠",
   "he.summary.hand": "Ván",
   "he.summary.moon": "{name} đã Bắn Trăng! Mỗi người khác nhận 26 điểm.",
   "he.summary.youMoon": "Bạn đã Bắn Trăng! Mỗi người khác nhận 26 điểm.",

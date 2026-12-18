@@ -41,6 +41,12 @@ export function takeBreak(game: GameId | null, placement: 'round_continue' | 'ma
   })
 }
 
+/** Leaves the results for the menu, with no interstitial (owner, V0.9.2); like a break, not while an ad is active or the
+ * game is paused or hidden. Play Again keeps its break. */
+export function leaveResults(go: () => void) {
+  if (!adActive() && canPlay()) go()
+}
+
 /** Double Coins is offered only where it can be watched and kept. */
 export const canDouble = () => adSupported('rewarded') && savingWorks()
 

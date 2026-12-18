@@ -32,7 +32,7 @@ Common data on match events: `game`, `format`, `players` (3–6), `speed` (`norm
 | `level_up` | A payment raises the level; one event however many levels | `level` (reached), `game` |
 | `collection_opened` | The Collection is opened from the lobby | `level`, `coins`, `new_items` (unseen level items) |
 | `item_purchased` | An item is bought | `item`, `price`, `level` |
-| `ad_opportunity` | The player goes on from a boundary where an interstitial may come up (A-66) | `placement` (`round_continue`, `match_exit`), `game`, `format`, `result`: `requested` (the Bridge was called), `first_match` (protected), `used` (a rewarded ad was requested there, or it was reopened from the save), `unavailable` (skipped by the game, without a call; the reason is in `ad_unavailable`) |
+| `ad_opportunity` | The player goes on from a boundary where an interstitial may come up (A-66; since V0.9.2, A-96: `match_exit` only from Play Again, and Old Maid Extended only after rounds 2, 4 and 6) | `placement` (`round_continue`, `match_exit`), `game`, `format`, `result`: `requested` (the Bridge was called), `first_match` (protected), `used` (a rewarded ad was requested there, or it was reopened from the save), `unavailable` (skipped by the game, without a call; the reason is in `ad_unavailable`) |
 | `reward_offer_shown` | The Double Coins offer appears, once per match and session | `game`, `format`, `coins` (the bonus), `first_match` |
 | `reward_offer_clicked` | Its button is pressed; again for a retry | as above |
 | `reward_granted` | The bonus is added to the Coins | as above |

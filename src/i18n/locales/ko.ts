@@ -316,7 +316,7 @@ export const ko: Record<MessageId, string> = {
   "bubble.he.broken": "하트가 나왔습니다!",
   "he.summary.title": "핸드 {hand}/{total}",
   "he.summary.titleClassic": "핸드 {hand}",
-  "he.summary.taken": "가져온 점수",
+  "he.summary.cards": "♥ Q♠",
   "he.summary.hand": "핸드",
   "he.summary.moon": "{name} 님이 슛 더 문을 했습니다! 나머지 모두에게 26점이 부과됩니다.",
   "he.summary.youMoon": "슛 더 문을 했습니다! 나머지 모두에게 26점이 부과됩니다.",

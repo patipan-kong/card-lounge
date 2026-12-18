@@ -290,7 +290,7 @@ export const th: Record<MessageId, string> = {
   'bubble.he.broken': 'ลงโพแดงแล้ว!',
   'he.summary.title': 'มือที่ {hand} จาก {total}',
   'he.summary.titleClassic': 'มือที่ {hand}',
-  'he.summary.taken': 'เก็บได้',
+  'he.summary.cards': '♥ Q♠',
   'he.summary.hand': 'มือนี้',
   'he.summary.moon': '{name} ยิงพระจันทร์! ทุกคนที่เหลือได้ 26 แต้ม',
   'he.summary.youMoon': 'คุณยิงพระจันทร์! ทุกคนที่เหลือได้ 26 แต้ม',

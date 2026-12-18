@@ -7,7 +7,7 @@ import { LOCALES } from '../i18n/languages'
 import type { CharacterId } from '../profile/characters'
 import type { GameId, Speed } from '../profile/save'
 import { gameIcon, type Mood, type PortraitId } from './art'
-import { takeBreak } from './ad-flow'
+import { leaveResults, takeBreak } from './ad-flow'
 import { Avatar, CardBack, CardFace, characterName, Portrait } from './CardView'
 import { Icon } from './Icon'
 import { LanguageGlobe } from './LanguageDialog'
@@ -298,7 +298,7 @@ export function Results({ opponents, scores, placements, note, paused, onPlayAga
       <p className="note">{note}</p>
       <div className="modal-actions">
         <DoubleCoins paused={paused} />
-        <button type="button" disabled={paused} onClick={() => takeBreak(game, 'match_exit', onMenu)}>{t('results.menu')}</button>
+        <button type="button" disabled={paused} onClick={() => leaveResults(onMenu)}>{t('results.menu')}</button>
         <button type="button" className="primary" disabled={paused} onClick={() => takeBreak(game, 'match_exit', onPlayAgain)}>{t('results.playAgain')}</button>
       </div>
     </Modal>
