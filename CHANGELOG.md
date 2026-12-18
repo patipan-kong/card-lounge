@@ -2,9 +2,9 @@
 
 Versions follow decision A-46. V0.9.1 is the first version uploaded to Playgama.
 
-## 0.9.2 (unreleased, 18 December 2026): Monetization and UX Refinement
+## 0.9.2 (18 December 2026): Monetization and UX Refinement
 
-Implemented from live playtest feedback (A-96); final human acceptance PASS 9/9, waiting for the source review before the merge ([report](docs/tasks/v0-9-2-monetization-ux.md)).
+From live playtest feedback (A-96): final human acceptance PASS 9/9, focused source review GO. Tag `v0.9.2`. Not yet uploaded to Playgama ([report](docs/tasks/v0-9-2-monetization-ux.md)).
 
 - **Old Maid Extended:** interstitials only after rounds 2, 4 and 6 (before: after every round).
 - **Results:** no interstitial on going to the menu, in all six games; Play Again unchanged.

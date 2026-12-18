@@ -6,8 +6,9 @@ approved immediate implementation from live production playtest feedback; this s
 
 ## Status
 
-**Final human acceptance PASS 9 of 9** (owner, 18 December 2026, A-96). Final candidate on `feat/v0.9.2-monetization-ux`; it waits for a
-focused independent source review before the merge and the tag `v0.9.2`. Not uploaded or published: the live Playgama build is still V0.9.1.
+**Approved and completed** (A-96, 18 December 2026): final human acceptance PASS 9 of 9, and a focused independent source review of
+candidate `87c86e5` against `v0.9.1`: GO, no P0, P1 or P2 findings. Merged into `main`, tag `v0.9.2`. **Not uploaded or published:**
+the live Playgama build is still V0.9.1; upload and publication need a separate owner approval.
 
 - Tests 716 of 716, type check and production build pass.
 - Archive `release/card-lounge-playgama-0.9.2.zip` in the `card-lounge-v092` worktree: 133 files, 8,236,667 bytes, SHA-256
@@ -114,5 +115,5 @@ after acceptance.
   Double Coins offered on the results (125 Coins).
 - A summary reopened from the save has no interstitial, by design (A-66), so ad checks need a round that ends on screen.
 
-Next: focused independent source review, then merge and tag `v0.9.2`. Upload and publish only with the owner's explicit approval;
+Source review: GO (no P0, P1 or P2). Merged and tagged `v0.9.2`. Upload and publish only with the owner's explicit approval;
 record the publication time above.
