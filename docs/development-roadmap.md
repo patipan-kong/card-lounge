@@ -40,7 +40,7 @@ thresholds are unknown until Sandbox publication and are not guessed here.
 | 0.9.0 | Audio, compliance (O-15), final polish and Sandbox RC; upload only with owner approval | **Completed** (A-90), Sandbox RC Freeze, tag `v0.9.0`; not uploaded ([report](tasks/v0-9-0-sandbox-rc.md)) |
 | 0.9.1 | Lobby logo in landscape windows, active play time and drop-off stage (A-91) | **Completed** (A-92), Sandbox RC Freeze, tag `v0.9.1`; published for Playgama Qualification on 17 December 2026 (A-94) ([report](tasks/v0-9-1-lobby-telemetry.md)) |
 | 0.9.2 | Monetization and UX Refinement from live playtest feedback (A-96) | **Completed** (A-96): acceptance 9/9, source review GO, tag `v0.9.2`; published for Playgama Qualification on 18 December 2026, 07:45 UTC (A-97), frozen until 21 December ([report](tasks/v0-9-2-monetization-ux.md)) |
-| 0.9.3 | Interstitial frequency: one mid-match opportunity after round or hand 6, none in Crazy Eights or Sum Ten (A-98) | **Release candidate**, waiting for owner acceptance; not published ([report](tasks/v0-9-3-monetization-proposal.md)) |
+| 0.9.3 | Interstitial frequency: one mid-match opportunity after round or hand 6, none in Crazy Eights or Sum Ten (A-98) | **Release candidate**: owner acceptance PASS 8/8, candidate `26ec236`; waiting for the independent source review; not published ([report](tasks/v0-9-3-monetization-proposal.md)) |
 | 0.9.x | Data-driven Sandbox Optimization against the actual qualification metrics | Not started |
 | 1.0.0 | Production Release | Not started |
 

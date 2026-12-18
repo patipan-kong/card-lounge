@@ -4,8 +4,8 @@ Versions follow decision A-46. V0.9.1 is the first version uploaded to Playgama.
 
 ## 0.9.3 (release candidate, 18 December 2026): Interstitial frequency
 
-Approved for implementation by the owner ahead of the review of 21 December (A-98); waiting for owner acceptance, not
-published ([report](docs/tasks/v0-9-3-monetization-proposal.md)).
+Approved for implementation by the owner ahead of the review of 21 December (A-98); owner acceptance PASS 8/8; waiting for the
+independent source review, not published ([report](docs/tasks/v0-9-3-monetization-proposal.md)).
 
 - **During a match:** at most one interstitial opportunity, after round or hand 6, in President Extended, Old Maid Extended, Hearts Standard and Classic, and Hearts Deluxe Standard and Extended. None after the final round.
 - **Crazy Eights and Sum Ten:** no interstitial during a match in any format (Crazy Eights Extended had one after every round).

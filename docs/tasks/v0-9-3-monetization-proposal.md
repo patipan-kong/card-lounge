@@ -7,8 +7,11 @@ archive are unchanged.
 
 ## Status
 
-**Release candidate, waiting for owner acceptance** ([implementation](#implementation-release-candidate)). Not committed, merged,
-tagged, uploaded or published. The owner's preferred policy ([below](#owners-preferred-v093-policy-for-the-review-of-21-december))
+**Owner acceptance PASS 8 of 8** (18 December 2026) of candidate `26ec236e2f0111f25d8446aa183aaa2a378bbccd`
+([implementation](#implementation-release-candidate)). Pushed to `feat/v0.9.3-ad-frequency` for an independent scoped source
+review. **Waiting for that review's approval** before merging, tagging and uploading. Not merged, tagged, uploaded or
+published. The approved RC archive is kept without a rebuild (SHA-256 `2cac8509…0606`); no further implementation or
+repeated QA was asked for. The owner's preferred policy ([below](#owners-preferred-v093-policy-for-the-review-of-21-december))
 is implemented as recorded, without changes. The strategy review, the consensus and the Opus, Astra and Hybrid
 alternatives stay below as the record of how the policy was chosen.
 
