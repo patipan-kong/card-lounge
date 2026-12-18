@@ -1,6 +1,11 @@
-# Playgama Qualification: V0.9.1, then V0.9.2
+# Playgama Qualification: V0.9.1, then V0.9.2 and V0.9.3
 
 ## Status
+
+**V0.9.3 live since 18 December 2026, 09:56:50 UTC** (16:56 in Thailand), revision `cmxstdbp600ynmr0hhi5siohp`, archive
+`card-lounge-0.9.3` (A-99, [upload, QA and smoke check](v0-9-3-monetization-proposal.md#playgama)). **V0.9.3 is the qualification
+observation baseline.** "Don't move to catalog" is still on (`verdictHandoverOff: true`). V0.9.3 is frozen until the performance
+review of **Monday, 21 December 2026**, except for critical production bugs. The V0.9.2 paragraph below is history.
 
 **V0.9.2 live since 18 December 2026, 07:45:55 UTC** (14:45 in Thailand), revision `cmxsooyrm1k64pf0h5i6u8pb5`, archive
 `card-lounge-0.9.2` (A-97, [upload, QA and smoke test](v0-9-2-monetization-ux.md#playgama)). **"Don't move to catalog" is on**

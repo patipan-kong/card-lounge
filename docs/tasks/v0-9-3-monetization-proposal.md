@@ -7,11 +7,17 @@ archive are unchanged.
 
 ## Status
 
+**Published for Playgama Qualification on 18 December 2026, 09:56:50 UTC** (16:56 in Thailand), with the owner's final
+approval after the owner's final hosted QA PASS 5 of 5 (A-99); see [Playgama](#playgama). Revision `cmxstdbp600ynmr0hhi5siohp`, release
+`cmxstd7l100v9lo0hgrbs2ui8`. **V0.9.3 is the new qualification observation baseline**
+([analytics](#analytics-the-v093-baseline)). **Frozen until the performance review of Monday, 21 December 2026**, except for critical
+production bugs.
+
 **Owner acceptance PASS 8 of 8** (18 December 2026) of candidate `26ec236e2f0111f25d8446aa183aaa2a378bbccd`
 ([implementation](#implementation-release-candidate)). Pushed to `feat/v0.9.3-ad-frequency` for an independent scoped source
-review. **Waiting for that review's approval** before merging, tagging and uploading. Not merged, tagged, uploaded or
-published. The approved RC archive is kept without a rebuild (SHA-256 `2cac8509…0606`); no further implementation or
-repeated QA was asked for. The owner's preferred policy ([below](#owners-preferred-v093-policy-for-the-review-of-21-december))
+review. **Independent scoped source review: GO** (v0.9.2 → `56dac08`, no P0, P1 or P2 findings). Fast-forwarded into
+`main` at `56dac082ab05664506d237b021b0dd254041394f`, annotated tag `v0.9.3` (`6596732`). The approved RC archive was kept
+without a rebuild (SHA-256 `2cac8509…0606`) and **uploaded to Playgama**; see [Playgama](#playgama). Published afterwards, as above. The owner's preferred policy ([below](#owners-preferred-v093-policy-for-the-review-of-21-december))
 is implemented as recorded, without changes. The strategy review, the consensus and the Opus, Astra and Hybrid
 alternatives stay below as the record of how the policy was chosen.
 
@@ -23,6 +29,34 @@ alternatives stay below as the record of how the policy was chosen.
 - The owner wants a better player experience in place before meaningful qualification data is collected or boosts are bought.
 
 **After publication:** record the exact timestamp. V0.9.3 then becomes the new baseline for observing qualification.
+
+## Playgama
+
+| Check | Result |
+| --- | --- |
+| Upload | Archive `card-lounge-0.9.3`, id `cmxss8g0h1aglrj0hyfqdgtfj`, 8,236,651 bytes, uploaded 18 December 2026, 09:25 UTC; the approved archive, SHA-256 `2cac8509466bd5b80207e213742bc7958bb39cf7afcf5855c7efed0bfa686606` |
+| Build check | **PASSED**; unpacked; Bridge SDK **FOUND**, 2.5.3 (javascript) |
+| Publish check | Allowed, archive changed against the live revision; not published. The live build stays V0.9.2 (revision `cmxsooyrm1k64pf0h5i6u8pb5`) |
+| "Don't move to catalog" | On (`verdictHandoverOff: true`), unchanged; content check PASSED |
+| QA Tool, confirmed | Bridge 2.5.3 on `qa_tool`, interstitial and rewarded supported; Settings shows **Version 0.9.3** |
+| QA Tool, ad behaviour | **Owner's final hosted QA: PASS 5 of 5**, by hand. The automated run had been stopped on the owner's instruction before it played a match |
+| Publication | Release `cmxstd7l100v9lo0hgrbs2ui8`, started 09:56:45.362 UTC, **PUBLISHED**; site `publishedAt` **18 December 2026, 09:56:50.688 UTC**; revision `cmxstdbp600ynmr0hhi5siohp` serves archive `cmxss8g0h1aglrj0hyfqdgtfj`. ACTIVE and VISIBLE; content check PASSED (kept); "Don't move to catalog" still on. No update note, boost, metadata change or partner distribution |
+| Live smoke check | https://playgama.com/game/oc4sdc7nxnn3ux, Chrome on Windows, under 3 minutes: the game frame is served from the 0.9.3 archive; Bridge 2.5.3 on `playgama`, interstitial and rewarded supported; lobby; Settings shows **Version 0.9.3**; a Crazy Eights match starts and plays; no game errors. The visit counts in the analytics |
+
+## Analytics: the V0.9.3 baseline
+
+Events carry no version, so the publication time separates the builds. **V0.9.3 is the qualification observation baseline**
+from its publication on.
+
+| Version | Live on Playgama |
+| --- | --- |
+| V0.9.1 | 17 December 2026, 13:48:46 UTC, to 18 December 2026, 07:45:55 UTC |
+| V0.9.2 | 18 December 2026, 07:45:55 UTC, to 09:56:50 UTC |
+| **V0.9.3** | From **18 December 2026, 09:56:50.688 UTC** (revision `cmxstdbp600ynmr0hhi5siohp`) |
+
+Data before the V0.9.3 publication is almost entirely the owner's and QA's. Matches started before the update and finished
+after it may report under V0.9.3. The review of 21 December looks at V0.9.3 data, leaving out the owner's and QA's sessions
+where possible ([what to examine](#production-analytics-to-examine-on-21-december)).
 
 ## Implementation (release candidate)
 
