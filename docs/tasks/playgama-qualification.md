@@ -4,6 +4,23 @@
 
 **Published for qualification by the owner on 17 December 2026**, 13:48 UTC (20:48 in Thailand), A-94. Development Day 3 is closed.
 
+**Content check PASSED on 18 December 2026** (A-95). The game is active and listed in the New section of playgama.com at its public
+address **https://playgama.com/game/oc4sdc7nxnn3ux**; the first address leads there. The live build is still the V0.9.1 archive, unchanged.
+
+| Item | State, read from Playgama on 18 December 2026 |
+| --- | --- |
+| Public page | https://playgama.com/game/oc4sdc7nxnn3ux, active, in the New section |
+| Live build | `card-lounge-0.9.1` (`cmxrl2goi09vill0h8zxoxhlt`), unchanged |
+| Playgama's content check | **PASSED** |
+| **Don't move to catalog** | **Still off** (`verdictHandoverOff: false`). Reread after the owner confirms the setting in the console |
+| Boosts, partner distribution, catalog review | None started, off, not submitted |
+
+**Plan (owner, A-95):** organic traffic is observed from 18 to 20 December 2026, with no boost, monetization change or partner distribution. The
+first performance review and the boost decision are on **Monday, 21 December 2026**. O-18 and O-19 stay open. Listing in the New section brings
+players without a boost, so the catalog hand-over matters sooner; settling it stays task 1 below.
+
+The table below is the state at publication.
+
 | Item | State, read from Playgama on 17 December 2026, 13:50 UTC |
 | --- | --- |
 | Public page | https://playgama.ai/play/oc4sdc7nxnn3ux (active, shown in Playgama's discovery lists) |
@@ -43,7 +60,7 @@ Playgama processes analytics once a day, at about 02:00 UTC (09:00 in Thailand),
 | # | Task | Who | Settles |
 | --- | --- | --- | --- |
 | 1 | **First:** set Don't move to catalog again if needed; read `verdictHandoverOff` until it is `true` | Owner, then implementer | Catalog hand-over |
-| 2 | Read the content check. `LOAD_FAILED` means stop and report | Implementer | |
+| 2 | Read the content check. `LOAD_FAILED` means stop and report. **Done: PASSED on 18 December 2026 (A-95)** | Implementer | |
 | 3 | Public page on a computer: start, Play Now, one match, reload, resume; version 0.9.1 | Implementer | 3.1 to 3.4, 3.14 |
 | 4 | Real interstitial and rewarded ads: silent, the game returns, Coins once; note any ad that never ends | Owner | 3.7 to 3.10, O-16 |
 | 5 | Android with Chrome and iPhone with Safari: sound, lock and return, rotation, full screen | Owner | 4.1 to 4.3, O-15, O-20 |

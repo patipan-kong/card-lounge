@@ -5,6 +5,7 @@ three AI opponents, and Sum Ten (ผสมสิบ) and Old Maid (อีแก�
 
 - Version: V0.9.1, the Sandbox Release Candidate ([report](docs/tasks/v0-9-1-lobby-telemetry.md)), on `main` (tag `v0.9.1`), published for Playgama Qualification on 17 December 2026 ([status and next tasks](docs/tasks/playgama-qualification.md)); changes in [CHANGELOG.md](CHANGELOG.md)
 - Target reached: Playgama Sandbox, now called Qualification, one day before 18 December 2026 (A-68, A-94)
+- Live: https://playgama.com/game/oc4sdc7nxnn3ux, content check passed on 18 December 2026; first performance review on 21 December 2026 (A-95)
 - Stack: React, TypeScript (strict), Vite, Vitest, DOM card rendering, Playgama Bridge
 
 ## Status

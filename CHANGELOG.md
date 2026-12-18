@@ -6,7 +6,7 @@ Versions follow decision A-46. V0.9.1 is the first version uploaded to Playgama.
 
 The Sandbox Release Candidate, approved by the owner (A-92): acceptance 6/6, focused source review GO
 ([report](docs/tasks/v0-9-1-lobby-telemetry.md)). Tag `v0.9.1`. Sandbox RC Freeze.
-Published for Playgama Qualification on 17 December 2026 (A-94, [status](docs/tasks/playgama-qualification.md)).
+Published for Playgama Qualification on 17 December 2026 (A-94, [status](docs/tasks/playgama-qualification.md)). Content check passed on 18 December 2026; listed in the New section at https://playgama.com/game/oc4sdc7nxnn3ux (A-95).
 
 - **Lobby:** in narrow or low landscape windows no button covers the logo and its top is no longer cut.
 - **Old Maid and Sum Ten** with five or six players in low landscape windows: the friends' cards no longer cover their counts.

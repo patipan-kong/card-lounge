@@ -122,7 +122,7 @@ Leabtui was removed on 9 December 2026 (A-48).
 | Visual and UI polish | Redesign in V0.5.1; final polish in V0.9.0. |
 | Physical-device verification | Phones and tablets, portrait and landscape. |
 | Live Playgama SDK and QA Tool verification | QA Tool passed on the hosted files; live checks are next ([tasks](tasks/playgama-qualification.md)). |
-| Playgama Sandbox submission | Published for qualification on 17 December 2026 (A-94). Catalog review is not approved. |
+| Playgama Sandbox submission | Published for qualification on 17 December 2026 (A-94); content check passed and listed in the New section on 18 December 2026 (A-95). Organic traffic 18 to 20 December; first performance review and boost decision on 21 December 2026. Catalog review is not approved. |
 
 ## Risks
 
