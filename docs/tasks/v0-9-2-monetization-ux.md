@@ -7,8 +7,9 @@ approved immediate implementation from live production playtest feedback; this s
 ## Status
 
 **Approved and completed** (A-96, 18 December 2026): final human acceptance PASS 9 of 9, and a focused independent source review of
-candidate `87c86e5` against `v0.9.1`: GO, no P0, P1 or P2 findings. Merged into `main`, tag `v0.9.2`. **Not uploaded or published:**
-the live Playgama build is still V0.9.1; upload and publication need a separate owner approval.
+candidate `87c86e5` against `v0.9.1`: GO, no P0, P1 or P2 findings. Merged into `main`, tag `v0.9.2`. **Published for Playgama
+Qualification on 18 December 2026, 07:45:55 UTC** (14:45 in Thailand), with the owner's approval (A-97); see [Playgama](#playgama).
+**Frozen until the performance review of 21 December 2026**, except for critical production bugs.
 
 - Tests 716 of 716, type check and production build pass.
 - Archive `release/card-lounge-playgama-0.9.2.zip` in the `card-lounge-v092` worktree: 133 files, 8,236,667 bytes, SHA-256
@@ -83,11 +84,38 @@ Events carry no version, so the publication time separates them.
 
 | Version | Live on Playgama |
 | --- | --- |
-| V0.9.1 | From 17 December 2026, 13:48:46 UTC |
-| V0.9.2 | **To be recorded at publication**, from Playgama's `publishedAt` |
+| V0.9.1 | 17 December 2026, 13:48:46 UTC, to 18 December 2026, 07:45:55 UTC |
+| V0.9.2 | From **18 December 2026, 07:45:55.719 UTC** (revision `cmxsooyrm1k64pf0h5i6u8pb5`) |
 
 Matches started before the update and finished after it may report under V0.9.2. The organic window of A-95 (18 to 20 December)
 and the review of 21 December will mix both versions; compare them by date.
+
+## Playgama
+
+| Step | Result |
+| --- | --- |
+| Upload | Archive `card-lounge-0.9.2`, id `cmxsnlgea0z2wrj0hl2z7x3g6`, 8,236,667 bytes, the approved SHA-256 checked before the upload; not rebuilt |
+| Build check | **PASSED**, Bridge 2.5.3 found |
+| "Don't move to catalog" | **On** (`verdictHandoverOff: true`), set by the owner; read before and after the publication |
+| Publication | Release `cmxsoouyy1k5ppf0hdw2qo5i3`, started 07:45:50.805 UTC, **PUBLISHED 07:45:55.719 UTC**; revision `cmxsooyrm1k64pf0h5i6u8pb5` serves archive `cmxsnlgea0z2wrj0hl2z7x3g6`. Page active and visible; content check PASSED (kept) |
+| Not done | No update note, boost, partner distribution, metadata change or catalog submission |
+
+Focused QA in the QA Tool on the hosted files (Chrome on Windows, test ads), before the publication:
+
+| # | Check | Result |
+| --- | --- | --- |
+| 1 | Build check | PASS |
+| 2 | Version and Bridge | PASS: Settings shows "Version 0.9.2"; Bridge 2.5.3 on `qa_tool`, both ad types supported; loading 2.06 s |
+| 3 | A save made with the V0.9.1 code | PASS: Level 3 and 150 XP kept; the three matches under way (Old Maid Extended, Hearts, Hearts Deluxe) resume. The Coins differ by the daily gift given on loading, the same in V0.9.1 and V0.9.2 when run locally |
+| 4 | Old Maid Extended, resumed from that save and played to the end | PASS: exactly three interstitials, on leaving the summaries of rounds 2, 4 and 6 |
+| 5 | Results → Menu | PASS: no interstitial, back in the lobby |
+| 6 | Play Again and Double Coins | PASS: interstitial on Play Again (locked, silent, one new match); rewarded watched: +45 Coins once (170 → 215); cancelled: nothing granted |
+| 7 | Hearts and Hearts Deluxe | PASS: table statuses `3♥ Taken 16 Q♠`, `5♥ Taken -205 Q♠`; hand summaries with hearts counts, subtotals and Q♠ / J♦ values |
+| | Pause, mute, both | PASS; no errors from the game |
+
+Live smoke test after the publication, https://playgama.com/game/oc4sdc7nxnn3ux, Chrome on Windows: the game frame loads the V0.9.2
+archive; Bridge 2.5.3 on `playgama` with both ad types supported; lobby, "Version 0.9.2" in Settings, a Crazy Eights match starts
+and plays; no errors from the game. This visit counts in the analytics.
 
 ## Owner acceptance checklist
 
