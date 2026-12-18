@@ -2,6 +2,15 @@
 
 Versions follow decision A-46. V0.9.1 is the first version uploaded to Playgama.
 
+## 0.9.3 (release candidate, 18 December 2026): Interstitial frequency
+
+Approved for implementation by the owner ahead of the review of 21 December (A-98); waiting for owner acceptance, not
+published ([report](docs/tasks/v0-9-3-monetization-proposal.md)).
+
+- **During a match:** at most one interstitial opportunity, after round or hand 6, in President Extended, Old Maid Extended, Hearts Standard and Classic, and Hearts Deluxe Standard and Extended. None after the final round.
+- **Crazy Eights and Sum Ten:** no interstitial during a match in any format (Crazy Eights Extended had one after every round).
+- **Unchanged:** Play Again, an ad-free Results → Menu, Double Coins, first-match and resume protection, rewarded suppression.
+
 ## 0.9.2 (18 December 2026): Monetization and UX Refinement
 
 From live playtest feedback (A-96): final human acceptance PASS 9/9, focused source review GO. Tag `v0.9.2`. Published for Playgama Qualification on 18 December 2026, 07:45:55 UTC (A-97); frozen until 21 December ([report](docs/tasks/v0-9-2-monetization-ux.md)).

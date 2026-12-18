@@ -10,7 +10,7 @@ import { newSumTenMatch, stepAI as stepSumTen, sumTenDriver } from '../match/sum
 import { adActive, resetAds } from '../platform/ads'
 import { initBridge, resetBridge, type BridgeLike } from '../platform/bridge'
 import { initStorage, readKey, resetStorage } from '../platform/storage'
-import { breakAt, doubleOffer, spendBreak, spendOffer } from '../profile/ad-breaks'
+import { breakAt, doubleOffer, spendBreak, spendOffer, type Break } from '../profile/ad-breaks'
 import { dismissResult, recordStep, startMatch } from '../profile/journey'
 import { overall } from '../profile/records'
 import { defaultSave, GAME_FORMATS, GAME_IDS, getSave, parseSave, resetSave, updateSave, type AnyMatch, type GameId, type MatchConfig, type SaveData } from '../profile/save'
@@ -55,7 +55,17 @@ const reloaded = (save: SaveData) => parseSave(JSON.stringify(save)).save
 const without = ({ coins: _, ...profile }: SaveData['profile']) => profile
 
 describe('where an interstitial may come up', () => {
-  const ROUNDS = ['crazy-eights extended', 'president extended', 'hearts standard', 'hearts classic', 'hearts-deluxe standard', 'hearts-deluxe extended']
+  /** V0.9.3: one break after round or hand 6 in these formats, none in any other (Crazy Eights and Sum Ten among them). */
+  const SIXTH = ['president extended', 'old-maid extended', 'hearts standard', 'hearts classic', 'hearts-deluxe standard', 'hearts-deluxe extended']
+  /** The round numbers of the open breaks of one veteran match, and the number of its final round. */
+  function breaks(config: MatchConfig, seed = 11) {
+    const open: number[] = []
+    const end = play(start(config, VETERAN, seed), config.game, { at: save => {
+      if (breakAt(save, config.game, 'round_continue') === 'open') open.push(save.matches[config.game]!.state.round.number)
+      return save
+    } })
+    return { open, last: end.matches[config.game]!.state.round.number }
+  }
   const configs = GAME_IDS.flatMap(game => GAME_FORMATS[game].map((format): MatchConfig => ({ game, format })))
   it.each([...configs, { game: 'old-maid', format: 'extended', playerCount: 3 }, { game: 'old-maid', format: 'standard', playerCount: 6 }] as MatchConfig[])(
     '$game $format $playerCount: once at each approved boundary', config => {
@@ -75,17 +85,36 @@ describe('where an interstitial may come up', () => {
         return spent
       } })
       expect(rounds).toBeGreaterThan(0)
-      expect(asked).toBe(ROUNDS.includes(`${game} ${config.format}`) ? rounds : `${game} ${config.format}` === 'old-maid extended' ? 3 : 0)
+      expect(asked).toBe(SIXTH.includes(`${game} ${config.format}`) && rounds >= 6 ? 1 : 0)
       expect(breakAt(end, game, 'match_exit')).toBe('open')
       expect(breakAt(reloaded(spendBreak(end, game)), game, 'match_exit')).toBe('used')
     })
-  it.each([3, 4, 5, 6] as const)('Old Maid Extended with %i players: only after rounds 2, 4 and 6 (V0.9.2)', playerCount => {
-    const after: number[] = []
-    play(start({ game: 'old-maid', format: 'extended', playerCount }, VETERAN), 'old-maid', { at: save => {
-      if (breakAt(save, 'old-maid', 'round_continue') === 'open') after.push(save.matches['old-maid']!.state.round.number)
-      return save
-    } })
-    expect(after).toEqual([2, 4, 6])
+  it.each([
+    ...[3, 4, 5, 6].map(playerCount => ({ game: 'old-maid', format: 'extended', playerCount })),
+    ...SIXTH.filter(name => !name.startsWith('old-maid')).map(name => ({ game: name.split(' ')[0], format: name.split(' ')[1] })),
+  ] as MatchConfig[])('$game $format $playerCount: only after round or hand 6, never before or after it (V0.9.3)', config => {
+    for (const seed of [11, 12, 13]) {
+      const { open, last } = breaks(config, seed)
+      expect(open).toEqual(last > 6 ? [6] : [])
+    }
+  })
+  it.each(['crazy-eights extended', 'sum-ten extended'])('%s: no break during the match (V0.9.3)', name => {
+    const [game, format] = name.split(' ') as [GameId, MatchConfig['format']]
+    for (const seed of [11, 12, 13]) {
+      const { open, last } = breaks({ game, format }, seed)
+      expect([open, last]).toEqual([[], 8])
+    }
+  })
+  it.each([['hearts-deluxe standard', true], ['hearts classic', false]] as const)('%s ending by hand 6 (exactly at hand 6: %s): no break, as its last hand is no boundary the match goes on from', (name, exactly) => {
+    const [game, format] = name.split(' ') as [GameId, MatchConfig['format']]
+    let short = 0
+    for (let seed = 1; seed <= 80 && !short; seed++) {
+      const { open, last } = breaks({ game, format }, seed)
+      if (exactly ? last !== 6 : last > 6) continue
+      short++
+      expect(open).toEqual([])
+    }
+    expect(short).toBe(1)
   })
   it('nothing during play, and nothing to use up there', () => {
     const save = start(LONG, VETERAN)
@@ -96,12 +125,17 @@ describe('where an interstitial may come up', () => {
 
 describe('until the first completed match has been left', () => {
   const at = (save: SaveData, placement: 'round_continue' | 'match_exit' = 'match_exit') => breakAt(save, 'crazy-eights', placement)
+  /** Crazy Eights has no break during a match (V0.9.3); President Extended has one after round 6. */
+  const PRESIDENT: MatchConfig = { game: 'president', format: 'extended' }
+  const sixth = (match: AnyMatch) => roundOver(match) && match.state.round.number === 6
   it('protects its rounds and its results, then no longer', () => {
-    const first = play(start(LONG, defaultSave()), 'crazy-eights', { at: save => {
-      if (save.matches['crazy-eights']!.state.phase !== 'matchOver') expect(at(save, 'round_continue')).toBe('first_match')
+    const seen: Break[] = []
+    const first = play(start(PRESIDENT, defaultSave()), 'president', { at: save => {
+      if (save.matches.president!.state.phase !== 'matchOver') seen.push(breakAt(save, 'president', 'round_continue'))
       return save
     } })
-    expect(at(first)).toBe('first_match')
+    expect(seen).toEqual([null, null, null, null, null, 'first_match', null])
+    expect(breakAt(first, 'president', 'match_exit')).toBe('first_match')
     expect(at(finish(QUICK, first, 5))).toBe('open')
   })
   it('a match given up does not count: the next one is still protected', () => {
@@ -111,11 +145,11 @@ describe('until the first completed match has been left', () => {
     expect(at(play(second, 'crazy-eights'))).toBe('first_match')
   })
   it('with two matches under way, the one completed first is the protected one', () => {
-    let save = play(start(LONG, defaultSave()), 'crazy-eights', { stop: roundOver }) // started first, left after a round
-    expect(at(save, 'round_continue')).toBe('first_match')
+    let save = play(start(PRESIDENT, defaultSave()), 'president', { stop: sixth }) // started first, left at round 6
+    expect(breakAt(save, 'president', 'round_continue')).toBe('first_match')
     save = finish({ game: 'sum-ten', format: 'standard' }, save)
     expect(breakAt(save, 'sum-ten', 'match_exit')).toBe('first_match')
-    expect(at(save, 'round_continue')).toBe('open')
+    expect(breakAt(save, 'president', 'round_continue')).toBe('open')
   })
 })
 

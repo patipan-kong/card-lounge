@@ -4,18 +4,15 @@ import { overall } from './records'
 import type { AnyFormat, GameId, SaveData } from './save'
 import { doubleBonus, roundOver } from './settlement'
 
-/** Formats with a break after rounds or hands that the match goes on from: after every one, or only after the numbered ones.
- * Every format has one on leaving the results for another match (Play Again); going to the menu has none (V0.9.2). */
-const ROUND_BREAKS: Partial<Record<GameId, Partial<Record<AnyFormat, readonly number[] | 'every'>>>> = {
-  'crazy-eights': { extended: 'every' }, president: { extended: 'every' },
-  // Owner, V0.9.2: eight rounds with a break after each felt like too many.
-  'old-maid': { extended: [2, 4, 6] },
-  hearts: { standard: 'every', classic: 'every' }, 'hearts-deluxe': { standard: 'every', extended: 'every' },
+/** Formats with a break after a round or hand that the match goes on from, by its number. Every format has one on leaving
+ * the results for another match (Play Again); going to the menu has none (V0.9.2). */
+// Owner, V0.9.3: one opportunity in a match at most, after round or hand 6, so a long match is mostly uninterrupted; none in
+// Crazy Eights or Sum Ten. A match that ends with round 6 has none, as its last summary is the match's end.
+const ROUND_BREAKS: Partial<Record<GameId, Partial<Record<AnyFormat, readonly number[]>>>> = {
+  president: { extended: [6] }, 'old-maid': { extended: [6] },
+  hearts: { standard: [6], classic: [6] }, 'hearts-deluxe': { standard: [6], extended: [6] },
 }
-const roundBreak = (game: GameId, format: AnyFormat, round: number) => {
-  const after = ROUND_BREAKS[game]?.[format]
-  return after === 'every' || !!after?.includes(round)
-}
+const roundBreak = (game: GameId, format: AnyFormat, round: number) => !!ROUND_BREAKS[game]?.[format]?.includes(round)
 
 /** `open`: an ad may be requested. `first_match`: the player has not yet completed and left a first match. `used`: this
  * boundary was requested before, was reopened from the save, or had a rewarded ad. Null: no break here. */

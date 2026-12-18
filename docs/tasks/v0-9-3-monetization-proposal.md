@@ -1,16 +1,82 @@
-# V0.9.3: Monetization Strategy Proposal
+# V0.9.3: Monetization Strategy and Interstitial Frequency
 
-18 December 2026. **Proposal only: not approved, not implemented.** Nothing was changed, rebuilt or published. V0.9.2 is
-live and frozen until the performance review of 21 December 2026, except for critical production bugs (A-97). Open
-question O-21 tracks the decision.
+18 December 2026. Strategy review first, then the owner approved implementation the same day (A-98), ahead of the
+review of 21 December 2026. Branch `feat/v0.9.3-ad-frequency` from `main` at `960bd4f` (V0.9.2 code, `eec5def`, and its
+documentation). The owner's approval lifts the V0.9.2 freeze for these monetization changes only. `v0.9.2` and its
+archive are unchanged.
 
 ## Status
 
-The strategy review is done; this file records it. The owner recorded a consensus on the direction (below), then, after
-reviewing the Astra and Opus recommendations, chose a simpler unified policy: **the owner's preferred V0.9.3 policy**,
-one mid-match opportunity after round or hand 6 ([below](#owners-preferred-v093-policy-for-the-review-of-21-december)).
-It is the policy put to the review of 21 December 2026. It is confirmed or adjusted after the production analytics are
-looked at on that day. The Opus, Astra and Hybrid alternatives stay recorded for comparison.
+**Release candidate, waiting for owner acceptance** ([implementation](#implementation-release-candidate)). Not committed, merged,
+tagged, uploaded or published. The owner's preferred policy ([below](#owners-preferred-v093-policy-for-the-review-of-21-december))
+is implemented as recorded, without changes. The strategy review, the consensus and the Opus, Astra and Hybrid
+alternatives stay below as the record of how the policy was chosen.
+
+**Why now, not on 21 December (owner, A-98):**
+
+- The owner's production playtesting found interstitials too frequent.
+- The Astra and Opus strategy reviews both support a substantial reduction.
+- Organic traffic is still negligible.
+- The owner wants a better player experience in place before meaningful qualification data is collected or boosts are bought.
+
+**After publication:** record the exact timestamp. V0.9.3 then becomes the new baseline for observing qualification.
+
+## Implementation (release candidate)
+
+**Change:** `src/profile/ad-breaks.ts` only, reusing the `ROUND_BREAKS` table.
+
+- President Extended, Old Maid Extended, Hearts Standard and Classic, and both Hearts Deluxe formats break after `[6]`.
+- Crazy Eights Extended is removed, so Crazy Eights and Sum Ten have no mid-match break in any format.
+- The `'every'` value is gone, and `roundBreak` now only checks the listed numbers.
+- `breakAt`, `spendBreak` and `src/ui/ad-flow.ts` are unchanged. So are Play Again, Results → Menu, Double Coins,
+  first-match protection, resume protection, rewarded suppression and the Bridge lifecycle.
+- A match that ends with round or hand 6 has no break there, because its last summary is the end of the match.
+- Version 0.9.3 in `package.json` and `package-lock.json`.
+- No timer, save migration, dependency, SDK, economy, UI, i18n or gameplay rule change.
+
+**Tests:** `src/ui/ad-flow.test.ts` (54 tests, all passing).
+
+- Every format and player count, played through:
+  - Exactly one opportunity, after round or hand 6, in the eligible formats when the match goes on past it.
+  - None in any other format.
+  - None after the final round.
+  - Play Again's opportunity at the end, used once.
+- Old Maid Extended with 3, 4, 5 and 6 players, and the other eligible formats, over three seeds: only round 6, never
+  rounds 1 to 5 or 7 onwards.
+- Crazy Eights Extended and Sum Ten Extended over three seeds: 8 rounds, no break.
+- A Hearts Deluxe Standard match that ends exactly with hand 6, and a Hearts Classic match that ends by hand 6: no break.
+- First-match protection, now shown on President Extended, because Crazy Eights no longer has a mid-match break:
+  - Round 6 of a first match is `first_match`, and every other round has nothing.
+  - With two matches under way, the one completed first is the protected one.
+- The existing host-flow tests are unchanged and pass:
+  - Play Again's interstitial and the menu without one.
+  - Bridge holds and failures, and pause or hidden pages.
+  - Storage failures.
+  - Double Coins exactly once, and rewarded suppression.
+
+| Check | Result |
+| --- | --- |
+| `npm test` | 43 files, **725 tests passed** |
+| `npm run build` (TypeScript check and production build) | Passed |
+| `npm run package` | `release/card-lounge-playgama-0.9.3.zip`: 133 files, 8.74 MB unpacked, 7.86 MB archive. SHA-256 `2cac8509466bd5b80207e213742bc7958bb39cf7afcf5855c7efed0bfa686606` |
+
+**Focused browser check:** AD LAB (development build, pretend host, `/?ads`) in headless Chrome. Whole matches played
+through the interface, with the round of each request read from the analytics log. **17 of 17 PASS**, no game errors.
+
+1. First match (Crazy Eights Quick): no interstitial at its rounds, and none on Play Again.
+2. Crazy Eights Quick, second match: no mid-match interstitial. Results → Menu: none.
+3. Crazy Eights Extended: 8 rounds, no mid-match interstitial. Results → Menu: none.
+4. Sum Ten Extended: 8 rounds, no mid-match interstitial. Results → Menu: none.
+5. President Extended: one interstitial, after round 6 only.
+6. Double Coins: rewarded request (`double_coins`) and reward (+115).
+7. Play Again after that: no interstitial (rewarded suppression).
+8. Resume protection: President Extended reloaded at the round 6 summary and resumed. The reopened summary had no
+   interstitial, and the match had none afterwards. Results → Menu: none.
+9. Hearts Deluxe Standard (8 hands): one interstitial, after hand 6. Play Again: one interstitial (`match_exit`).
+10. Hearts Standard (8 hands): one interstitial, after hand 6. Play Again: one interstitial (`match_exit`).
+
+Not repeated, as instructed: gameplay, localization and collection QA. Old Maid Extended and Hearts Classic were checked
+in the automated tests only. Real ads are checked on Playgama (QA Tool) after an approved upload.
 
 ## Objective
 
